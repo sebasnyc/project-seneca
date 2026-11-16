@@ -1,25 +1,50 @@
-param([Parameter(Mandatory=$true)][string]$Installer)
+param(
+    [Parameter(Mandatory=$true)][string]$Installer,
+    [string]$BaselineInstaller = ""
+)
 $ErrorActionPreference = "Stop"
 $installerPath = (Resolve-Path $Installer).Path
 $installDir = Join-Path $env:RUNNER_TEMP "SenecaInstallerQA"
 $logDir = Join-Path $PWD "qa"
 New-Item -ItemType Directory -Force $logDir | Out-Null
-$installArgs = @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", ('/DIR="{0}"' -f $installDir), ('/LOG="{0}"' -f (Join-Path $logDir "windows-install.log")))
-$install = Start-Process $installerPath -ArgumentList $installArgs -PassThru -Wait
-if ($install.ExitCode -ne 0) { throw "Installer failed with $($install.ExitCode)." }
+$checks = @()
+function Install-Candidate([string]$Path, [string]$LogName) {
+    $installArgs = @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", ('/DIR="{0}"' -f $installDir), ('/LOG="{0}"' -f (Join-Path $logDir $LogName)))
+    $install = Start-Process $Path -ArgumentList $installArgs -PassThru -Wait
+    if ($install.ExitCode -ne 0) { throw "Installer failed with $($install.ExitCode)." }
+}
 $app = Join-Path $installDir "Seneca.exe"
+$sentinel = Join-Path $installDir "qa-user-note.txt"
+if ($BaselineInstaller) {
+    Install-Candidate (Resolve-Path $BaselineInstaller).Path "windows-baseline-install.log"
+    & "$PSScriptRoot/check_windows_package.ps1" -Executable $app -Output "qa/windows-baseline-package.json"
+    $baseline = Get-Content "qa/windows-baseline-package.json" -Raw | ConvertFrom-Json
+    Set-Content $sentinel "INSTALLER QA FIXTURE ONLY" -NoNewline
+    $checks += "prior version installed and its actual EXE checked"
+}
+Install-Candidate $installerPath "windows-install.log"
 if (-not (Test-Path $app)) { throw "Installed executable missing." }
 & "$PSScriptRoot/check_windows_package.ps1" -Executable $app -Output "qa/windows-installed-package.json"
+$current = Get-Content "qa/windows-installed-package.json" -Raw | ConvertFrom-Json
+$expected = python -c "from seneca_desktop import __version__; print(__version__)"
+if ($LASTEXITCODE -ne 0 -or $current.version -ne $expected) { throw "Installed version does not match the candidate." }
+$checks += @("silent per-user install", "actual installed EXE package check and version match")
+if ($BaselineInstaller) {
+    if ([version]$current.version -le [version]$baseline.version) { throw "Candidate must be newer than the upgrade baseline." }
+    if (-not (Test-Path $sentinel) -or (Get-Content $sentinel -Raw) -ne "INSTALLER QA FIXTURE ONLY") { throw "Upgrade changed an untracked user-file fixture." }
+    $checks += "in-place upgrade from $($baseline.version) to $($current.version) preserved untracked note"
+}
 # A disposable user-file fixture proves uninstall does not wipe untracked notes.
-$sentinel = Join-Path $installDir "qa-user-note.txt"
 Set-Content $sentinel "INSTALLER QA FIXTURE ONLY" -NoNewline
 $uninstaller = Join-Path $installDir "unins000.exe"
 $uninstall = Start-Process $uninstaller -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", ('/LOG="{0}"' -f (Join-Path $logDir "windows-uninstall.log"))) -PassThru -Wait
 if ($uninstall.ExitCode -ne 0) { throw "Uninstaller failed with $($uninstall.ExitCode)." }
 if (Test-Path $app) { throw "Uninstall did not remove Seneca.exe." }
 if (-not (Test-Path $sentinel)) { throw "Uninstall removed an untracked user-file fixture." }
+$checks += @("silent uninstall", "untracked note fixture preserved")
 @{
     status = "passed"
+    version = $current.version
     platform = "Windows Server 2022 runner"
-    checks = @("silent per-user install", "actual installed EXE package check", "silent uninstall", "untracked note fixture preserved")
+    checks = $checks
 } | ConvertTo-Json | Set-Content "qa/windows-installer.json"
