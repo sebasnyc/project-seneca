@@ -296,36 +296,36 @@
       "sha256": "dcea0e032e9b9540da369e52d472ffef6a9a0322fd77fc69aedac026fd4f5e56"
     },
     "qa/windows-package-verified/SHA256SUMS.txt": {
-      "bytes": 207,
-      "sha256": "f79923d68a7a70a45c0e2c7aadbdff6f3ae1153347a1ddb8d9d6d814b5c51b7a"
+      "bytes": 205,
+      "sha256": "493415c230b3f57cf7dd7bbdcb53a0b7ff698c517fcd301c15be2a17a04113de"
     },
     "qa/windows-package-verified/build-info.json": {
-      "bytes": 250,
-      "sha256": "7b3cf37f4bcdd5f81e77582bfbeb3edf8d88656707dc6bab1c5f3c59aeda8b85"
+      "bytes": 242,
+      "sha256": "28335d5e66999b5c2aaa80e12dcbcb33f89d2b8f486988c2dd5f78aa0605d11d"
     },
     "qa/windows-package-verified/windows-installed-package.json": {
-      "bytes": 691,
-      "sha256": "a305b5ec1181a7e1d4c81dcc592c699b43a1f8a388f23803475cbfc9fd6dbfc7"
+      "bytes": 675,
+      "sha256": "64dc474d89bf8a3b3b26e62ecc1d1b649a7707486b9294dfe5193e281f8930ca"
     },
     "qa/windows-package-verified/windows-installer.json": {
-      "bytes": 234,
-      "sha256": "a35e16a8e32d7463847d2c16b02f42a93d62a8816c28f5af0c42caec2c076b50"
+      "bytes": 224,
+      "sha256": "791428ce49130e2d8e97286bd45667920f782bd483ff63aa19a86d2489131693"
     },
     "qa/windows-package-verified/windows-portable-native.json": {
-      "bytes": 1409,
-      "sha256": "e6158c1afe4e359cd8ec04fb7d4e0ff3fc1ff4b968e5ba20d6ea3490e5329ec6"
+      "bytes": 1379,
+      "sha256": "314e8812865875899015391192f51d662231967b919c311a5965c87bf95c8d1a"
     },
     "qa/windows-package-verified/windows-portable-package.json": {
-      "bytes": 691,
-      "sha256": "8f0b3610f882cebd44393a12014ec416d9bae89d53ec602c0a1a5225cfccc517"
+      "bytes": 675,
+      "sha256": "75b11b8d3189eb778f8af03ae323b14cb996d6f49645f2b0db6abd5cc1795eb8"
     },
     "qa/windows-package-verified/windows-portable-student.json": {
-      "bytes": 887,
-      "sha256": "6ac90100c378d6dfce1e2ff6bc574e9eeade4ba79c4df2c69cdd8e36dad0ee45"
+      "bytes": 870,
+      "sha256": "971ff8361e68bb3d3b46e2c4e635d40478053621429f7f84bbb3e16a3d6a8311"
     },
     "qa/windows-package-verified/windows-portable-voice.json": {
-      "bytes": 1134,
-      "sha256": "75c2aae8a0d3cec44003083a2010fc71bbcff1d9ec4f1274ef631ceb52020852"
+      "bytes": 1116,
+      "sha256": "4996b979369b28c1d27658e5c8865cab5cdd04ba5fc5603544321544dad3d6fc"
     },
     "requirements-build.txt": {
       "bytes": 40,
