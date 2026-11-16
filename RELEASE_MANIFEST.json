@@ -3,13 +3,17 @@
   "version": "0.7.0",
   "purpose": "Unsigned local integrity inventory, not proof of publisher authenticity",
   "files": {
+    ".gitattributes": {
+      "bytes": 191,
+      "sha256": "0e7c34c59f390c19eac1c66d43aaac2d1efaa6d05d36afb50e186910b0ad3020"
+    },
     ".github/workflows/checks.yml": {
       "bytes": 1022,
       "sha256": "d135b8cbe2c7b12a6bf178af786c624c405ab3cf9d65622b95ad4e3381e29557"
     },
     ".github/workflows/windows-package.yml": {
-      "bytes": 5335,
-      "sha256": "36bd260d7301ff90e06e4df01a429715cdb273396a1dada1ecc619faaee741e0"
+      "bytes": 5360,
+      "sha256": "23960e3bc7e0eb93671e113fbb3492befbaee5a23c6bc42e6b67c8442af5daf1"
     },
     ".gitignore": {
       "bytes": 146,
@@ -68,8 +72,8 @@
       "sha256": "a88b8953e8a1db7a3367ae838a615cfc5337ad6b125b8c62cedc29eec44dbfae"
     },
     "TEST_STATUS.md": {
-      "bytes": 13524,
-      "sha256": "3ec43a0bbac6a3121f667964a78b0b7e2a095d72af79b98aba3e2d3e2889bea6"
+      "bytes": 13798,
+      "sha256": "54427a8cec3dde238ef1ca3d222885b62589b07516671372e58c635e3a003067"
     },
     "THIRD_PARTY_LICENSES/DejaVu-LICENSE.txt": {
       "bytes": 4816,
@@ -396,8 +400,8 @@
       "sha256": "e195b3ff21b7ed7d442b95abab646a3e8eaf4a6fb9b0db241cb5aff5c8deb95b"
     },
     "seneca_desktop/release_core.py": {
-      "bytes": 4993,
-      "sha256": "6a2e974a641fafc6b0c5372007f36c3253a9463896a85d322b0defead70779ee"
+      "bytes": 5010,
+      "sha256": "ae4e1b1d361aadc441b53d8545be5421452ffb20f8771b45d2fc0097e56f7717"
     },
     "seneca_desktop/response_format.py": {
       "bytes": 5995,

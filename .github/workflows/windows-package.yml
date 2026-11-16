@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/windows-package.yml'
+      - '.gitattributes'
       - 'installer/**'
       - 'Seneca.spec'
       - 'tools/check_windows_package.ps1'
