@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "0.7.0",
+  "version": "0.7.1",
   "purpose": "Unsigned local integrity inventory, not proof of publisher authenticity",
   "files": {
     ".gitattributes": {
@@ -12,8 +12,8 @@
       "sha256": "d135b8cbe2c7b12a6bf178af786c624c405ab3cf9d65622b95ad4e3381e29557"
     },
     ".github/workflows/windows-package.yml": {
-      "bytes": 5436,
-      "sha256": "29a341287a9a3771aeb5316fa51b5fa1337ec852d891dfd9b00415e0605b0720"
+      "bytes": 7208,
+      "sha256": "384ab031948543eff1c783e89832e0413cb914816e072fcbb1e25cea2164c33a"
     },
     ".gitignore": {
       "bytes": 146,
@@ -24,8 +24,8 @@
       "sha256": "75ee9a27e628a19264800ff6b9bb66c94e4fac0bf50d72bb427610672c964183"
     },
     "ARCHITECTURE.md": {
-      "bytes": 16606,
-      "sha256": "69286a1e328c700e29a3badc6ddfb5ce6923c3a55209f7afc3f6c93cf60a68ad"
+      "bytes": 16930,
+      "sha256": "f48c8e7d986316886305853f329c84a35997930badc30a4ba93255056a00f336"
     },
     "BETA_READINESS.md": {
       "bytes": 3485,
@@ -56,8 +56,8 @@
       "sha256": "23958f236c4a30e186f26c223888dc8853fd99e2b562f342c571641d04128275"
     },
     "README.md": {
-      "bytes": 15521,
-      "sha256": "86f66eef4f5fa32e2c748a12d14cdf5e3250c20c500043a98a1bc08c1d156cd5"
+      "bytes": 16286,
+      "sha256": "969360e84767588f16a0e11da0f03c247afce875597a22ba85ea815d4702ca76"
     },
     "REFERENCE_REVIEW.md": {
       "bytes": 1550,
@@ -72,8 +72,8 @@
       "sha256": "a88b8953e8a1db7a3367ae838a615cfc5337ad6b125b8c62cedc29eec44dbfae"
     },
     "TEST_STATUS.md": {
-      "bytes": 16137,
-      "sha256": "8276ce9c7712d01b0a7bc749bf121943ee9face59e5ad55d52710ab3554a2470"
+      "bytes": 17200,
+      "sha256": "317ac3e24fe8d5b3314c3660692e7614c375b24c3923b94ce9e2891456978f74"
     },
     "THIRD_PARTY_LICENSES/DejaVu-LICENSE.txt": {
       "bytes": 4816,
@@ -128,8 +128,8 @@
       "sha256": "6b9faa7f6aa274ebdd95141f67e0d9db5a65d99c6675f44f34a7fed21d780d0c"
     },
     "WINDOWS_PACKAGING.md": {
-      "bytes": 4186,
-      "sha256": "fccabf64388225eac0b2db43e1d4488cafefb88b718108bc2a2ea7c5addf99e8"
+      "bytes": 5224,
+      "sha256": "c6bbc2a93e1246536ea239b5464c0524b0b8553ea3b07f465e556912ab891703"
     },
     "build-installer-windows.cmd": {
       "bytes": 839,
@@ -164,16 +164,16 @@
       "sha256": "fe99bd5d6b62985dbe975228025caa9e2f0529d0c3692c73a6d916864d92550b"
     },
     "installer/PORTABLE_README.txt": {
-      "bytes": 1250,
-      "sha256": "6b96aca2c6bbbd8512dcb04315f95dbabbfb8a7e2903d7370afae5751cefba1e"
+      "bytes": 1564,
+      "sha256": "f4f32cbe3fc756c55a79c4864441f6bfd2225334b6180ce00c0ca67962e06d77"
     },
     "installer/Seneca.iss": {
       "bytes": 1559,
-      "sha256": "bb3d1a8a24bd6766934116ae6b6f4be5fec3b9ce7b42d34a9ef89d3b9dd0e1d6"
+      "sha256": "5c497c9e0a9f8ed30f51b2d811a199f25e3dbdbd0d37e2cfc57f5f0d70b9e423"
     },
     "installer/version_info.txt": {
       "bytes": 735,
-      "sha256": "6935b7173ae3b266c30684fce085a0bb7652e57344a994f3c32d77365190be2d"
+      "sha256": "e3104ca202738e60c6664443705db048e9516a84478ab604a5e3c1792e1a294c"
     },
     "launch-windows.cmd": {
       "bytes": 195,
@@ -185,11 +185,11 @@
     },
     "package-lock.json": {
       "bytes": 14961,
-      "sha256": "de03a4d1f6f2780e7f94749020bc6ca91202c3c148543dc72a996044e08977cf"
+      "sha256": "1b2dd9ecce70564af5821c95747b43d76c27aeb4ae90e8934b9520ec2b88d7b2"
     },
     "package.json": {
       "bytes": 748,
-      "sha256": "74af4b72f96220677358b8e7d1d889db45a20164c553924fb9acdda2bf1eafd3"
+      "sha256": "0c850add6c7d32835713cca481d5780319b02eb45160c99c4c85bd01d01405bc"
     },
     "qa/linux-cyber-avatar-native.json": {
       "bytes": 1353,
@@ -291,6 +291,26 @@
       "bytes": 1114,
       "sha256": "92a681b26ea9d8b150b6be859ff0444e336830c0d0fe57dce06ac05498520e81"
     },
+    "qa/linux-updates-native.json": {
+      "bytes": 1380,
+      "sha256": "72c9a99039e75dad3b34f073678cea726c84223888b46e8284b2a44ac35d0103"
+    },
+    "qa/linux-updates-package-avatar.png": {
+      "bytes": 16211,
+      "sha256": "b8621d5aec289a4d03fd87b4b0ccb788d11d03d763600fea45b96308bea231d5"
+    },
+    "qa/linux-updates-package-mainframe.png": {
+      "bytes": 49626,
+      "sha256": "675e80ba198596f806eb522eb5226526d32b9040f6c9997c93f246ddbda66c8d"
+    },
+    "qa/linux-updates-package-updates.png": {
+      "bytes": 62085,
+      "sha256": "46f4b0ab898e9ef00a513f3b3f53c50751e0ccab0fbe31a15edfd20a5aa1a7a7"
+    },
+    "qa/linux-updates-package.json": {
+      "bytes": 755,
+      "sha256": "dba96d52b5a1db0bb36b2780a82de6f0e08e7aa9b18cb1d841c3b208e6eee379"
+    },
     "qa/linux-voice-v07.json": {
       "bytes": 1113,
       "sha256": "dcea0e032e9b9540da369e52d472ffef6a9a0322fd77fc69aedac026fd4f5e56"
@@ -341,7 +361,7 @@
     },
     "seneca_desktop/__init__.py": {
       "bytes": 88,
-      "sha256": "4a35e9bce6956207da242be409fb33b750abaf8d2df75f8518f8f05948d9cbf9"
+      "sha256": "18e138d24d40e252d0f50d7be91dca3e6074090dccb8b27245673246e2199701"
     },
     "seneca_desktop/__main__.py": {
       "bytes": 5615,
@@ -396,8 +416,8 @@
       "sha256": "df6134fa8d23999a5966a3a245dfd8fdaa1279eb7f899d0163bf328a0e36a89e"
     },
     "seneca_desktop/controls.py": {
-      "bytes": 3352,
-      "sha256": "5622e1ccb43d08bc605e4f0d202a227ffd3bdf4bff2981b2a33cf84bee9d12d0"
+      "bytes": 3400,
+      "sha256": "2cdf3a57346fc90474f23ff5a704787961f3fd737c4a491bd0011ae79e270db1"
     },
     "seneca_desktop/conversation_view.py": {
       "bytes": 3941,
@@ -424,16 +444,16 @@
       "sha256": "b547954c4a06c91222f9aa3502dd644fcc2f1f9875d4f5164c55ef26e39fa709"
     },
     "seneca_desktop/package_smoke.py": {
-      "bytes": 4820,
-      "sha256": "4775f5cc2de7c99aa2e872778fa32a66f53fe1eb6b9dff902d8a7d5a7fab73e4"
+      "bytes": 5328,
+      "sha256": "b32fa774f85ccf116711658c0e81a184340ef55e4c33be2b910566301ac40188"
     },
     "seneca_desktop/perching.py": {
       "bytes": 5877,
       "sha256": "e195b3ff21b7ed7d442b95abab646a3e8eaf4a6fb9b0db241cb5aff5c8deb95b"
     },
     "seneca_desktop/release_core.py": {
-      "bytes": 5027,
-      "sha256": "2708479d583d10568ef46859ec9128c284e68bd7b123a7ddad6881dd9b1b70ca"
+      "bytes": 5061,
+      "sha256": "be5cf297c94adccd890699564bc83203d617ec6b4c9faea23d69d8c2d70dcf26"
     },
     "seneca_desktop/response_format.py": {
       "bytes": 5995,
@@ -499,6 +519,10 @@
       "bytes": 1206,
       "sha256": "3d4edc2b4658ac7ba52197b30b0c49e61e28731a52a8d175d407b521aa4e601c"
     },
+    "seneca_desktop/update_window.py": {
+      "bytes": 4718,
+      "sha256": "fd0ed4d504c15f35921de4eb7153b2e06af485d95c53d4c88037fc16a6298c5d"
+    },
     "seneca_desktop/voice_core.py": {
       "bytes": 2199,
       "sha256": "630514042be01848485ed633726dcd7dd00c47ff1b9ad841d2a1ce5d77269f58"
@@ -540,8 +564,8 @@
       "sha256": "0f642af3623c2a7977cb1ae978d6e39ad51221eaf061535745b0cba77af70dc4"
     },
     "seneca_desktop/window.py": {
-      "bytes": 23471,
-      "sha256": "ec643b43e713e8ba7dd4b0271dd3d63c848fb689c06dd9a5ff43e0a92205b9fa"
+      "bytes": 24098,
+      "sha256": "a2e1e285c7c79fd976069332b65b992a4c0e881259e95bf27afcbaaaa9762e7e"
     },
     "setup-windows.cmd": {
       "bytes": 603,
@@ -623,6 +647,10 @@
       "bytes": 2382,
       "sha256": "78b0ac083d5022e203c4094370aba9bb1d987d8d46481be850410da7f670aa6c"
     },
+    "tests/test_updates.py": {
+      "bytes": 2247,
+      "sha256": "27139f4c9cc35e01535ca9c7998c1bb765ee9ff71166ff8b8cc5e40ab274db14"
+    },
     "tests/test_voice_core.py": {
       "bytes": 1601,
       "sha256": "36ec8156c737413907b1ff6ec76661edb04fe1f3f9cb17869679916501c114cd"
@@ -648,8 +676,8 @@
       "sha256": "4b31813de728d042deee9e268165134007f9b630d32ee236603fd6298029ea56"
     },
     "tools/test_windows_installer.ps1": {
-      "bytes": 1783,
-      "sha256": "49dbb94239ebd0217772ac958c7f41272f9f5eb0566f4b4a486c3d6ffda6502e"
+      "bytes": 3190,
+      "sha256": "d80f28e31cd3be098c14be9feccb18873aab429e6d3773cd1f747a94ccf751bc"
     },
     "websrc/avatar.js": {
       "bytes": 11320,

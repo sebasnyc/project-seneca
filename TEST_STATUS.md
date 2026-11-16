@@ -87,3 +87,9 @@ The frozen Windows EXE passed packaged asset/font/math, student and synthetic vo
 The downloaded installer and portable ZIP match their SHA-256 checksums. Their PNG/ICO assets match the selected friendly logo with the separate gold dot removed. The installed Mainframe screenshot was visually inspected for bundled fonts and typeset equations.
 
 This was Windows Server 2022 x64 / Python 3.12.10 / Qt 6.8.3, with software rendering and local labeled protocol/audio/geometry fixtures. Reduced-motion startup was paused; QA explicitly resumed animation. The runner had no tray, so the safe no-tray recovery path passed. Real Windows 11 desktop, mixed DPI, native-window perching, live tutoring, microphones/speech and long-session acceptance remain pending. Both builds are unsigned private prototype candidates; no public release was created.
+
+## Private browser-assisted updater — 0.7.1
+
+Settings and the companion menu now open a scrollable native Updates panel showing the running version. It opens only the fixed private GitHub Windows-build page on click; browser login owns authentication. A failed browser launch offers explicit link copying. Quitting to run a downloaded installer requires confirmation and warns about session-only chats/drafts. No background checks, stored GitHub tokens, automatic private-version comparisons or automatic installer execution were added.
+
+Local verification: 68 Python tests, 13 avatar tests, JavaScript syntax and web build passed. Actual native/source package and animation checks passed on Linux/software rendering; the Updates render was inspected and adjusted to prevent clipped instructions. The update test denies app HTTP requests and covers no action on open, fixed browser destination, launch failure, clipboard copying, cancelled quit and confirmed quit. Frozen Windows and real prior-version upgrade checks are pending the new Windows workflow run.

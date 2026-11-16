@@ -2,6 +2,11 @@ name: Windows package
 
 on:
   workflow_dispatch:
+    inputs:
+      baseline_run_id:
+        description: 'Optional prior successful build run for actual upgrade QA (artifact must still exist)'
+        required: false
+        default: ''
   push:
     branches: [main]
     paths:
@@ -10,6 +15,7 @@ on:
       - 'installer/**'
       - 'Seneca.spec'
       - 'seneca_desktop/smoke.py'
+      - 'seneca_desktop/update_window.py'
       - 'seneca_desktop/package_smoke.py'
       - 'tools/check_windows_package.ps1'
       - 'tools/test_windows_installer.ps1'
@@ -18,6 +24,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   windows:
@@ -91,10 +98,24 @@ jobs:
             windows11_human_acceptance = "pending"
             provider_hardware_acceptance = "pending"
           } | ConvertTo-Json | Set-Content dist/build-info.json
+      - name: Download optional upgrade baseline
+        if: github.event_name == 'workflow_dispatch' && inputs.baseline_run_id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASELINE_RUN_ID: ${{ inputs.baseline_run_id }}
+        run: |
+          if ($env:BASELINE_RUN_ID -notmatch '^\d+$') { throw "Invalid baseline run ID." }
+          gh run download $env:BASELINE_RUN_ID --repo "${{ github.repository }}" --name Seneca-Windows-x64 --dir baseline
+          if ($LASTEXITCODE -ne 0) { throw "Could not download upgrade baseline." }
       - name: Test install, installed app, and uninstall
         run: |
           $installer = Get-ChildItem installer/output/*-Setup.exe | Select-Object -First 1
-          ./tools/test_windows_installer.ps1 -Installer $installer.FullName
+          $baseline = Get-ChildItem baseline -Filter *-Setup.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($baseline) {
+            ./tools/test_windows_installer.ps1 -Installer $installer.FullName -BaselineInstaller $baseline.FullName
+          } else {
+            ./tools/test_windows_installer.ps1 -Installer $installer.FullName
+          }
       - name: Write SHA-256 checksums
         run: |
           $files = @(Get-ChildItem dist/*-Portable.zip) + @(Get-ChildItem installer/output/*-Setup.exe)
@@ -103,6 +124,17 @@ jobs:
             "$hash  $($_.Name)"
           }
           $lines | Set-Content dist/SHA256SUMS.txt
+      - name: Write download guide
+        run: |
+          $version = python -c "from seneca_desktop import __version__; print(__version__)"
+          @"
+          ## Seneca $version · Windows x64
+          Download **Seneca-Windows-x64** under Artifacts below, then extract it.
+          Run **installer/output/Seneca-$version-Windows-x64-Setup.exe**.
+          To update: quit Seneca and install into the same folder; no uninstall is needed.
+          Portable users should extract the full new portable ZIP into a separate folder.
+          Builds are unsigned. Manual Windows 11 acceptance remains pending.
+          "@ | Add-Content $env:GITHUB_STEP_SUMMARY
       - name: Upload private Windows build
         uses: actions/upload-artifact@v4
         with:

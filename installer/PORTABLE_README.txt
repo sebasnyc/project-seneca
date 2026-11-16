@@ -12,6 +12,11 @@ configure OpenRouter or another model. Your own API key is required, and free
 providers have usage limits. Settings and keys are not saved between sessions.
 Voice starts off and needs separate opt-in/configuration.
 
+To update, open Settings > Updates. Check private GitHub builds in your browser,
+then quit Seneca and run the newer installer in the same folder. For portable
+updates, extract the complete newer ZIP into a separate folder. Unsaved chats
+and drafts are lost when quitting. No background update check is performed.
+
 For graphics recovery, run Seneca.exe --safe-mode.
 F1 opens native Help and diagnostics. To quit, use Settings > Quit Seneca.
 

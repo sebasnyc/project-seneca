@@ -20,6 +20,7 @@ class ControlsWindow(QDialog):
             b=QPushButton(text);b.clicked.connect(callback);(row or layout).addWidget(b);return b
         role(button('Open Mainframe · Study',owner.open_study),'primary')
         button('Help and diagnostics · F1',owner.open_health)
+        button('Updates…',owner.open_updates)
         group=QGroupBox('Companion');options=QVBoxLayout(group)
         for text,action in [('Automatic expressions',owner.auto_action),('Teleport around the desktop',owner.roam_action),('Follow the pointer',owner.attention_action),('Always on top',owner.top_action),('Gentle sounds',owner.sound_action),('Pause motion',owner.pause_action),('Battery saver · 30 FPS target',owner.battery_action)]:
             box=QCheckBox(text);box.setChecked(action.isChecked());box.setEnabled(action.isEnabled())

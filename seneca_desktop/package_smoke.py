@@ -44,6 +44,14 @@ class PackageSmoke(QObject):
             assert not QIcon(str(root/'assets/seneca.png')).isNull(),'App logo PNG did not load.'
             assert not QIcon(str(root/'assets/seneca.ico')).isNull(),'Windows icon did not load.'
             self.mark('offline Minecraft/Roguepunk fonts and approved PNG/ICO icon loaded')
+            self.window.open_updates();updates=self.window.updates
+            assert __version__ in updates.version.text()
+            assert 'No update check' in updates.status.text()
+            app.processEvents()
+            self.output.parent.mkdir(parents=True,exist_ok=True)
+            assert updates.grab().save(str(self.output.parent/(self.output.stem+'-updates.png')))
+            updates.close()
+            self.mark('private update panel opens disconnected with the actual installed version')
             self.window.open_study();study=self.window.study
             assert study.config is None and study.voice is None and study.transport.reply is None
             text=r'**PACKAGING EXAMPLE — not an AI response.** Plain x^2 and $\frac{1}{2x}$ with $\sqrt{x+1}$.'

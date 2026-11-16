@@ -17,7 +17,7 @@ run, and download **Seneca-Windows-x64**. The artifact contains:
 - `SHA256SUMS.txt` and `build-info.json`: checksums and the exact source commit.
 
 Artifacts are private and retained for 14 days. There is no automatic public
-release, app updater, startup entry or service. Builds are unsigned: Windows may
+release, background updater, startup entry or service. Builds are unsigned: Windows may
 show a publisher/reputation warning. Only install artifacts from this repository
 or a trusted source. Quit older/source Seneca sessions before starting a new build.
 
@@ -43,6 +43,12 @@ The **Seneca-Windows-QA** artifact holds reports, own-window screenshots and
 install/uninstall logs. A failed build must not be described as a usable installer.
 A successful automated Server run is separate from real Windows 11 human
 acceptance, perching/DPI/tray behavior, provider quality and physical voice tests.
+
+## Private updates
+
+Version 0.7.1 adds **Settings → Updates** and **Updates…** in the companion menu. It shows the running version and opens the fixed project Windows-build page only when requested. Browser login handles private-repository access. The app does not fetch private metadata, retain a token or claim that it has compared versions. A failed browser launch offers a copyable page link. Quitting for an update requires confirmation because chats/drafts are session-only.
+
+Run the newer installer into the same directory after quitting Seneca. The stable Inno AppId preserves the existing installation identity. Portable copies should be extracted into a separate folder. Upgrade QA can be requested by dispatching the workflow with an earlier successful `baseline_run_id` while that run's artifacts still exist. It installs and checks the older EXE, upgrades in place, verifies the new EXE/version and preservation of an untracked note, then uninstalls. Normal builds do not depend on an expiring baseline artifact.
 
 ## Run another build
 

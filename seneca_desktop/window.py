@@ -30,6 +30,7 @@ class CompanionWindow(QWidget):
         self.battery_saver=False
         self.software_rendering=False
         self.health=None
+        self.updates=None
         self.recovery=None
         self.surface_reader = WindowsSurfaceReader()
         self.perch = None
@@ -116,6 +117,7 @@ class CompanionWindow(QWidget):
         self.menu.addAction('Teleport somewhere',self.teleport_random)
         self.menu.addAction('Return home',self.reset_position)
         self.menu.addAction('Help and diagnostics…',self.open_health)
+        self.menu.addAction('Updates…',self.open_updates)
         self.menu.addSeparator()
         self.hide_action=self.menu.addAction('Hide to tray',self.hide_companion)
         self.menu.addAction('Quit Seneca',self.request_quit)
@@ -137,6 +139,14 @@ class CompanionWindow(QWidget):
         self.controls.resize(min(self.controls.width(),work.width-12),min(self.controls.height(),work.height-12))
         self.controls.move(*clamp_position(self.x()-self.controls.width()-20,self.y(),self.controls.width(),self.controls.height(),work))
         self.controls.show();self.controls.raise_();self.controls.activateWindow()
+
+    def open_updates(self):
+        from .update_window import UpdateWindow
+        if self.updates is None:self.updates=UpdateWindow(self)
+        work=self._work_area()
+        self.updates.resize(min(self.updates.width(),work.width-12),min(self.updates.height(),work.height-12))
+        self.updates.move(*clamp_position(self.x()-self.updates.width()-20,self.y(),self.updates.width(),self.updates.height(),work))
+        self.updates.show();self.updates.raise_();self.updates.activateWindow()
 
     def open_health(self):
         from .health_window import HealthWindow
@@ -460,6 +470,7 @@ class CompanionWindow(QWidget):
         self._quitting = True
         self.load_timer.stop()
         if self.health:self.health.hide()
+        if self.updates:self.updates.hide()
         if self.recovery:self.recovery.hide()
         self.roam_timer.stop()
         if self.controls:self.controls.hide()
