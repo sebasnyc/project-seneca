@@ -9,7 +9,7 @@ a = Analysis(
            (str(base / 'seneca_desktop' / 'assets'), 'seneca_desktop/assets'),
            (str(base / 'LICENSE.md'), '.'),(str(base / 'NOTICE.txt'), '.'),
            (str(base / 'THIRD_PARTY_LICENSES'), 'THIRD_PARTY_LICENSES')],
-    hiddenimports=[], hookspath=[], hooksconfig={}, runtime_hooks=[],
+    hiddenimports=[], hookspath=[], hooksconfig={"matplotlib": {"backends": ["Agg"]}}, runtime_hooks=[],
     excludes=[], noarchive=False,
 )
 pyz = PYZ(a.pure)

@@ -95,3 +95,7 @@ Pending Windows/live-account checks: real OpenRouter key acceptance, free-model 
 ## Response formatting
 
 Pending target checks: Minecraft body text and system math-glyph fallback at mixed DPI; fractions/powers/Greek symbols in the formatted conversation; long tables/code scrolling and selection/copy; real installed system voice with cleaned replies. Native Linux fixtures do not establish speech pronunciation or Windows display acceptance.
+
+## Typeset math and idle eyes
+
+Pending Windows checks: equation sharpness and baseline/line spacing at 100–200 percent DPI, copy/paste and screen-reader image alternative text, cached-resource memory release across New chat, Matplotlib Agg/fonts in a frozen build, and long idle appearance with normal brief blinking. The Linux native idle check and actual-GLB simulation are separate from Windows certification.

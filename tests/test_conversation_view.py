@@ -26,7 +26,9 @@ assert later.messages[-2]['content']==raw
 assert not study.transcript.openLinks() and not study.transcript.openExternalLinks()
 assert study.transcript.loadResource(2,QUrl('file:///private.txt')) is None
 study.append('SENECA','![image](https://example.invalid/pixel)')
-assert '<img' not in study.transcript.toHtml()
+assert 'https://example.invalid/pixel' not in study.transcript.toHtml()
+assert study.transcript.math_images.assets
+assert all(key.startswith('seneca-math:/') for key in study.transcript.math_images.assets)
 speech=spoken_response(raw)
 assert '$$' not in speech and '**' not in speech and '(12)/(2)' in speech
 voice=VoiceWindow(study);said=[]

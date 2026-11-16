@@ -68,7 +68,7 @@ The endpoint must support POST `<base URL>/chat/completions` with a non-streamin
 
 ## Student features
 
-- **Readable replies:** Markdown headings, lists, emphasis, tables and code blocks display as formatted text. Common LaTeX math markers such as `$$…$$`, `$…$`, `\(…\)` and `\[…\]` are converted into readable notation, including grouped fractions, powers and Greek symbols. Spoken replies use the same cleaned text. Original provider responses remain intact in conversation history.
+- **Clear mathematical notation:** equations display with raised powers, stacked fractions, radicals and mathematical symbols. Plain expressions such as `x^2` are recognized in replies too. Code examples and prices keep their literal characters. Equations render offline; unsupported notation keeps a readable text fallback. Copying and spoken replies use readable text, while the original provider response stays intact in conversation history.
 - **Explain:** a clear explanation with a worked example.
 - **Guide me:** focused hints/questions that develop your reasoning.
 - **Check my work:** inspect your argument or calculation and find unsupported steps.
@@ -90,7 +90,7 @@ I want Seneca to feel expressive without losing his mechanical character. His ce
 
 Automatic teleporting is suppressed while paused/hidden, perched/selecting a perch, thinking, in a focus session, or while Study/Settings/the tray menu is open. Dragging postpones the next move. Pause freezes an in-flight teleport; Resume continues it. Return home, dragging and Retry cancel the effect safely. Turn off teleporting in Settings to keep him in one place.
 
-Expressions continue automatically: occasional glances, softened lids after 75 seconds without pointer attention, and waking on pointer movement or Study typing. Focus stays quiet; actual thinking/success/error events drive expression cues without exposing prompts or keys to WebEngine. No system-wide keyboard tracking is used. Sound starts off; automatic expressions and teleports make no unsolicited chirps. Avatar pause does not cancel an AI request—use Study's Stop button.
+Expressions continue automatically: occasional glances, a quiet idle posture after 75 seconds without pointer attention, and renewed attention on pointer movement or Study typing. Seneca keeps his eyes open between normal brief blinks, including when the pointer is still. Focus stays quiet; actual thinking/success/error events drive expression cues without exposing prompts or keys to WebEngine. No system-wide keyboard tracking is used. Sound starts off; automatic expressions and teleports make no unsolicited chirps. Avatar pause does not cancel an AI request—use Study's Stop button.
 
 ## Perching on Windows
 

@@ -31860,9 +31860,9 @@ void main() {
         pose.headPitch = 0.055;
         pose.glow = 0.04;
       } else if (state === "resting") {
-        pose.headPitch = 0.07;
+        pose.headPitch = 0.015;
         pose.gazeX = 0;
-        pose.gazeY = -0.15;
+        pose.gazeY = 0;
       } else if (state === "glance") {
         pose.headYaw = e.direction * 0.19;
         pose.gazeX = e.direction * 0.5;
@@ -31872,12 +31872,7 @@ void main() {
       return pose;
     }
     applyPose() {
-      const resting = this.expressions?.state === "resting" && ["idle", "sit"].includes(this.action);
-      if (!this.paused) {
-        const target = resting ? 0.65 : 0;
-        this.restLid = (this.restLid || 0) + (target - (this.restLid || 0)) * 0.045;
-      }
-      this.blink = Math.max(this.blink, this.restLid || 0);
+      this.restLid = 0;
       super.applyPose();
       if (this.headRestScale) {
         const squash = Math.max(-0.075, Math.min(0.075, -this.velocity.bodyY * 0.055 - this.velocity.jump * 0.03));

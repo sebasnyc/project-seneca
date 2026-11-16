@@ -51,14 +51,30 @@ def _math_html(text):
     return '<span style="color:#ffdf9e;font-family:Cambria Math;font-size:15px">'+escape(math_text(text))+'</span>'
 
 
+_BARE_POWER=re.compile(r'(?<![\w\\])(?P<base>[A-Za-z][A-Za-z0-9]*|[0-9]+(?:\.[0-9]+)?|\([^()\n]{1,40}\))\^(?P<power>\{[^{}\n]{1,80}\}|\([^()\n]{1,80}\)|[+-]?[0-9]+|[A-Za-z])(?![A-Za-z0-9])')
+
+
 class _Renderer(mistune.HTMLRenderer):
-    def __init__(self,**kwargs):
-        super().__init__(**kwargs);self.math_count=0
+    def __init__(self,math_renderer=None,**kwargs):
+        super().__init__(**kwargs);self.math_count=0;self.math_renderer=math_renderer
+    def text(self,text):
+        result=[];last=0
+        for match in _BARE_POWER.finditer(text):
+            result.append(super().text(text[last:match.start()]))
+            power=match['power']
+            if power.startswith('('):power='{'+power[1:-1]+'}'
+            elif not power.startswith('{'):power='{'+power+'}'
+            result.append(self.math(match['base']+'^'+power));last=match.end()
+        result.append(super().text(text[last:]))
+        return ''.join(result)
     def math(self,text):
         self.math_count+=1
         # Avoid thousands of full TeX parses on the GUI thread. Longer math
         # remains visible as escaped source rather than being truncated.
         if self.math_count>128:return escape(text)
+        if self.math_renderer is not None:
+            rendered=self.math_renderer(text)
+            if rendered is not None:return rendered
         return _math_html(text)
     def link(self,text,url,title=None):
         # URLs stay selectable text. Model output cannot initiate navigation.
@@ -93,8 +109,8 @@ def _math_plugin(md):
     md.renderer.register('block_math',lambda renderer,text:'<p>'+renderer.math(text)+'</p>\n')
 
 
-def response_html(text):
-    renderer=_Renderer(escape=True,allow_harmful_protocols=False)
+def response_html(text,math_renderer=None):
+    renderer=_Renderer(math_renderer=math_renderer,escape=True,allow_harmful_protocols=False)
     markdown=mistune.create_markdown(renderer=renderer,plugins=[_math_plugin,table,strikethrough])
     try:
         return markdown(text)

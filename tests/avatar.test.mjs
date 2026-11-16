@@ -53,7 +53,7 @@ test('automatic policy is deterministic, quiet during focus and tasks, and wakes
 });
 test('automatic expressions need no pose selection and preserve seated support, pause and wake',async()=>{
  const a=await avatar();a.expressions.random=()=>.25;a.setPose('sit');advance(a,80);
- assert.equal(a.snapshot().expression,'resting');assert.ok(a.blink>=.6);assert.equal(a.action,'sit');
+ assert.equal(a.snapshot().expression,'resting');assert.equal(a.restLid,0);assert.equal(a.action,'sit');
  assert.ok(a.snapshot().maxFootError<1e-7);assert.ok(a.snapshot().maxLinkError<1e-7);
  a.setPaused(true);const frozen=a.snapshot();advance(a,30);assert.deepEqual(a.snapshot(),frozen);
  a.setPaused(false);a.setGaze(.3,.2);advance(a,1);assert.equal(a.snapshot().expression,'welcome');
@@ -104,4 +104,19 @@ test('cyberpunk surface details follow the original pivots, stay bounded and rel
  assert.ok(a.snapshot().maxFootError<1e-7&&a.snapshot().maxLinkError<1e-7);
  assert.ok(details.every(m=>Array.from(m.geometry.attributes.position.array).every(Number.isFinite)));
  a.dispose();assert.ok(details.every(m=>m.parent===null));
+});
+
+test('prolonged cursor inactivity keeps eyes open between brief normal blinks',async()=>{
+ const a=await avatar();a.expressions.random=()=>.25;
+ advance(a,80);let closed=0,open=0,longest=0,run=0;
+ for(let i=0;i<60*120;i++){
+  a.update(1/60);assert.equal(a.restLid,0);
+  if(a.blink>.5){closed++;run++;longest=Math.max(longest,run)}else{open++;run=0}
+ }
+ assert.equal(a.snapshot().expression,'resting');
+ assert.ok(closed>0,'natural blinking remains active');
+ assert.ok(open/(open+closed)>.90,'eyes stay open for most idle frames');
+ assert.ok(longest<20,'no sustained idle closure');
+ assert.ok(Math.abs(a.snapshot().pose.gazeY)<.01);
+ a.dispose();
 });

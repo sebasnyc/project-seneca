@@ -89,4 +89,12 @@ The owner-supplied Minecraft OTF family is registered offline for body text; Rog
 
 `ConversationView` uses QTextBrowser for native Markdown presentation. `response_format.py` parses Markdown with Mistune and converts common delimited LaTeX to readable Unicode/text through pylatexenc. Fractions retain grouped numerators/denominators; simple powers use superscripts. This is readable notation, not a complete TeX typesetting engine. Unknown or oversized formulas retain their source notation. Code spans/fences and currency remain literal. Parsing has an input/formula budget and a safe escaped fallback.
 
-Only assistant replies are formatted. User text, review payloads, completed history and subsequent model context stay original. TTS derives plain text from the same local formatting pass. Model HTML is escaped, images are omitted, links remain text, and the native transcript denies all resource loading and navigation. No TeX process, web renderer, remote font, script or external resource is used. The avatar bridge and its asset allowlist are unchanged.
+Only assistant replies are formatted. User text, review payloads, completed history and subsequent model context stay original. TTS derives plain text from the same local formatting pass. Model HTML is escaped, images are omitted, links remain text, and the native transcript denies external resource loading and navigation. No TeX process, web renderer, remote font, script or external resource is used. The avatar bridge and its asset allowlist are unchanged.
+
+## Typeset equations and open-eyed idle
+
+`math_render.py` uses Matplotlib MathText to draw supported equations into transparent in-memory QImages. It never invokes TeX, subprocesses, pyplot or a GUI backend. The renderer lazily uses bundled math fonts; only a temporary font-index cache is written, with no expression or image files. Vector extents are checked before rasterization. Each transcript has image-count, dimension and byte limits; unsupported or oversized expressions retain readable text.
+
+The text document resolves only exact internally generated `seneca-math:` image IDs. Model images, file paths, URLs and scripts remain inert. Equation alternative text and native copy/export produce readable notation instead of image replacement characters. New chat drops equation images and cached document resources. Mistune detects unmarked simple powers outside code spans/fences. Raw user questions, provider replies, cloud previews and model history remain unchanged.
+
+Unattended `resting` keeps a quiet body and neutral gaze without sustained lid closure. The base avatar still controls natural brief blinks, including pause semantics. The GLB, limb geometry, contact solve and avatar bridge stay unchanged.

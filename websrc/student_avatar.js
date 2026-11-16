@@ -26,15 +26,14 @@ export class StudentAvatar extends SenecaAvatar {
   else if(state==='speaking'){pose.headPitch=Math.sin(this.time*3)*.025;pose.glow=.18+Math.sin(this.time*4)*.035}
   else if(state==='success'||state==='welcome'){pose.glow=state==='success'?.65:.25;pose.headPitch=-.045}
   else if(state==='error'){pose.headPitch=.055;pose.glow=.04}
-  else if(state==='resting'){pose.headPitch=.07;pose.gazeX=0;pose.gazeY=-.15}
+  else if(state==='resting'){pose.headPitch=.015;pose.gazeX=0;pose.gazeY=0}
   else if(state==='glance'){pose.headYaw=e.direction*.19;pose.gazeX=e.direction*.5;pose.gazeY=.06;pose.roll=-e.direction*.025}
   return pose;
  }
  applyPose(){
-  const resting=this.expressions?.state==='resting'&&['idle','sit'].includes(this.action);
-  // Ease lids, including wake-up, without changing the optical shell geometry.
-  if(!this.paused){const target=resting?.65:0;this.restLid=(this.restLid||0)+(target-(this.restLid||0))*.045}
-  this.blink=Math.max(this.blink,this.restLid||0);super.applyPose();
+  // Idle means quiet company, not sustained closed eyes. The base rig owns
+  // normal short blinks and still freezes them correctly when motion is paused.
+  this.restLid=0;super.applyPose();
   if(this.headRestScale){
    const squash=Math.max(-.075,Math.min(.075,-this.velocity.bodyY*.055-this.velocity.jump*.03));
    this.head.scale.set(this.headRestScale.x*(1+squash),this.headRestScale.y*(1-squash),this.headRestScale.z);
