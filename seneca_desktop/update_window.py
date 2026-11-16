@@ -9,7 +9,7 @@ from . import __version__
 from .theme import STYLE, PanelHeader, role
 
 # Fixed project destination; never accepts URLs/commands from the avatar or model.
-BUILDS_URL = 'https://github.com/sebasnyc/project-seneca/actions/workflows/windows-package.yml?query=branch%3Amain+is%3Asuccess'
+BUILDS_URL = 'https://github.com/sebasnyc/project-seneca/releases/latest'
 
 
 class UpdateWindow(QDialog):
@@ -34,7 +34,7 @@ class UpdateWindow(QDialog):
         layout.addWidget(PanelHeader('Keep Seneca current', 'Updates', 'Your companion, getting better.'))
         self.version = QLabel(f'Installed version · {__version__}')
         layout.addWidget(role(self.version, 'section'))
-        intro = QLabel('Updates are private. Check the latest successful Windows build in GitHub using your browser login. Seneca does not check in the background or store your GitHub credentials.')
+        intro = QLabel('Updates are private. Check the latest Windows release on GitHub using your browser login. Seneca does not check in the background or store your GitHub credentials.')
         intro.setWordWrap(True)
         layout.addWidget(intro)
         self.check_button = QPushButton('Check for updates on GitHub')
@@ -42,13 +42,13 @@ class UpdateWindow(QDialog):
         self.check_button.clicked.connect(self.open_builds)
         layout.addWidget(self.check_button)
         steps = QLabel(
-            '1. Open the newest successful run and download Seneca-Windows-x64 under Artifacts. Compare the version in its installer filename with the installed version above.\n\n'
-            '2. Extract the download. If it is newer, quit Seneca using the button below. Unsaved chats and drafts will be lost.\n\n'
-            '3. Run the new Setup.exe using the same install folder. You do not need to uninstall first. For a portable copy, extract the full new ZIP into a separate folder and run that copy.'
+            '1. Compare the latest GitHub release version with the installed version above. If it is newer, download its Setup.exe under Assets.\n\n'
+            '2. Quit Seneca using the button below before installing. Unsaved chats and drafts will be lost.\n\n'
+            '3. Run the downloaded Setup.exe using the same install folder. You do not need to uninstall first. For a portable copy, extract the full new ZIP into a separate folder and run that copy.'
         )
         steps.setWordWrap(True)
         layout.addWidget(steps)
-        self.status = QLabel('No update check has been made. GitHub shows available builds; Seneca cannot compare private versions automatically.')
+        self.status = QLabel('No update check has been made. GitHub shows available releases; Seneca cannot compare private versions automatically.')
         self.status.setTextFormat(Qt.TextFormat.PlainText)
         self.status.setWordWrap(True)
         self.status.setAccessibleName('Update status')
@@ -67,7 +67,7 @@ class UpdateWindow(QDialog):
 
     def open_builds(self):
         if QDesktopServices.openUrl(QUrl(BUILDS_URL)):
-            self.status.setText('GitHub was opened in your browser. Sign in if needed, then check the newest successful build. No version comparison has been made in Seneca.')
+            self.status.setText('GitHub was opened in your browser. Sign in if needed, then check the latest release. No version comparison has been made in Seneca.')
         else:
             self.status.setText('Could not open your browser. Copy the download page link below and paste it into your browser.')
 

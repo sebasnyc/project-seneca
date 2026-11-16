@@ -22,7 +22,7 @@ The app icon uses the friendly tilted-head mark in ivory, gold and charcoal.
 
 ## Updating Seneca
 
-I keep downloads private on GitHub. In **Settings → Updates**, choose **Check for updates on GitHub** and sign in in your browser. Open the newest successful Windows build, download **Seneca-Windows-x64** from Artifacts and compare its installer version with the version shown in Seneca. Quit Seneca, then run the newer installer in the same folder; there is no need to uninstall first. Chats and drafts are session-only, so save anything you need before quitting. Portable users should extract the complete newer portable ZIP into a separate folder.
+I keep downloads private on GitHub. In **Settings → Updates**, choose **Check for updates on GitHub** and sign in in your browser. Compare the latest release version with the version shown in Seneca, then download the newer **Setup.exe** under **Assets**. Quit Seneca, then run the newer installer in the same folder; there is no need to uninstall first. Chats and drafts are session-only, so save anything you need before quitting. Portable users should extract the complete newer portable ZIP into a separate folder.
 
 The app does not check in the background, store GitHub credentials or automatically compare private build versions. This is a browser-assisted updater using my existing private downloads.
 

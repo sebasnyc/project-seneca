@@ -46,7 +46,9 @@ acceptance, perching/DPI/tray behavior, provider quality and physical voice test
 
 ## Private updates
 
-Version 0.7.1 adds **Settings → Updates** and **Updates…** in the companion menu. It shows the running version and opens the fixed project Windows-build page only when requested. Browser login handles private-repository access. The app does not fetch private metadata, retain a token or claim that it has compared versions. A failed browser launch offers a copyable page link. Quitting for an update requires confirmation because chats/drafts are session-only.
+Installable versions are also attached to private GitHub Releases. **Settings → Updates** opens [the latest release](https://github.com/sebasnyc/project-seneca/releases/latest), where the installer and portable ZIP can be downloaded directly from Assets. Release downloads do not expire with Actions artifacts. Publishing a new private release is a separate maintainer action after its Windows checks pass; the workflow does not publish automatically.
+
+Version 0.7.1 adds **Settings → Updates** and **Updates…** in the companion menu. It shows the running version and opens the fixed project latest-release page only when requested. Browser login handles private-repository access. The app does not fetch private metadata, retain a token or claim that it has compared versions. A failed browser launch offers a copyable page link. Quitting for an update requires confirmation because chats/drafts are session-only.
 
 Run the newer installer into the same directory after quitting Seneca. The stable Inno AppId preserves the existing installation identity. Portable copies should be extracted into a separate folder. Upgrade QA can be requested by dispatching the workflow with an earlier successful `baseline_run_id` while that run's artifacts still exist. It installs and checks the older EXE, upgrades in place, verifies the new EXE/version and preservation of an untracked note, then uninstalls. Normal builds do not depend on an expiring baseline artifact.
 
