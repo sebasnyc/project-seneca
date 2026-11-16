@@ -1,24 +1,28 @@
 # Project Seneca — Student Prototype 0.7
 
-An original student-first desktop companion
+An original student-first desktop companion.
 
-**Windows 11 is the first target. Native execution was tested here on Linux with Qt/software rendering. Windows execution and an EXE build are still unverified.** This download is runnable Python source with the web avatar already bundled.
+I’m building Seneca to make studying feel a little less solitary: a small animated droid who keeps you company, helps work through questions, and stays out of the way when you need to focus.
 
-The ivory-and-gold cyberpunk interface uses the owner-supplied **Roguepunk** font for headings and buttons, with the supplied **Minecraft** font for chat, input and longer explanations. Solar seals, fine gold framing, muted cyan focus accents and a dark inset conversation panel preserve Seneca’s ancient-futuristic identity. Fonts load offline; notices and font provenance are in `THIRD_PARTY_LICENSES`.
+His design combines an ancient-futuristic feel with restrained cyberpunk details: ivory armor, antique gold, amber optics, a sun emblem, and subtle cyan circuitry. He has two articulated legs, two feet, and no arms.
 
-**Mainframe** is the Study workspace. Open it from Settings → **Open Mainframe · Study**. Extract this ZIP into a fresh folder before running setup and launch. Seneca now has cleaner ivory armor, antique-gold circuitry, dark mechanical recesses and restrained cyan optic/body/shin accents. The approved GLB, anatomy, sun emblem and movements are preserved.
+**Seneca is a work in progress targeting Windows 11.** Current automated and native integration checks cover Linux with Qt/software rendering. Full Windows validation and a packaged EXE are still pending. The repository contains runnable Python source with the web avatar already bundled.
+
+The ivory-and-gold cyberpunk interface uses **Roguepunk** for headings and buttons, with **Minecraft** for chat, input and longer explanations. Solar seals, fine gold framing, muted cyan focus accents and a dark inset conversation panel preserve Seneca’s ancient-futuristic identity. Fonts load offline; notices and font provenance are in `THIRD_PARTY_LICENSES`.
+
+**Mainframe** is the Study workspace. Open it from Settings → **Open Mainframe · Study**. The character and workspace share the same white-and-gold palette, with darker mechanical details and small cyan accents.
 
 <p><img src="docs/images/seneca-avatar.png" alt="Seneca ivory-and-gold cyberpunk avatar" width="250"> <img src="docs/images/mainframe.png" alt="Seneca mainframe with Minecraft body text" width="420"></p>
 
 ## Start on Windows
 
 1. Install **Python 3.12, 64-bit**, including the Python launcher.
-2. Extract the entire ZIP into a writable folder.
+2. Clone this repository, or download and extract the entire ZIP into a writable folder.
 3. Double-click **setup-windows.cmd** once.
 4. Double-click **launch-windows.cmd**.
-5. Seneca appears alone. **Right-click or double-click him** to open **Settings**, then choose **Open Study**. Closing Settings leaves him on the desktop. Running the launcher again restores him and opens Settings.
+5. Seneca appears alone. **Right-click or double-click him** to open **Settings**, then choose **Open Mainframe · Study**. Closing Settings leaves him on the desktop. Running the launcher again restores him and opens Settings.
 
-Node.js is not needed merely to run this build. If rendering fails, use `diagnose-windows.cmd` to see the error. `diagnose-windows.cmd --software-rendering` enables the explicit VM/GPU fallback that was required here.
+Node.js is not needed merely to run this build. If rendering fails, use `diagnose-windows.cmd` to see the error. `diagnose-windows.cmd --software-rendering` enables software rendering for GPU or virtual-machine troubleshooting.
 
 ## Recovery and support
 
@@ -26,11 +30,11 @@ Press **F1** for a separate native Help/diagnostics window, **Ctrl+,** for Setti
 
 If the renderer fails, a native recovery window offers Retry, Safe mode/Settings, Help and Quit. **safe-mode-windows.cmd** starts a quiet software-rendered session. It pauses/mutes the avatar and disables automatic movement; pending study, voice and tool work is cancelled. Drafts stay in memory. A running session can enter quiet mode, but changing graphics requires quitting and launching again.
 
-**check-release-windows.cmd** checks the unsigned source-package manifest and prints basic diagnostics without starting the GUI. Diagnostics are allowlisted and stay local; copying a report is an explicit action. See **BETA_READINESS.md** for metrics, limitations and later acceptance work. This is beta-readiness support, not a certified beta or a built Windows EXE.
+**check-release-windows.cmd** checks the unsigned source-package manifest and prints basic diagnostics without starting the GUI. Diagnostics are allowlisted and stay local; copying a report is an explicit action. See **BETA_READINESS.md** for metrics, limitations and later acceptance work. Windows acceptance testing and executable packaging remain in progress.
 
-## Connect a real tutor
+## Connect an AI tutor
 
-Seneca starts **disconnected**. The avatar and focus timer work without an AI service. Optional voice transcription uses a separate, explicitly configured service. No model response is fabricated. The first request requires you to supply a working model endpoint.
+Seneca starts **disconnected**. The avatar and focus timer work without an AI service. Optional voice transcription uses a separate, explicitly configured service. Tutoring uses the provider you configure; Seneca does not generate placeholder answers or connect automatically.
 
 ### Free cloud tutoring with OpenRouter
 
@@ -46,7 +50,7 @@ Your questions go to OpenRouter and its selected provider after approval. Seneca
 
 ### Local Ollama or compatible server
 
-- Install/start your local model server separately and make an appropriate model available there. This prototype does not download a model or choose one based on unverified GPU assumptions.
+- Install/start your local model server separately and make an appropriate model available there. Model installation and selection are handled outside Seneca.
 - In **Study → AI connection**, choose **Local**.
 - For Ollama, leave the base URL as **http://127.0.0.1:11434/v1**.
 - Enter the exact installed model name. Save, then write a question and press **Send**.
@@ -71,13 +75,13 @@ The endpoint must support POST `<base URL>/chat/completions` with a non-streamin
 - **New chat:** clear the current session conversation. Failed/cancelled requests never become completed context for later sends.
 - **Focus:** a real monotonic-clock countdown with Start/Pause/Resume/Reset and a completion indication. It can continue while the study panel is closed. It does not control other applications.
 
-Responses are generated by your configured provider and can be wrong. Real-model tutoring quality has not been evaluated in this workspace. The tests use explicit protocol fixtures, not fabricated demonstrations presented as AI.
+Responses are generated by your configured provider and can be wrong. Live-model tutoring quality still needs evaluation. Automated checks use labeled protocol fixtures to verify request handling; they do not evaluate an AI model.
 
 ## Seneca on his own
 
 No header, footer or settings buttons surround the character. Right-click or double-click Seneca to open a separate **Settings** window. It contains Study, motion/sound toggles, movement previews, teleporting, perching, home/reset, retry and Quit. Drag the avatar to move him. The tray menu also provides recovery when a usable tray is available; launching again opens Settings. Closing Settings does not close Seneca.
 
-The new cel treatment uses flat painted shadow bands, stronger outlines and a more frontal view. Springier head/body motion, bounded head squash/stretch and follow-through make movement more cartoony while keeping the original ivory/gold binocular-head design, sun emblem and armless two-leg anatomy. See **CARTOON_STYLE.md** for the uploaded video's influence and the distinction between cel rendering and hand-drawn assets.
+I want Seneca to feel expressive without losing his mechanical character. His cel shading uses flat shadow bands and outlined forms, while springy head/body motion and small follow-through movements give him a more illustrated feel. His binocular head, sun emblem and two-legged silhouette remain central to the design.
 
 ## Teleporting and expressions
 
@@ -89,29 +93,27 @@ Expressions continue automatically: occasional glances, softened lids after 75 s
 
 ## Perching on Windows
 
-Choose **Settings → Perch on a window…**, then click the target application's title bar within 15 seconds. The command waits for an actual external-window selection rather than sampling at exactly three seconds. It resumes motion for the seated transition. Place that window low enough to leave room for Seneca above its top edge.
+Choose **Settings → Perch on a window…**, then click the target application's title bar within 15 seconds. Seneca waits for your selection and resumes motion for the seated transition. Place that window low enough to leave room for Seneca above its top edge.
 
-This update addresses the reported **window unavailable** failure path: Win32/Qt display aliases are normalized, a single display is unambiguous even when driver names differ, brief resize/DPI read failures get a one-second recovery period, and an old standing snapshot cannot prematurely reject a valid seat. Windows spanning monitors use the visible portion of the top edge on the selected monitor. Specific messages distinguish unavailable geometry, hidden/minimized windows and insufficient headroom. Dragging/manual previews/Home detach; a persistently lost or minimized target returns Seneca home.
+Seneca follows the selected window as it moves or resizes. Windows spanning monitors use the visible portion of the top edge on the selected monitor. Brief geometry interruptions have a recovery period, and status messages distinguish unavailable geometry, hidden/minimized windows and insufficient headroom. Dragging Seneca, previewing a movement, or choosing Return home detaches him. A persistently lost or minimized target returns him home.
 
 Only the selected window's read-only geometry/visibility/process identity is queried; no titles, enumeration, hooks or control of other applications. **The Windows API path still needs verification on Windows 11.** Linux native tests use a labeled geometry fixture, not a real foreign-window perch. The selection button is disabled on Linux. Taskbar anchors and per-pixel click-through remain unimplemented; transparent avatar margins can receive clicks.
 
 ## Opt-in voice
 
-Open **Settings → Open Study → Voice…**. Configure a separate compatible transcription service, enable push-to-talk and choose a microphone. Hold to record (maximum 20 seconds), release, then review/listen before uploading. The transcript becomes an editable draft; you still press Send to ask the tutor. Cloud text requests retain their exact-text preview.
+Open **Settings → Open Mainframe · Study → Voice…**. Configure a separate compatible transcription service, enable push-to-talk and choose a microphone. Hold to record (maximum 20 seconds), release, then review/listen before uploading. The transcript becomes an editable draft; you still press Send to ask the tutor. Cloud text requests retain their exact-text preview.
 
 Spoken replies start off. Enable **Read new tutor replies aloud** to use an installed system voice. Stop voice interrupts playback/capture/transcription; starting push-to-talk also interrupts speech. Closing Voice switches voice off. No background listening or automatic voice commands are included. See **VOICE_GUIDE.md** for setup, privacy and hardware requirements. Ollama chat alone does not provide transcription.
 
 ## Reviewed study tools
 
-Open **Settings → Open Study → Tools…** to read one chosen local UTF-8 text/Markdown file into a preview, add its reviewed snapshot to the draft, create a new note from edited text, or review a Windows Calculator launch. Every file/app action requires a fresh exact-action approval; existing files are never overwritten. Cancel and a session-only activity log are included.
+Open **Settings → Open Mainframe · Study → Tools…** to read one chosen local UTF-8 text/Markdown file into a preview, add its reviewed snapshot to the draft, create a new note from edited text, or review a Windows Calculator launch. Every file/app action requires a fresh exact-action approval; existing files are never overwritten. Cancel and a session-only activity log are included.
 
-Tools do not invoke AI, upload files, execute model instructions, run shell commands or control other apps. Reading/adding text never sends it to a tutor automatically; cloud text requests still show their exact outgoing context. See **TOOLS_GUIDE.md** for limits and **TOOLS_POLICY.md** for the permission boundary. Calculator is Windows-only; its actual Windows launch remains unverified here.
+Tools do not invoke AI, upload files, execute model instructions, run shell commands or control other apps. Reading/adding text never sends it to a tutor automatically; cloud text requests still show their exact outgoing context. See **TOOLS_GUIDE.md** for limits and **TOOLS_POLICY.md** for the permission boundary. Calculator is Windows-only; its actual Windows launch remains pending validation.
 
 ## Privacy and scope
 
 Chat, settings, keys, unsaved note-editor text and the tool activity log stay in memory. Approved note saves are explicit disk writes. No transcript/preferences database, telemetry, automatic cloud connection, background microphone capture, screen capture, unrestricted file/app access or computer control is included. The three user-operated tools above are explicitly scoped and reviewed. Microphone capture and speech are available only through the explicit Voice opt-in controls. Audio stays in memory and is sent for transcription only after recording review; no audio or keys enter the avatar renderer. The renderer loads only packaged assets through a restricted local Qt scheme. Only explicit native chat/transcription clients can make configured requests after their respective Send/review action. Closing an active study request cancels it; quitting closes the whole app.
-
-The original handoff, earlier 2.5D/3D previews and native alpha are preserved separately. No external publication or upload occurred.
 
 ## Verification and development
 
