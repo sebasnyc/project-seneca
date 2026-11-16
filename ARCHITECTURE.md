@@ -6,7 +6,7 @@ The user selected Windows 11 and approved Seneca's illustrated 3D design and mov
 
 - **Native shell** (`window.py`): transparent companion, quiet controls, on-demand study panel, tray/screen recovery, native cursor attention and lifecycle.
 - **Approved avatar** (`websrc/avatar.js`, `illustration.js`, GLB): Seneca's own approved GLB with updated cel rendering and spring/head deformation, as requested. `expressions.js` is an original animation-time scheduler; `student_avatar.js` blends its gaze/lid/illumination cues into the rig. It receives only activity/focus/attention flags, never chat or credentials.
-- **Study UI** (`study_window.py`): native plaintext conversation, tutoring mode, provider configuration, exact cloud-request preview, Stop/New chat and a real focus timer.
+- **Study UI** (`study_window.py`): native formatted conversation, tutoring mode, provider configuration, exact cloud-request preview, Stop/New chat and a real focus timer.
 - **Session/domain** (`tutor_core.py`): immutable validated provider configuration, transaction IDs, complete-exchange history, bounded outgoing context and monotonic focus-clock logic.
 - **Transport** (`tutor_transport.py`): asynchronous Qt Network HTTP. Explicit Send is required. Local requests use literal loopback and bypass proxies; Cloud requires HTTPS and the visible preview. No redirects, ignored certificate errors, hidden context collection or tool execution.
 - **Avatar boundary** (`web_runtime.py`): packaged asset allowlist, off-the-record WebEngine profile, denied remote/file/capture access and bounded structured bridge messages.
@@ -84,3 +84,9 @@ The owner-supplied Minecraft OTF family is registered offline for body text; Rog
 ## OpenRouter free-model preset
 
 `ProviderConfig.free_only` is a native policy flag that retains `kind=cloud`, so the existing mandatory cloud preview is used. Validation binds this flag to the exact OpenRouter HTTPS base URL, requires a key and rejects paid/auto/preset model IDs. `PreparedTurn.payload` supplies zero prompt/completion/request price limits and no paid fallback list. The same payload is previewed and posted; the key is attached only as a native Authorization header. The configuration remains session-only. Saving, opening the dialog and changing presets make no request. The voice-provider subclass excludes the text-only preset.
+
+## Native response formatting
+
+`ConversationView` uses QTextBrowser for native Markdown presentation. `response_format.py` parses Markdown with Mistune and converts common delimited LaTeX to readable Unicode/text through pylatexenc. Fractions retain grouped numerators/denominators; simple powers use superscripts. This is readable notation, not a complete TeX typesetting engine. Unknown or oversized formulas retain their source notation. Code spans/fences and currency remain literal. Parsing has an input/formula budget and a safe escaped fallback.
+
+Only assistant replies are formatted. User text, review payloads, completed history and subsequent model context stay original. TTS derives plain text from the same local formatting pass. Model HTML is escaped, images are omitted, links remain text, and the native transcript denies all resource loading and navigation. No TeX process, web renderer, remote font, script or external resource is used. The avatar bridge and its asset allowlist are unchanged.

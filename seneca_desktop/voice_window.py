@@ -1,5 +1,6 @@
 """Explicit opt-in voice panel. Audio never enters the web avatar or saved files."""
 from .theme import PanelHeader
+from .conversation_view import spoken_response
 import uuid
 from PySide6.QtCore import Qt,QEvent,QMicrophonePermission,QByteArray,QBuffer,QIODevice,QUrl
 from PySide6.QtWidgets import (QApplication,QDialog,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,QCheckBox,QComboBox,QDialogButtonBox)
@@ -176,8 +177,8 @@ class VoiceWindow(QDialog):
         self.voices.blockSignals(False);self.select_voice(0);self.sync()
     def select_voice(self,index):self.speech.select(index)
     def reply(self,text):
-        self.last_reply=text
-        if self.spoken.isChecked() and self.isVisible() and not self.busy:self.speech.say(text)
+        self.last_reply=spoken_response(text)
+        if self.spoken.isChecked() and self.isVisible() and not self.busy:self.speech.say(self.last_reply)
         self.sync()
     def read_reply(self):
         if self.last_reply and self.spoken.isChecked() and not self.busy:self.speech.say(self.last_reply)

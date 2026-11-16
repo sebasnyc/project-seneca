@@ -91,3 +91,7 @@ Pending on Windows: Minecraft body text at 100/125/150/200 percent DPI, long equ
 ## OpenRouter text tutoring
 
 Pending Windows/live-account checks: real OpenRouter key acceptance, free-model capacity/quota handling, response quality, text/font layout and visible cloud approval flow. Development used dummy-key native transport adapters, a loopback HTTP fixture and offscreen dialogs; it did not call a live AI model.
+
+## Response formatting
+
+Pending target checks: Minecraft body text and system math-glyph fallback at mixed DPI; fractions/powers/Greek symbols in the formatted conversation; long tables/code scrolling and selection/copy; real installed system voice with cleaned replies. Native Linux fixtures do not establish speech pronunciation or Windows display acceptance.

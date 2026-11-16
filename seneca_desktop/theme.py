@@ -21,11 +21,11 @@ QPushButton[role="primary"] {background:#302e29;color:#ffe6a7;border:1px solid #
 QPushButton[role="primary"]:hover {background:#4b4230;color:#fff1cb;}
 QPushButton[role="primary"]:disabled {background:#dedbd2;color:#898477;border-color:#c7c0b1;}
 QPushButton[role="danger"] {color:#9e4438;}
-QLineEdit,QPlainTextEdit,QComboBox,QSpinBox {background:#fffdf8;color:#322f28;border:1px solid #cfc5af;border-radius:4px;padding:8px;font-size:13px;font-weight:400;selection-background-color:#b7d9d5;selection-color:#182a2b;}
-QLineEdit,QPlainTextEdit {placeholder-text-color:#82796a;}
-QPlainTextEdit#conversation {placeholder-text-color:#c2bbab;}
-QPlainTextEdit:focus,QLineEdit:focus {border:2px solid #39858a;}
-QPlainTextEdit#conversation {background:#242827;color:#f2e9d5;border:1px solid #a88a4f;border-top:3px solid #c09a50;padding:16px;selection-background-color:#426260;selection-color:#ffffff;}
+QLineEdit,QPlainTextEdit,QTextBrowser,QComboBox,QSpinBox {background:#fffdf8;color:#322f28;border:1px solid #cfc5af;border-radius:4px;padding:8px;font-size:13px;font-weight:400;selection-background-color:#b7d9d5;selection-color:#182a2b;}
+QLineEdit,QPlainTextEdit,QTextBrowser {placeholder-text-color:#82796a;}
+QTextBrowser#conversation {placeholder-text-color:#c2bbab;}
+QPlainTextEdit:focus,QTextBrowser:focus,QLineEdit:focus {border:2px solid #39858a;}
+QTextBrowser#conversation {background:#242827;color:#f2e9d5;border:1px solid #a88a4f;border-top:3px solid #c09a50;padding:16px;selection-background-color:#426260;selection-color:#ffffff;}
 QGroupBox {background:#fcfaf4;border:1px solid #d1c19d;border-radius:5px;margin-top:14px;padding:18px 14px 14px;}
 QGroupBox::title {subcontrol-origin:margin;left:14px;padding:0 7px;color:#80602a;font-weight:600;}
 QCheckBox {spacing:10px;padding:5px 0;}

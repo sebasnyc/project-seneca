@@ -11,6 +11,7 @@ from .tutor_core import Conversation,FocusClock,MODES,ProviderConfig,OPENROUTER_
 from .tutor_transport import TutorTransport
 
 from .theme import STYLE, PanelHeader, role
+from .conversation_view import ConversationView
 
 class ProviderDialog(QDialog):
     def __init__(self,current=None,parent=None,allow_openrouter=True):
@@ -123,7 +124,7 @@ class StudyWindow(QDialog):
         self.voice_button=QPushButton('Voice…');self.voice_button.clicked.connect(self.open_voice);header.addWidget(self.voice_button)
         self.tools_button=QPushButton('Tools…');self.tools_button.clicked.connect(self.open_tools);header.addWidget(self.tools_button);layout.addLayout(header)
         self.focus=FocusPanel();layout.addWidget(self.focus);self.focus.completed.connect(self.focus_complete)
-        self.transcript=QPlainTextEdit();self.transcript.setObjectName('conversation');palette=self.transcript.palette();palette.setColor(QPalette.ColorRole.PlaceholderText,QColor('#b8b3a3'));self.transcript.setPalette(palette);self.transcript.setReadOnly(True);self.transcript.setAccessibleName('Study conversation');self.transcript.setPlaceholderText('Your conversation will appear here. Configure a model, then send a question. No scripted AI answers are shown.');layout.addWidget(self.transcript,1)
+        self.transcript=ConversationView();self.transcript.setObjectName('conversation');palette=self.transcript.palette();palette.setColor(QPalette.ColorRole.PlaceholderText,QColor('#b8b3a3'));self.transcript.setPalette(palette);self.transcript.setReadOnly(True);self.transcript.setAccessibleName('Study conversation');self.transcript.setPlaceholderText('Your conversation will appear here. Configure a model, then send a question. No scripted AI answers are shown.');layout.addWidget(self.transcript,1)
         options=QHBoxLayout();options.addWidget(QLabel('How should Seneca help?'));self.mode=QComboBox();self.mode.addItems(list(MODES));options.addWidget(self.mode,1);layout.addLayout(options)
         self.input=QPlainTextEdit();self.input.setAccessibleName('Study question');self.input.setPlaceholderText('Ask a question, paste a problem, or share your reasoning…');self.input.setMaximumHeight(120);layout.addWidget(self.input)
         self.state=role(QLabel('Nothing is sent until you choose a provider and press Send.'),'status');self.state.setWordWrap(True);self.state.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.state)
@@ -181,7 +182,7 @@ class StudyWindow(QDialog):
         if self.voice:self.voice.set_tutor_busy(value)
 
     def append(self,label,text):
-        self.transcript.appendPlainText(label+'\n'+text+'\n')
+        self.transcript.append_message(label,text,formatted=label=='SENECA')
         self.transcript.moveCursor(QTextCursor.MoveOperation.End)
 
     def send_message(self):

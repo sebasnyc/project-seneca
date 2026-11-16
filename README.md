@@ -68,6 +68,7 @@ The endpoint must support POST `<base URL>/chat/completions` with a non-streamin
 
 ## Student features
 
+- **Readable replies:** Markdown headings, lists, emphasis, tables and code blocks display as formatted text. Common LaTeX math markers such as `$$…$$`, `$…$`, `\(…\)` and `\[…\]` are converted into readable notation, including grouped fractions, powers and Greek symbols. Spoken replies use the same cleaned text. Original provider responses remain intact in conversation history.
 - **Explain:** a clear explanation with a worked example.
 - **Guide me:** focused hints/questions that develop your reasoning.
 - **Check my work:** inspect your argument or calculation and find unsupported steps.

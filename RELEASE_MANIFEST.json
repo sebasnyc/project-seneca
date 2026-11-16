@@ -16,8 +16,8 @@
       "sha256": "75ee9a27e628a19264800ff6b9bb66c94e4fac0bf50d72bb427610672c964183"
     },
     "ARCHITECTURE.md": {
-      "bytes": 13529,
-      "sha256": "edb3b63b24943222c4d751e2e4e50bc983d817658038cd13fccd4017999d51a6"
+      "bytes": 14541,
+      "sha256": "3cb033961183b5e92d4901d8c0a75f9c3b83ac9807033849d563595614eee1b4"
     },
     "BETA_READINESS.md": {
       "bytes": 3485,
@@ -48,8 +48,8 @@
       "sha256": "23958f236c4a30e186f26c223888dc8853fd99e2b562f342c571641d04128275"
     },
     "README.md": {
-      "bytes": 14377,
-      "sha256": "58d6bd0caf4666738706f49b771809d280b8f9125e0d8e235d5e2298eadec806"
+      "bytes": 14767,
+      "sha256": "157750b0d83985969e72da0ad867e7cfc5826582f38d540509eacc9a88fc4673"
     },
     "REFERENCE_REVIEW.md": {
       "bytes": 1550,
@@ -64,12 +64,16 @@
       "sha256": "88cc50eaeadc79dc213f62a908809285eab20e42df5b1bb9dc2b37f6ec0c10f6"
     },
     "TEST_STATUS.md": {
-      "bytes": 8774,
-      "sha256": "229e9c87ef1e673dc85d71c5547e89ea5a78866b75e6f87dce8ab659b8d6e0ee"
+      "bytes": 10358,
+      "sha256": "86b96e6061e50f50a5a1b7daf1e5bff0cf7c8c3b1f27b34dc0b20fac556accb7"
     },
     "THIRD_PARTY_LICENSES/Minecraft-PROVENANCE.txt": {
       "bytes": 368,
       "sha256": "a4b4f38c927af4d5697f4e9e3dc2aa395d955df1658e9aa15c8fdf0e3f34fed8"
+    },
+    "THIRD_PARTY_LICENSES/Mistune-LICENSE.txt": {
+      "bytes": 1475,
+      "sha256": "539013fd8e19f744f8bf0e27a532bbff54cd689ecef7a800f56ae5dc824be870"
     },
     "THIRD_PARTY_LICENSES/Oxanium-OFL.txt": {
       "bytes": 4384,
@@ -78,6 +82,10 @@
     "THIRD_PARTY_LICENSES/Roguepunk-PROVENANCE.txt": {
       "bytes": 348,
       "sha256": "2da74673edd2d6705c5265201a488f3b88f60b52cd982007fc646db94da10e22"
+    },
+    "THIRD_PARTY_LICENSES/pylatexenc-LICENSE.txt": {
+      "bytes": 1086,
+      "sha256": "90b6f8fc23cb0328a9678562627fb2ebc5f9c871712fad698d781869eb02862c"
     },
     "THIRD_PARTY_LICENSES/three.txt": {
       "bytes": 1081,
@@ -96,8 +104,8 @@
       "sha256": "875fb38c7e1452ccc72b4c1e7d6f064e231d5dea0134fac59eba93379e39a284"
     },
     "WINDOWS_ACCEPTANCE.md": {
-      "bytes": 10284,
-      "sha256": "d3f0576a49a8e1aa2cd536905b3382f6cb7529570c6e27a3a484b0c26bb7cf99"
+      "bytes": 10647,
+      "sha256": "2544df9cb586c058e2915e0f0c5f5d1842b9241ffa5404adbd1070a3b2f8ed68"
     },
     "build-windows.cmd": {
       "bytes": 690,
@@ -146,6 +154,18 @@
     "qa/linux-cyber-avatar-student.json": {
       "bytes": 868,
       "sha256": "a757330670058486ca81052c645ad64120956e0564fd15c0b1b0206cc0ff3fa3"
+    },
+    "qa/linux-formatting-native.json": {
+      "bytes": 1353,
+      "sha256": "5d196b84815d264da628f0b57fb3702c3384d1885f881e778a439aa045b0652b"
+    },
+    "qa/linux-formatting-student.json": {
+      "bytes": 867,
+      "sha256": "3ff575fda902ef888282b2e44cf2b6e69e77290d1c5f962c2106dc7053dec8dc"
+    },
+    "qa/linux-formatting-voice.json": {
+      "bytes": 1114,
+      "sha256": "d1e195afb19c794eb645afab7ee31468a19c5ff80aa5010ef86d0459adf2e276"
     },
     "qa/linux-health-v07.json": {
       "bytes": 876,
@@ -208,8 +228,8 @@
       "sha256": "3170943aed74e3a39ef5f646e1224161f89e9b6f9c6550ddcb07b886ac8d6b7b"
     },
     "requirements.txt": {
-      "bytes": 15,
-      "sha256": "a93fd1c906b2743d5f662a1788e76053e307c523dcd664353403fa16f62de765"
+      "bytes": 47,
+      "sha256": "6545963b277fbdc7694ad2c2add2296461b0a993dc12d7dfa89cc12c6d3de7cf"
     },
     "safe-mode-windows.cmd": {
       "bytes": 422,
@@ -267,6 +287,10 @@
       "bytes": 3352,
       "sha256": "5622e1ccb43d08bc605e4f0d202a227ffd3bdf4bff2981b2a33cf84bee9d12d0"
     },
+    "seneca_desktop/conversation_view.py": {
+      "bytes": 2245,
+      "sha256": "d5b434e9f576e742f780840fd873a82a95098a62191f3078ae4e29cf122ce349"
+    },
     "seneca_desktop/diagnostics.py": {
       "bytes": 4597,
       "sha256": "5bd900674b79254c6a4a1ffa65306ab22f64e0f45511272fd76fcd3c36e60446"
@@ -288,8 +312,12 @@
       "sha256": "e195b3ff21b7ed7d442b95abab646a3e8eaf4a6fb9b0db241cb5aff5c8deb95b"
     },
     "seneca_desktop/release_core.py": {
-      "bytes": 4231,
-      "sha256": "8d307ad840da0f32eb8e73b7102621af1da58f7f35480322280cfdec49f2da48"
+      "bytes": 4394,
+      "sha256": "d13fe6585587d702ad530f64b71e71f98e6d5e5eb1365490500325ee35ae1849"
+    },
+    "seneca_desktop/response_format.py": {
+      "bytes": 5079,
+      "sha256": "70e0566ebfed742508c8442a62c724f4bbcb5f2e90f278ebab6710b42bab828f"
     },
     "seneca_desktop/single_instance.py": {
       "bytes": 2389,
@@ -308,16 +336,16 @@
       "sha256": "9d49c422288260155e79ea4e19be1245ff83683eb11d864f33b8933547bc05cb"
     },
     "seneca_desktop/study_window.py": {
-      "bytes": 18102,
-      "sha256": "dfb34c66d0dfa8eb57ad4c8955f95e67cb54707e3390687fd40671ccb5ecbc24"
+      "bytes": 18167,
+      "sha256": "c97705e37ca22b3af9ed0aeed979cfb0f991463a0c5b14d57cbef0922897fab5"
     },
     "seneca_desktop/teleport.py": {
       "bytes": 648,
       "sha256": "9d97d1820b2fffc7929fc9c68e28cc1bb222f3acf0b73456c49ff1ef0dc70290"
     },
     "seneca_desktop/theme.py": {
-      "bytes": 6284,
-      "sha256": "ac9284fb3e12972b62a51989569310f07c23579f80f6b26e84bc04ac0d0e1ac6"
+      "bytes": 6325,
+      "sha256": "47b2ec3ef92796f75311eb9a9666144f69bd6e2729568f3def9683536db243d8"
     },
     "seneca_desktop/tool_files.py": {
       "bytes": 9031,
@@ -368,8 +396,8 @@
       "sha256": "1a18964826778fd3f8f3bcd15bc1deb3bfd1ddd77b144f491fe70420f771a22e"
     },
     "seneca_desktop/voice_window.py": {
-      "bytes": 16496,
-      "sha256": "d3013d08eb008cff753966e15538817ef407610065edd4cd9e0502f26bef20cb"
+      "bytes": 16571,
+      "sha256": "1dd304d4be15dd7e63d605048724c031d94c3552b07ae88b4ec2d31bce20b2b4"
     },
     "seneca_desktop/web/desktop.bundle.js": {
       "bytes": 1374516,
@@ -423,6 +451,10 @@
       "bytes": 4694,
       "sha256": "ea33ea6897de7ac90c0c1432a1081b0bbd10acb59bc136ef14b2e797a2fc4c36"
     },
+    "tests/test_conversation_view.py": {
+      "bytes": 2311,
+      "sha256": "50210230cad9ab61a9dc0e6e3e629db2265b0ad8a12032ad68f3288d1c5c9e95"
+    },
     "tests/test_native_core.py": {
       "bytes": 3239,
       "sha256": "5d04a7467e78f995a0e402045260626d4c3f3f8101f984667a404ff1d34d0e70"
@@ -442,6 +474,10 @@
     "tests/test_release_health.py": {
       "bytes": 2786,
       "sha256": "d204c5ba78b78b2d693de5c80136afcb6b6cc6df835302447808c2fcfadc4f64"
+    },
+    "tests/test_response_format.py": {
+      "bytes": 2369,
+      "sha256": "2ca8873ecac6359c63987a0dc2fda3c5195b52662e8a66b2ff051561eb73e672"
     },
     "tests/test_single_instance.py": {
       "bytes": 2566,
