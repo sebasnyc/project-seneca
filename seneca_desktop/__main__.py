@@ -14,6 +14,7 @@ def main():
     info.add_argument('--diagnostics',action='store_true',help='Print sanitized package/runtime facts without starting the GUI')
     info.add_argument('--verify-package',action='store_true',help='Verify the downloaded source bundle against its unsigned manifest')
     checks=parser.add_mutually_exclusive_group()
+    checks.add_argument('--package-smoke',metavar='REPORT',help='Packaged assets, fonts, typeset math and disconnected provider check')
     checks.add_argument('--smoke-test',metavar='REPORT',help='Native renderer fixture')
     checks.add_argument('--student-smoke',metavar='REPORT',help='Native student UI with a labeled HTTP fixture')
     checks.add_argument('--voice-smoke',metavar='REPORT',help='Synthetic voice fixture; never opens real audio devices')
@@ -22,7 +23,7 @@ def main():
     checks.add_argument('--soak-smoke',metavar='REPORT',help='Timed avatar-only endurance/performance check; no providers or tools')
     parser.add_argument('--soak-seconds',type=int,default=60,help='Endurance duration, 10–3600 seconds')
     args=parser.parse_args()
-    smoke=any((args.smoke_test,args.student_smoke,args.voice_smoke,args.tools_smoke,args.health_smoke,args.soak_smoke))
+    smoke=any((args.package_smoke,args.smoke_test,args.student_smoke,args.voice_smoke,args.tools_smoke,args.health_smoke,args.soak_smoke))
     if (args.safe_mode or args.diagnostics or args.verify_package) and smoke:parser.error('Choose recovery/diagnostics or a single native check, not both.')
     if not 10<=args.soak_seconds<=3600:parser.error('Soak duration must be 10–3600 seconds.')
     if args.diagnostics:
@@ -58,7 +59,10 @@ def main():
     window.show_companion()
     if args.safe_mode:window.enter_safe_mode()
     controller=None
-    if args.smoke_test:
+    if args.package_smoke:
+        from .package_smoke import PackageSmoke
+        controller=PackageSmoke(window,args.package_smoke)
+    elif args.smoke_test:
         from .smoke import NativeSmoke
         controller=NativeSmoke(window,args.smoke_test)
     elif args.student_smoke:

@@ -38,6 +38,7 @@ def runtime_report():
     except importlib.metadata.PackageNotFoundError:qt=None
     assets=Path(__file__).resolve().parent
     return {'schema':1,'seneca':__version__,'system':platform.system(),'python':platform.python_version(),'pyside':qt,
+            'packaged_icon_present':all((assets/p).is_file() for p in ['assets/seneca.png','assets/seneca.ico']),
             'packaged_avatar_present':all((assets/p).is_file() for p in ['web/index.html','web/desktop.bundle.js','web/models/seneca.glb','assets/seneca.svg']),
             'privacy':'Local report only. No chats, transcripts, file paths, endpoints, model IDs, API keys, audio or raw error messages.'}
 

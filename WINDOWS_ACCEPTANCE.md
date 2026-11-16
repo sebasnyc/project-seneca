@@ -99,3 +99,7 @@ Pending target checks: Minecraft body text and system math-glyph fallback at mix
 ## Typeset math and idle eyes
 
 Pending Windows checks: equation sharpness and baseline/line spacing at 100–200 percent DPI, copy/paste and screen-reader image alternative text, cached-resource memory release across New chat, Matplotlib Agg/fonts in a frozen build, and long idle appearance with normal brief blinking. The Linux native idle check and actual-GLB simulation are separate from Windows certification.
+
+## Windows build candidate checks
+
+Automated packaged-app checks are run on Windows Server 2022, not a Windows 11 desktop. Before treating a build as accepted: install/launch/uninstall on Windows 11; inspect the taskbar/Start menu icon and optional shortcuts; check native UI, perching, multi-monitor/high-DPI recovery and long-session behavior; reconnect OpenRouter with your own key; separately check real microphone/transcription/system speech. Code signing remains absent. See WINDOWS_PACKAGING.md for artifact provenance and automated QA scope.

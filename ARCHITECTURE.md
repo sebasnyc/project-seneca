@@ -98,3 +98,9 @@ Only assistant replies are formatted. User text, review payloads, completed hist
 The text document resolves only exact internally generated `seneca-math:` image IDs. Model images, file paths, URLs and scripts remain inert. Equation alternative text and native copy/export produce readable notation instead of image replacement characters. New chat drops equation images and cached document resources. Mistune detects unmarked simple powers outside code spans/fences. Raw user questions, provider replies, cloud previews and model history remain unchanged.
 
 Unattended `resting` keeps a quiet body and neutral gaze without sustained lid closure. The base avatar still controls natural brief blinks, including pause semantics. The GLB, limb geometry, contact solve and avatar bridge stay unchanged.
+
+## Windows distribution pipeline
+
+The Windows x64 workflow builds the app using PyInstaller on a Windows Server 2022 runner, bundles native Qt/WebEngine, approved icon files, typography/math assets and runtime notices, then invokes QA modes in the actual EXE. `PackageSmoke` checks local GLB rendering, fonts, equation images and a disconnected fixture-key OpenRouter preview. It opens no audio device and makes no remote provider request.
+
+Inno Setup creates a per-user installer with optional desktop/launch actions and Start menu/Safe mode shortcuts. Automated install/uninstall uses a disposable test directory and verifies untracked note preservation. Artifacts are private, unsigned and separate from source-manifest verification and Windows 11 human acceptance. No auto updater, startup entry, service or public release is created.

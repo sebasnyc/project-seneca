@@ -52,7 +52,7 @@ class CompanionWindow(QWidget):
         self._quitting = False
         self._screen_connections = set()
         self.setWindowTitle('Seneca Desktop Companion')
-        self.setWindowIcon(QIcon(str(ASSETS / 'seneca.svg')))
+        self.setWindowIcon(QIcon(str(ASSETS / 'seneca.png')))
         self.setWindowFlags(Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint
                             | Qt.WindowType.WindowStaysOnTopHint)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)

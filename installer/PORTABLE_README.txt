@@ -1,0 +1,24 @@
+SENECA - WINDOWS PORTABLE BUILD
+
+Extract the ENTIRE portable ZIP to a writable folder. Keep Seneca.exe together
+with its _internal folder and all other files. Double-click Seneca.exe.
+Python and Node.js are not required to run this packaged build.
+
+Quit any older/source Seneca session first. Seneca uses one session per user;
+starting another copy restores the existing session.
+
+Right-click or double-click Seneca for Settings. Open Mainframe / Study to
+configure OpenRouter or another model. Your own API key is required, and free
+providers have usage limits. Settings and keys are not saved between sessions.
+Voice starts off and needs separate opt-in/configuration.
+
+For graphics recovery, run Seneca.exe --safe-mode.
+F1 opens native Help and diagnostics. To quit, use Settings > Quit Seneca.
+
+This is an unsigned prototype candidate targeting Windows 11. It is not a
+certified or signed release. Read the build's QA reports and remaining Windows
+acceptance notes. Automated Windows Server checks do not certify real Windows
+11 perching/DPI behavior, AI quality, microphone or audible speech.
+
+License: PolyForm Noncommercial 1.0.0. See LICENSE.md, NOTICE.txt and
+THIRD_PARTY_LICENSES. Only download builds from the project or a trusted source.

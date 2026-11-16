@@ -6,7 +6,7 @@ I’m building Seneca to make studying feel a little less solitary: a small anim
 
 His design combines an ancient-futuristic feel with restrained cyberpunk details: ivory armor, antique gold, amber optics, a sun emblem, and subtle cyan circuitry. He has two articulated legs, two feet, and no arms.
 
-**Seneca is a work in progress targeting Windows 11.** Current automated and native integration checks cover Linux with Qt/software rendering. Full Windows validation and a packaged EXE are still pending. The repository contains runnable Python source with the web avatar already bundled.
+**Seneca is a work in progress targeting Windows 11.** Current automated and native integration checks cover Linux with Qt/software rendering. Full Windows 11 desktop acceptance remains pending. The repository contains runnable Python source and an automated Windows packaging workflow for portable and installer candidates.
 
 The ivory-and-gold cyberpunk interface uses **Roguepunk** for headings and buttons, with **Minecraft** for chat, input and longer explanations. Solar seals, fine gold framing, muted cyan focus accents and a dark inset conversation panel preserve Seneca’s ancient-futuristic identity. Fonts load offline; notices and font provenance are in `THIRD_PARTY_LICENSES`.
 
@@ -14,7 +14,13 @@ The ivory-and-gold cyberpunk interface uses **Roguepunk** for headings and butto
 
 <p><img src="docs/images/seneca-avatar.png" alt="Seneca ivory-and-gold cyberpunk avatar" width="250"> <img src="docs/images/mainframe.png" alt="Seneca mainframe with Minecraft body text" width="420"></p>
 
-## Start on Windows
+## Windows app builds
+
+For a build that runs without Python, see [WINDOWS_PACKAGING.md](WINDOWS_PACKAGING.md). The **Windows package** workflow creates a portable ZIP and per-user installer, then checks the actual standalone and installed executables. Builds remain unsigned prototype candidates, with real Windows 11 acceptance tracked separately.
+
+The app icon uses the friendly tilted-head mark in ivory, gold and charcoal.
+
+## Run from source on Windows
 
 1. Install **Python 3.12, 64-bit**, including the Python launcher.
 2. Clone this repository, or download and extract the entire ZIP into a writable folder.
@@ -137,7 +143,7 @@ npm run build
 
 Run **test-prototype-windows.cmd** for the Python and native integration checks. The student smoke uses a clearly labeled temporary loopback HTTP fixture and never a live cloud account. The voice smoke uses synthetic audio/microphone/speech fixtures and never opens a real microphone. The tools smoke uses disposable files and a labeled launcher fixture, not user files or a real Calculator launch. `--software-rendering` can be passed to the test script for troubleshooting.
 
-See **TEST_STATUS.md** for exact results, **PROTOTYPE_SCOPE.md** for scope, **ARCHITECTURE.md** for boundaries, and **WINDOWS_ACCEPTANCE.md** for unverified Windows checks. `build-windows.cmd` is a recipe to run on Windows; no prebuilt EXE is supplied.
+See **TEST_STATUS.md** for exact results, **PROTOTYPE_SCOPE.md** for scope, **ARCHITECTURE.md** for boundaries, and **WINDOWS_ACCEPTANCE.md** for unverified Windows checks. `build-windows.cmd` is a recipe to run on Windows; portable/installer build instructions are in **WINDOWS_PACKAGING.md**.
 
 ## License
 
