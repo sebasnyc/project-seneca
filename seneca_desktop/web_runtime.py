@@ -1,0 +1,171 @@
+"""Private local asset origin and a narrow avatar-only Qt WebChannel bridge."""
+import json
+import math
+from pathlib import Path, PurePosixPath
+from PySide6.QtCore import QCoreApplication, QBuffer, QByteArray, QIODevice, QObject, QUrl, Signal, Slot
+from PySide6.QtGui import QColor
+from PySide6.QtWebEngineCore import (
+    QWebEnginePage, QWebEngineProfile, QWebEngineSettings,
+    QWebEngineUrlRequestInterceptor, QWebEngineUrlRequestJob,
+    QWebEngineUrlScheme, QWebEngineUrlSchemeHandler,
+)
+from PySide6.QtWebChannel import QWebChannel
+
+WEB_ROOT = Path(__file__).resolve().parent / 'web'
+ORIGIN = QUrl('seneca://avatar/index.html')
+ASSETS = {
+    '/index.html': 'text/html',
+    '/desktop.css': 'text/css',
+    '/desktop.bundle.js': 'application/javascript',
+    '/models/seneca.glb': 'model/gltf-binary',
+}
+
+
+def register_scheme():
+    scheme = QWebEngineUrlScheme(b'seneca')
+    scheme.setSyntax(QWebEngineUrlScheme.Syntax.Host)
+    scheme.setFlags(QWebEngineUrlScheme.Flag.SecureScheme
+                    | QWebEngineUrlScheme.Flag.LocalScheme
+                    | QWebEngineUrlScheme.Flag.LocalAccessAllowed
+                    | QWebEngineUrlScheme.Flag.CorsEnabled
+                    | QWebEngineUrlScheme.Flag.FetchApiAllowed)
+    QWebEngineUrlScheme.registerScheme(scheme)
+
+
+def asset_path(url: QUrl, root: Path = WEB_ROOT) -> Path | None:
+    if (url.scheme() != 'seneca' or url.host() != 'avatar' or url.path() not in ASSETS
+            or url.userInfo() or url.port() != -1 or url.hasQuery() or url.hasFragment()):
+        return None
+    # Exact allowlist plus a resolved root check; never serve arbitrary local files.
+    path = (root / str(PurePosixPath(url.path()).relative_to('/'))).resolve()
+    return path if path.is_relative_to(root.resolve()) and path.is_file() else None
+
+
+class LocalAssets(QWebEngineUrlSchemeHandler):
+    def requestStarted(self, job):
+        path = asset_path(job.requestUrl())
+        if path is None or job.requestMethod() not in [b'GET', b'HEAD']:
+            job.fail(QWebEngineUrlRequestJob.Error.UrlNotFound)
+            return
+        try:
+            buffer = QBuffer(job)
+            buffer.setData(QByteArray(path.read_bytes()))
+            buffer.open(QIODevice.OpenModeFlag.ReadOnly)
+            job.reply(ASSETS[job.requestUrl().path()].encode(), buffer)
+        except OSError:
+            job.fail(QWebEngineUrlRequestJob.Error.RequestFailed)
+
+
+class LocalOnly(QWebEngineUrlRequestInterceptor):
+    def interceptRequest(self, info):
+        url = info.requestUrl()
+        allowed = (url.scheme() == 'seneca' and url.host() == 'avatar' and url.path() in ASSETS)
+        allowed |= url.scheme() == 'qrc' and url.path() == '/qtwebchannel/qwebchannel.js'
+        # No remote URLs, file URLs, WebSockets or externally supplied documents.
+        if not allowed:
+            info.block(True)
+
+
+class AvatarPage(QWebEnginePage):
+    error = Signal(str)
+
+    def acceptNavigationRequest(self, url, kind, main_frame):
+        return url == ORIGIN
+
+    def createWindow(self, kind):
+        return None
+
+    def chooseFiles(self, mode, old_files, accepted_mime_types):
+        return []
+
+    def javaScriptConsoleMessage(self, level, message, line_number, source_id):
+        if level == QWebEnginePage.JavaScriptConsoleMessageLevel.ErrorMessageLevel:
+            self.error.emit(message[:200])
+
+
+class AvatarBridge(QObject):
+    command = Signal(str)
+    loaded = Signal(dict)
+    updated = Signal(dict)
+    failure = Signal(str)
+    drag = Signal()
+    settings = Signal()
+
+    @Slot(str)
+    def ready(self, payload):
+        data = self._parse(payload)
+        if data is not None:
+            self.loaded.emit(data)
+
+    @Slot(str)
+    def status(self, payload):
+        data = self._parse(payload)
+        if data is not None:
+            self.updated.emit(data)
+
+    @Slot(str)
+    def failed(self, message):
+        self.failure.emit(message[:200])
+
+    @Slot()
+    def startDrag(self):
+        self.drag.emit()
+
+    @Slot()
+    def openSettings(self):
+        self.settings.emit()
+
+    @staticmethod
+    def _parse(payload):
+        if len(payload) > 16_384:
+            return None
+        try:
+            data = json.loads(payload)
+        except (ValueError, TypeError):
+            return None
+        if (not isinstance(data, dict) or data.get('action') not in {
+                'idle', 'left', 'right', 'sit', 'hop', 'dance', 'glow'}
+                or type(data.get('paused')) is not bool or type(data.get('sound')) is not bool
+                or not isinstance(data.get('pose'), dict)):
+            return None
+        if any(type(value) not in (int, float) or not math.isfinite(value)
+               for value in data['pose'].values()):
+            return None
+        return data
+
+    def send(self, kind, **values):
+        self.command.emit(json.dumps({'type': kind, **values}, separators=(',', ':')))
+
+
+def configure_web(view, bridge):
+    # An unnamed profile is off-the-record; no saved history, cookies or cache files.
+    profile = QWebEngineProfile(QCoreApplication.instance())
+    profile.setHttpCacheType(QWebEngineProfile.HttpCacheType.MemoryHttpCache)
+    profile.setPersistentCookiesPolicy(QWebEngineProfile.PersistentCookiesPolicy.NoPersistentCookies)
+    assets = LocalAssets(profile)
+    interceptor = LocalOnly(profile)
+    profile.installUrlSchemeHandler(b'seneca', assets)
+    profile.setUrlRequestInterceptor(interceptor)
+    profile.downloadRequested.connect(lambda download: download.cancel())
+    page = AvatarPage(profile, view)
+    page.setBackgroundColor(QColor(0, 0, 0, 0))
+    settings = page.settings()
+    settings.setAttribute(QWebEngineSettings.WebAttribute.LocalStorageEnabled, False)
+    settings.setAttribute(QWebEngineSettings.WebAttribute.JavascriptCanAccessClipboard, False)
+    settings.setAttribute(QWebEngineSettings.WebAttribute.JavascriptCanOpenWindows, False)
+    settings.setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessRemoteUrls, False)
+    settings.setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessFileUrls, False)
+    settings.setAttribute(QWebEngineSettings.WebAttribute.PluginsEnabled, False)
+    settings.setAttribute(QWebEngineSettings.WebAttribute.ScreenCaptureEnabled, False)
+    # Native Sound action is the explicit opt-in; the runtime starts muted.
+    settings.setAttribute(QWebEngineSettings.WebAttribute.PlaybackRequiresUserGesture, False)
+    page.featurePermissionRequested.connect(
+        lambda origin, feature: page.setFeaturePermission(
+            origin, feature, QWebEnginePage.PermissionPolicy.PermissionDeniedByUser))
+    channel = QWebChannel(page)
+    channel.registerObject('nativeHost', bridge)
+    page.setWebChannel(channel)
+    view.setPage(page)
+    # Keep wrappers alive for the complete page/profile lifetime.
+    view.runtime_objects = (profile, assets, interceptor, channel, page)
+    return page

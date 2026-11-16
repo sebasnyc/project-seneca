@@ -1,0 +1,86 @@
+# Student prototype architecture
+
+The user selected Windows 11 and approved Seneca's illustrated 3D design and movement. They then required fresh Seneca code based on their brief, with external repositories used for analysis only. Version 0.7 builds a student-facing prototype around Seneca's own native shell and renderer; no Capri/CaprICE code or assets were adopted.
+
+## Components
+
+- **Native shell** (`window.py`): transparent companion, quiet controls, on-demand study panel, tray/screen recovery, native cursor attention and lifecycle.
+- **Approved avatar** (`websrc/avatar.js`, `illustration.js`, GLB): Seneca's own approved GLB with updated cel rendering and spring/head deformation, as requested. `expressions.js` is an original animation-time scheduler; `student_avatar.js` blends its gaze/lid/illumination cues into the rig. It receives only activity/focus/attention flags, never chat or credentials.
+- **Study UI** (`study_window.py`): native plaintext conversation, tutoring mode, provider configuration, exact cloud-request preview, Stop/New chat and a real focus timer.
+- **Session/domain** (`tutor_core.py`): immutable validated provider configuration, transaction IDs, complete-exchange history, bounded outgoing context and monotonic focus-clock logic.
+- **Transport** (`tutor_transport.py`): asynchronous Qt Network HTTP. Explicit Send is required. Local requests use literal loopback and bypass proxies; Cloud requires HTTPS and the visible preview. No redirects, ignored certificate errors, hidden context collection or tool execution.
+- **Avatar boundary** (`web_runtime.py`): packaged asset allowlist, off-the-record WebEngine profile, denied remote/file/capture access and bounded structured bridge messages.
+
+## Request lifecycle
+
+Preparing a request produces a concrete text payload without adding it to completed conversation history or making a connection. For Cloud, the UI previews that exact payload and endpoint before the user authorizes submission. API keys remain outside the JSON body and web renderer.
+
+A pending request has a unique token. Success commits exactly one user/assistant exchange. Failure/cancellation restores the draft and commits no assistant turn; New chat invalidates pending tokens so a late response cannot enter the new conversation. The displayed transcript labels failures/cancellations explicitly. The network client has an idle transfer timeout, total deadline and response-size limit. UI work is not blocked by model latency.
+
+Outgoing context retains recent whole exchanges within a character budget, rather than silently cutting a mathematical argument mid-step. The cloud preview shows the exact system instructions and selected history. There is no regex-based promise that every secret is automatically removed: the prototype collects only what the user types and lets them inspect cloud context.
+
+## Focus and expressions
+
+The focus clock uses monotonic elapsed time, independent of animation frame rate. It can pause/resume/reset; completion produces a local status and quiet avatar success cue. If a tutor request is still pending, focus completion does not replace the thinking state.
+
+Avatar pause/reduced motion is respected by automatic expression activity. The renderer remains independent of provider settings and cannot initiate tutoring requests. Opt-in voice capture/transcription/system speech is now native-only; no screen capture or unrestricted OS action tool has been introduced. Native user-operated study tools are separately reviewed below.
+
+## Standalone avatar and controls
+
+The companion widget contains only a transparent WebEngine view. `controls.py` owns all visible settings and status in a separate closeable Tool window. A narrowly scoped WebChannel slot opens it on avatar right-click/double-click. Relaunch restores the avatar and opens controls for recovery. Opening controls is an explicit user action; roaming/tracking never activate a window.
+
+## Teleport contract
+
+`teleport.py` chooses bounded Qt-logical destinations from available screen rectangles, including negative origins. The native roaming clock schedules occasional moves and suppresses them during study, focus, thinking, pause, hiding, perching or direct interaction. `websrc/teleport.js` produces the animation-time warp/opacity. The native shell moves only after receiving `out-done`, the invisible midpoint, then sends `in`. Pausing freezes the animation clock and therefore native relocation. Drag/Home/Retry cancel pending relocation and restore normal canvas appearance. This visual warp does not alter the rig's IK solve.
+
+## Window perch preview
+
+The selected-window command now polls for an external foreground window for up to 15 seconds, rather than racing a fixed three-second sample. One reusable timer is cancelled on detach/retry/quit. Display names are normalized across Qt/Win32 aliases, with an unambiguous single-screen fallback. Cross-monitor spanning bounds are clipped to the selected screen's usable top-edge segment. DWM/Win32 adapter failures expose specific reasons.
+
+The renderer projects the hip-contact midpoint into CSS pixels. Native placement validates finite, in-viewport support coordinates and matching viewport dimensions. It waits for the seated blend before applying room constraints, rather than rejecting a seat using a stale standing snapshot. Tracking tolerates one second of unavailable read/display data before recovering home. It never moves or focuses the foreign window. Geometry/selection/recovery is tested with labeled fixtures on Linux; real Windows validation remains a gate.
+
+## Opt-in voice boundary
+
+`voice_window.py` is a separate, initially disabled panel opened from Study. `voice_devices.py` creates no audio device or speech engine until the relevant user opt-in; microphone capture additionally requires a configured transcription service, selected input, granted OS permission and a held button. A delayed permission callback cannot start capture after release/cancel. Capture has a byte cap and 20-second monotonic deadline; release preserves the queued tail, closes the source and produces an in-memory PCM WAV. Focus loss, close, Stop or new text work discard/cancel voice safely.
+
+`voice_core.py` validates recording duration/format and a transcription configuration independent of chat. `voice_transport.py` posts only a user-reviewed WAV/model through native Qt Network multipart, with literal-loopback/proxy restrictions, HTTPS for cloud, manual redirects, bounded responses and cancellation/deadlines. A per-request token/epoch prevents cancelled or late results from entering a new draft. Successful text appends to the existing draft and never auto-submits a tutor request.
+
+Recording review displays duration, size, destination/model and a local Listen preview; Cancel uploads nothing. No recording is saved to a file. Keys stay out of multipart bodies, previews and the avatar bridge. Spoken answers use an explicitly enabled installed system engine/voice. Stop, push-to-talk, new chat/send and close interrupt playback. No remote TTS provider or always-on voice loop is added. Qt Multimedia input and system output still require real device checks.
+
+The avatar receives only listening/thinking/speaking/idle/error activity flags, and roaming suppresses movement in those active states. Text requests take thinking priority. Voice smoke uses explicit synthetic microphone/speech adapters and WAV data; it cannot be treated as hardware or recognition validation.
+
+## Reviewed study tools
+
+`tools_window.py` is a separate Tools panel under Study, with native picker/review flows for selected file reads and new note creation, a Windows-only Calculator review, and a bounded in-memory activity table. It reads no content on launch. Adding a visible snapshot to the draft is a separate user action and never initiates model requests.
+
+`tools_core.py` defines exact frozen read/save/Calculator plans and one-use approval capabilities; `tool_files.py` provides local-path/type/size checks, anchored/no-follow directory access, Windows no-reparse handle guards, identity rechecks and atomic no-clobber saves. `tools_runner.py` dispatches only the three native action types on a bounded worker, with cancellation before commit and truthful outcomes after it. The production app launcher resolves only system Calculator and uses no shell/arguments. It reports a process-start request, not verified app visibility.
+
+No command or file tool is exposed to the renderer, model or voice transcript. Provider requests still consume explicit text drafts, and their cloud review includes imported content if the user chooses Send. The tool activity log stores selected paths/outcomes but no content, keys or audio; it stays in memory. Unsaved note-editor text is kept for the app session; only approved saves write user files. See TOOLS_POLICY.md for the permission model and TOOLS_GUIDE.md for observable behavior and limits.
+
+## Deliberate limits
+
+Selected-window perching is a Windows implementation preview awaiting target-machine validation. Taskbar anchors, native click-through, continuous hands-free voice, richer document formats, additional/model-driven tools, long-term memory, updates, manufacturing and gamers expansion remain separate milestones. Windows runtime, DPI/multi-monitor and packaged EXE checks are pending; Linux shared-code checks are not Windows certification.
+
+The user reported v0.4 works on their Windows machine and explicitly deferred the real-model check while authorizing this voice milestone. That report is not independent Windows certification or tutoring evaluation.
+
+## Reliability and support (0.7)
+
+Native `health_window.py` provides Help and renderer-independent recovery. Page load has a 25-second deadline. Retry reloads the actual WebEngine view; recovery remains available when the page cannot run. Safe mode cancels active study/voice/tool work, detaches the perch, stops teleporting and pauses/mutes motion. Fresh safe launch selects software graphics; an existing process cannot switch its backend in place. Draft/history data remains session-only.
+
+`diagnostics.py` constructs an allowlisted JSON object: versions, generic platform, boolean feature state, failure enums/count, startup timing and own-process CPU/RSS. It never serializes arbitrary objects, provider configuration, raw errors, text, paths, window titles or audio/device identity. Startup measures Python main entry to first avatar handshake, excluding OS/interpreter startup. CPU/RSS describe only the Python process, not WebEngine/GPU children. Frame counters are host-report metadata outside the avatar snapshot contract.
+
+`render_policy.js` targets 60 FPS or 30 FPS in battery mode. Hidden/paused frames accumulate no simulation time; dirty paused repaints use zero elapsed time. Snapshot reporting runs at 250 ms normally, 50 ms while perched/teleporting and 1000 ms hidden/paused. Commands still report immediately. Native Settings uses a scroll area and visible keyboard focus. Shortcuts are application-local, with no global hooks.
+
+`single_instance.py` uses the stable SenecaDesktopSession-v1 endpoint and a bounded newline-framed show/recover allowlist. Older prototype namespaces must be closed manually. `release_core.py` verifies bounded regular source files against an unsigned SHA-256 manifest, rejects unsafe paths/symlinks, and checks required assets and exact notice. It detects source changes; it does not authenticate a publisher. Frozen EXE verification is separate and unsupported by this source checker. Packaging includes the project and third-party legal notices.
+
+## Ivory/gold interface revision
+
+`theme.py` centralizes native dialog colors, control states, solar header geometry and packaged vector indicators. `typography.py` registers the owner-supplied Roguepunk display font and Minecraft body font offline, with Oxanium as a fallback. Qt Fusion provides consistent styled controls. The theme applies to native panels; the avatar-only transparent overlay and GLB stay intact. Mainframe is the renamed Study window; configuration, review and cancellation semantics are preserved.
+
+## Cyberpunk avatar and secondary font
+
+The owner-supplied Minecraft OTF family is registered offline for body text; Roguepunk stays on headings/buttons. Original font binaries and provenance are bundled. `cyber_details.js` projects thin gold/cyan circuits onto existing head/torso/shin surfaces and batches them into at most eight meshes attached to the approved moving pivots. The optic arcs stay inside existing rings; no limb/support geometry is replaced. Materials in `illustration.js` keep ivory/gold dominant with cooler mechanics and small two-sided sun rays. Details use static materials with no flashing, postprocessing, new service, bridge data or continuous effect scheduler. Details dispose alongside the avatar.
+
+## OpenRouter free-model preset
+
+`ProviderConfig.free_only` is a native policy flag that retains `kind=cloud`, so the existing mandatory cloud preview is used. Validation binds this flag to the exact OpenRouter HTTPS base URL, requires a key and rejects paid/auto/preset model IDs. `PreparedTurn.payload` supplies zero prompt/completion/request price limits and no paid fallback list. The same payload is previewed and posted; the key is attached only as a native Authorization header. The configuration remains session-only. Saving, opening the dialog and changing presets make no request. The voice-provider subclass excludes the text-only preset.

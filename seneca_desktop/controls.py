@@ -1,0 +1,38 @@
+"""All companion controls live here; closing this window leaves Seneca alone."""
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QDialog,QVBoxLayout,QLabel,QCheckBox,QHBoxLayout,QPushButton,QComboBox,QGroupBox,QScrollArea,QWidget
+
+from .theme import STYLE, PanelHeader, role
+
+class ControlsWindow(QDialog):
+    def __init__(self,owner):
+        super().__init__(owner,Qt.WindowType.Tool)
+        self.setWindowTitle('Seneca · Settings');self.resize(480,800)
+        self.setStyleSheet(STYLE)
+        self.setMinimumSize(400,360)
+        outer=QVBoxLayout(self);scroll=QScrollArea();scroll.setWidgetResizable(True);outer.addWidget(scroll)
+        content=QWidget();content.setObjectName("settingsContent");scroll.setWidget(content)
+        layout=QVBoxLayout(content);layout.setContentsMargins(22,20,22,20);layout.setSpacing(12)
+        layout.addWidget(PanelHeader('Companion controls','Settings','Ancient soul. Future companion.'))
+        hint=QLabel('Right-click or double-click Seneca to return here.\nDrag him to move. Closing Settings leaves him on his own.');hint.setWordWrap(True);layout.addWidget(hint)
+        role(owner.state,'status');layout.addWidget(owner.state)
+        def button(text,callback,row=None):
+            b=QPushButton(text);b.clicked.connect(callback);(row or layout).addWidget(b);return b
+        role(button('Open Mainframe · Study',owner.open_study),'primary')
+        button('Help and diagnostics · F1',owner.open_health)
+        group=QGroupBox('Companion');options=QVBoxLayout(group)
+        for text,action in [('Automatic expressions',owner.auto_action),('Teleport around the desktop',owner.roam_action),('Follow the pointer',owner.attention_action),('Always on top',owner.top_action),('Gentle sounds',owner.sound_action),('Pause motion',owner.pause_action),('Battery saver · 30 FPS target',owner.battery_action)]:
+            box=QCheckBox(text);box.setChecked(action.isChecked());box.setEnabled(action.isEnabled())
+            action.toggled.connect(box.setChecked);action.changed.connect(lambda a=action,b=box:b.setEnabled(a.isEnabled()))
+            box.toggled.connect(lambda v,a=action:a.trigger() if a.isChecked()!=v else None);options.addWidget(box)
+        layout.addWidget(group)
+        row=QHBoxLayout();button('Teleport now',owner.teleport_random,row);button('Perch on a window…',owner.choose_perch,row).setEnabled(owner.surface_reader.supported);layout.addLayout(row)
+        row=QHBoxLayout();button('Leave perch',owner.detach_perch,row);button('Return home',owner.reset_position,row);layout.addLayout(row)
+        preview=QComboBox();preview.setAccessibleName('Preview a movement');preview.addItem('Preview a movement…',None)
+        for label,name in [('Stand','idle'),('Look left','left'),('Look right','right'),('Sit','sit'),('Hop','hop'),('Dance','dance'),('Bright eyes','glow')]:preview.addItem(label,name)
+        def perform(index):
+            if preview.itemData(index):owner.perform(preview.itemData(index));preview.setCurrentIndex(0)
+        preview.activated.connect(perform);layout.addWidget(preview)
+        row=QHBoxLayout();button('Retry avatar',owner.retry,row);button('Quit Seneca',owner.request_quit,row);layout.addLayout(row)
+        button('Back to Seneca',self.close)
+        layout.addWidget(role(QLabel('IVORY / GOLD   ·   SENECA COMPANION'),'section'))

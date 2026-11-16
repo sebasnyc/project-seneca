@@ -1,0 +1,478 @@
+"""Recoverable native companion with optional read-only selected-window attachment."""
+import time
+import random
+from pathlib import Path
+from .perching import WindowsSurfaceReader, logical_bounds, perch_position, screen_index
+from .teleport import destination
+from PySide6.QtCore import QEvent, QPoint, Qt, QTimer
+from PySide6.QtGui import QAction, QCursor, QGuiApplication, QIcon, QShortcut, QKeySequence
+from PySide6.QtWidgets import (
+    QApplication, QHBoxLayout, QLabel, QMenu, QSystemTrayIcon,
+    QToolButton, QVBoxLayout, QWidget,
+)
+from PySide6.QtWebEngineWidgets import QWebEngineView
+from .geometry import Rect, clamp_position, home_position
+from .web_runtime import AvatarBridge, ORIGIN, configure_web
+
+ASSETS = Path(__file__).resolve().parent / 'assets'
+
+
+class CompanionWindow(QWidget):
+    def __init__(self,started_at=None):
+        super().__init__()
+        self.ready = False
+        self.started_at=time.monotonic() if started_at is None else started_at
+        self.startup_seconds=None
+        self.failure_code=None
+        self.last_failure_code=None
+        self.failure_count=0
+        self.safe_mode=False
+        self.battery_saver=False
+        self.software_rendering=False
+        self.health=None
+        self.recovery=None
+        self.surface_reader = WindowsSurfaceReader()
+        self.perch = None
+        self.perch_pending = False
+        self.perch_lost_at = None
+        self.roaming = True
+        self.teleport_target = None
+        self.next_teleport = time.monotonic()+30
+        self.controls = None
+        self.notice_until = 0
+        self.notice_text = ''
+        self.automatic = True
+        self.focused = False
+        self.study = None
+        self.student_activity = 'idle'
+        self.user_paused = False
+        self.snapshot = {}
+        self.follow_cursor = True
+        self.last_cursor = None
+        self._quitting = False
+        self._screen_connections = set()
+        self.setWindowTitle('Seneca Desktop Companion')
+        self.setWindowIcon(QIcon(str(ASSETS / 'seneca.svg')))
+        self.setWindowFlags(Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint
+                            | Qt.WindowType.WindowStaysOnTopHint)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        self.setFixedSize(250,320)
+        layout=QVBoxLayout(self);layout.setContentsMargins(0,0,0,0);layout.setSpacing(0)
+        self.web=QWebEngineView()
+        self.web.setStyleSheet('background:transparent')
+        self.web.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.web.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.web.customContextMenuRequested.connect(lambda _:self.open_controls())
+        layout.addWidget(self.web)
+        self.state=QLabel('Waking up…')
+        self.state.setTextFormat(Qt.TextFormat.PlainText)
+        self.state.setAccessibleName('Companion status')
+        self.state.setWordWrap(True)
+        self.bridge = AvatarBridge(self)
+        self.bridge.loaded.connect(self._loaded)
+        self.bridge.updated.connect(self._updated)
+        self.bridge.failure.connect(self._failed)
+        self.bridge.drag.connect(self._start_drag)
+        self.bridge.settings.connect(self.open_controls)
+        self.page = configure_web(self.web, self.bridge)
+        self.page.error.connect(self._failed)
+        self.page.renderProcessTerminated.connect(lambda *_: self._failed('The avatar renderer stopped.', 'renderer_stopped'))
+        self.page.loadFinished.connect(lambda ok: None if ok else self._failed('The avatar page could not load.','page_load_failed'))
+        self._create_menu()
+        from .controls import ControlsWindow
+        self.controls=ControlsWindow(self)
+        self._create_tray()
+        self.gaze_timer = QTimer(self)
+        self.gaze_timer.setInterval(100)
+        self.gaze_timer.timeout.connect(self._cursor_attention)
+        self.perch_pick_timer = QTimer(self)
+        self.perch_pick_timer.setInterval(100)
+        self.perch_pick_timer.timeout.connect(self._select_perch)
+        self.perch_timer = QTimer(self)
+        self.perch_timer.setInterval(100)
+        self.perch_timer.timeout.connect(self._track_perch)
+        self.perch_timer.start()
+        self.roam_timer=QTimer(self)
+        self.roam_timer.setInterval(1000)
+        self.roam_timer.timeout.connect(self._roam)
+        self.roam_timer.start()
+        QGuiApplication.instance().screenAdded.connect(self._watch_screen)
+        QGuiApplication.instance().screenRemoved.connect(lambda *_: QTimer.singleShot(0, self.reset_position))
+        for screen in QGuiApplication.screens():
+            self._watch_screen(screen)
+        self.reset_position()
+        self.load_timer=QTimer(self);self.load_timer.setSingleShot(True)
+        self.load_timer.timeout.connect(lambda:self._failed('Avatar startup timed out.','startup_timeout'))
+        self.shortcuts=[]
+        for keys,callback in [('F1',self.open_health),('Ctrl+,',self.open_controls),('Ctrl+Shift+P',lambda:self.set_paused(not self.user_paused)),('Ctrl+Shift+H',self.reset_position)]:
+            shortcut=QShortcut(QKeySequence(keys),self);shortcut.setContext(Qt.ShortcutContext.ApplicationShortcut);shortcut.activated.connect(callback);self.shortcuts.append(shortcut)
+        self.page.setUrl(ORIGIN);self.load_timer.start(25000)
+
+    def _create_menu(self):
+        self.menu=QMenu(self)
+        self.menu.addAction('Settings…',self.open_controls)
+        self.menu.addAction('Study…',self.open_study)
+        self.menu.addAction('Teleport somewhere',self.teleport_random)
+        self.menu.addAction('Return home',self.reset_position)
+        self.menu.addAction('Help and diagnostics…',self.open_health)
+        self.menu.addSeparator()
+        self.hide_action=self.menu.addAction('Hide to tray',self.hide_companion)
+        self.menu.addAction('Quit Seneca',self.request_quit)
+        def toggle(text,callback,checked=False,enabled=True):
+            action=QAction(text,self,checkable=True,checked=checked)
+            action.triggered.connect(callback);action.setEnabled(enabled);return action
+        self.auto_action=toggle('Automatic expressions',self.set_automatic,True)
+        self.roam_action=toggle('Teleport around the desktop',self.set_roaming,True)
+        self.pause_action=toggle('Pause',self.set_paused,enabled=False)
+        self.sound_action=toggle('Sound off',self.set_sound,enabled=False)
+        self.attention_action=toggle('Follow pointer',self.set_attention,True)
+        self.top_action=toggle('Always on top',self.set_on_top,True)
+        self.battery_action=toggle('Battery saver · 30 FPS target',self.set_battery_saver)
+        self.pose_actions=[]
+
+    def open_controls(self):
+        if self.controls is None:return
+        work=self._work_area()
+        self.controls.resize(min(self.controls.width(),work.width-12),min(self.controls.height(),work.height-12))
+        self.controls.move(*clamp_position(self.x()-self.controls.width()-20,self.y(),self.controls.width(),self.controls.height(),work))
+        self.controls.show();self.controls.raise_();self.controls.activateWindow()
+
+    def open_health(self):
+        from .health_window import HealthWindow
+        if self.health is None:self.health=HealthWindow(self)
+        self.health.refresh();self.health.show();self.health.raise_();self.health.activateWindow()
+
+    def enter_safe_mode(self):
+        self.safe_mode=True
+        if self.study:
+            self.study.stop_all()
+            if self.study.voice:self.study.voice.disable()
+        self.reset_position()
+        self.roam_action.setChecked(False);self.set_roaming(False)
+        self.auto_action.setChecked(False);self.set_automatic(False)
+        self.attention_action.setChecked(False);self.set_attention(False)
+        self.battery_action.setChecked(True);self.set_battery_saver(True)
+        self.sound_action.setChecked(False);self.set_sound(False);self.set_paused(True)
+        self.open_controls()
+        self._notice('Safe mode: paused, roaming/sounds off. Resume manually when ready. For software graphics, quit and use safe-mode-windows.cmd.',30)
+
+    def set_battery_saver(self,value):
+        self.battery_saver=bool(value);self.bridge.send('battery',value=self.battery_saver)
+
+    def _create_tray(self):
+        self.tray = QSystemTrayIcon(self.windowIcon(), self)
+        self.tray.setToolTip('Seneca · illustrated desktop companion')
+        self.tray.setContextMenu(self.menu)
+        self.tray.activated.connect(lambda reason: self.open_controls()
+                                   if reason == QSystemTrayIcon.ActivationReason.Trigger else None)
+        if QSystemTrayIcon.isSystemTrayAvailable():
+            self.tray.show()
+        self.hide_action.setEnabled(self.tray.isVisible())
+
+    def _loaded(self, snapshot):
+        self.ready = True
+        self.load_timer.stop();self.failure_code=None
+        if self.startup_seconds is None:self.startup_seconds=time.monotonic()-self.started_at
+        if self.recovery:self.recovery.hide()
+        self.snapshot = snapshot
+        self.user_paused = self.safe_mode or bool(snapshot.get('paused', False))
+        for action in self.pose_actions + [self.pause_action, self.sound_action]:
+            action.setEnabled(True)
+        self._updated(snapshot)
+        self.bridge.send('pause',value=self.user_paused)
+        self.bridge.send('battery',value=self.battery_saver)
+        if self.safe_mode:self.bridge.send('sound',value=False)
+        self.bridge.send('automatic', value=self.automatic)
+        self.bridge.send('focused', value=self.focused)
+        self.bridge.send('student_activity', value=self.student_activity)
+        self.bridge.send('visible', value=self.isVisible())
+        self.gaze_timer.start()
+
+    def _updated(self, snapshot):
+        self.snapshot = snapshot
+        if not self.ready:return
+        if self.teleport_target is not None and snapshot.get('teleport')=='out-done':
+            self.move(*self.teleport_target)
+            self.teleport_target=None
+            self.bridge.send('teleport',value='in')
+        labels = {'idle': 'Keeping company', 'left': 'Looking left', 'right': 'Looking right',
+                  'sit': 'Taking a rest', 'hop': 'A little hop', 'dance': 'Tiny victory', 'glow': 'Bright eyes'}
+        self.state.setText(self.notice_text if time.monotonic() < self.notice_until else 'Paused' if self.user_paused else 'Thinking…' if self.student_activity == 'thinking' else 'Perched' if self.perch else {'listening':'Listening · microphone on','speaking':'Speaking','resting':'Resting quietly','glance':'Looking around','focused':'Quiet company','welcome':'Welcome back'}.get(snapshot.get('expression'),labels.get(snapshot.get('action'), 'Ready')))
+        self.pause_action.setText('Resume' if self.user_paused else 'Pause')
+        self.pause_action.setChecked(self.user_paused)
+        sound = bool(snapshot.get('sound', False))
+        self.sound_action.setText('Sound on' if sound else 'Sound off')
+        self.sound_action.setChecked(sound)
+
+    def _failed(self,message,code='renderer_unavailable'):
+        if self._quitting:return
+        allowed={'renderer_unavailable','renderer_stopped','page_load_failed','startup_timeout'}
+        if self.ready or self.failure_code is None:self.failure_count+=1
+        self.failure_code=code if code in allowed else 'renderer_unavailable'
+        self.last_failure_code=self.failure_code
+        self.state.setText('Avatar unavailable')
+        self.state.setToolTip('Use Retry, Safe mode or Quit in the native recovery window.')
+        self.ready=False
+        if hasattr(self,'load_timer'):self.load_timer.stop()
+        if self.perch is not None:self.reset_position()
+        if hasattr(self,'gaze_timer'):self.gaze_timer.stop()
+        for action in self.pose_actions+[self.pause_action,self.sound_action]:action.setEnabled(False)
+        from .health_window import RecoveryWindow
+        if self.recovery is None:self.recovery=RecoveryWindow(self)
+        work=self._work_area()
+        self.recovery.move(*clamp_position(self.x(),self.y(),self.recovery.width(),self.recovery.height(),work))
+        self.recovery.show() # WA_ShowWithoutActivating: native fallback without grabbing typing focus.
+
+    def open_study(self):
+        if self.study is None:
+            from .study_window import StudyWindow
+            self.study = StudyWindow(self)
+            self.study.activity.connect(self.set_student_activity)
+            self.study.focus.runningChanged.connect(self.set_focused)
+            self.study.input.textChanged.connect(lambda: self.bridge.send('attention'))
+            work = self._work_area()
+            x = self.x()-self.study.width()-16
+            if x < work.x:
+                x = self.x()+self.width()+16
+            y = self.y()+self.height()//2-self.study.height()//2
+            self.study.move(*clamp_position(x,y,self.study.width(),self.study.height(),work))
+        self.study.show()
+        self.study.raise_()
+        self.study.activateWindow()
+
+    def set_student_activity(self, value):
+        if value not in {'idle','thinking','success','error','listening','speaking'}:
+            return
+        self.student_activity = value
+        if self.ready:
+            self.bridge.send('student_activity', value=value)
+
+    def perform(self, name):
+        if not self.ready:
+            return
+        self.cancel_teleport()
+        self.detach_perch()
+        self.set_paused(False)
+        self.bridge.send('play' if name in {'hop', 'dance', 'glow'} else 'pose', value=name)
+
+    def set_automatic(self, value):
+        self.automatic = bool(value)
+        self.bridge.send('automatic', value=self.automatic)
+
+    def set_focused(self, value):
+        self.focused = bool(value)
+        self.bridge.send('focused', value=self.focused)
+
+    def set_paused(self, value):
+        self.user_paused = bool(value)
+        if not value:self.safe_mode=False
+        self.pause_action.setChecked(self.user_paused)
+        self.pause_action.setText('Resume' if self.user_paused else 'Pause')
+        self.bridge.send('pause', value=self.user_paused or not self.isVisible())
+
+    def set_sound(self, value):
+        self.bridge.send('sound', value=bool(value))
+
+    def set_attention(self, value):
+        self.follow_cursor = bool(value)
+        if not value:
+            self.bridge.send('gaze', x=0, y=0)
+
+    def _cursor_attention(self):
+        if not self.ready or not self.follow_cursor or not self.isVisible() or self.user_paused:
+            return
+        point = QCursor.pos()
+        if point == self.last_cursor:
+            return
+        self.last_cursor = point
+        center = self.web.mapToGlobal(self.web.rect().center())
+        self.bridge.send('gaze', x=max(-1, min(1, (point.x()-center.x())/500)),
+                         y=max(-1, min(1, (center.y()-point.y())/400)))
+
+    def _start_drag(self):
+        self.cancel_teleport()
+        self.next_teleport=time.monotonic()+45
+        self.detach_perch()
+        if self.windowHandle():
+            self.windowHandle().startSystemMove()
+
+    def _notice(self, text, seconds=4):
+        self.notice_text = text
+        self.notice_until = time.monotonic()+seconds
+        self.state.setText(text)
+
+    def choose_perch(self):
+        if not self.ready:return
+        if not self.surface_reader.supported:
+            self._notice('Window perching needs Windows 11.',15);return
+        self.cancel_teleport();self.detach_perch()
+        # A selection waits for your actual external-window click, rather than a 3s race.
+        self.perch_pending=True
+        self.perch_deadline=time.monotonic()+15
+        self._notice('Click the window you want Seneca to sit on. Waiting up to 15 seconds…',15)
+        self.perch_pick_timer.start()
+
+    def _select_perch(self):
+        if not self.perch_pending or self._quitting or not self.ready:return
+        candidate=self.surface_reader.foreground()
+        if candidate is None:
+            if time.monotonic()>getattr(self,'perch_deadline',float('inf')):
+                self.perch_pick_timer.stop();self.perch_pending=False
+                self._notice(getattr(self.surface_reader,'last_error','No external window selected. Try again, then click its title bar.'),12)
+            return
+        self.perch_pick_timer.stop();self.perch_pending=False
+        self.perch=candidate;self.perch_lost_at=None
+        self.bridge.send('perched',value=True)
+        # Selecting a perch is an explicit movement request, like choosing Sit.
+        self.set_paused(False)
+        self.bridge.send('pose',value='sit')
+        self._notice('Settling onto the selected window…',2)
+        self._track_perch()
+
+    def detach_perch(self):
+        self.perch_pick_timer.stop()
+        self.perch_pending = False
+        attached = self.perch is not None
+        self.perch = None
+        self.perch_lost_at=None
+        if attached and self.ready:
+            self.bridge.send('perched',value=False)
+            self.bridge.send('pose', value='idle')
+
+    def _track_perch(self):
+        if self.perch is None or not self.ready or not self.isVisible():
+            return
+        surface = self.surface_reader.read(self.perch.handle, self.perch.process)
+        available=QGuiApplication.screens()
+        index=screen_index(surface.device,[(s.name(),s.geometry().width(),s.geometry().height(),s.devicePixelRatio()) for s in available],surface.monitor) if surface else None
+        if surface is None or index is None:
+            if self.perch_lost_at is None:self.perch_lost_at=time.monotonic()
+            if time.monotonic()-self.perch_lost_at<1:return # tolerate transient resize/DPI queries
+            reason=getattr(self.surface_reader,'last_error','The selected window is unavailable.') if surface is None else 'Could not match the selected window’s display.'
+            self.reset_position();self._notice(reason+' Returned Seneca home.',12)
+            return
+        self.perch_lost_at=None
+        screen = available[index]
+        g = screen.geometry()
+        bounds = logical_bounds(surface, Rect(g.x(),g.y(),g.width(),g.height()))
+        # Use only the part of a spanning window's top edge on this screen.
+        left=max(bounds.x,g.x());right=min(bounds.x+bounds.width,g.x()+g.width())
+        bounds=Rect(left,bounds.y,max(0,right-left),bounds.height)
+        if self.snapshot.get('pose',{}).get('sit',0)<.92:return
+        support = self.snapshot.get('support', {})
+        import math
+        values = [support.get(k) for k in ('x','y','width','height')]
+        if (any(type(v) not in (int,float) or not math.isfinite(v) for v in values)
+                or values[2:] != [self.web.width(),self.web.height()]
+                or not 0 <= values[0] <= values[2] or not 0 <= values[1] <= values[3]):
+            return  # Wait for a matching renderer resize/status, never guess a seat.
+        local = self.web.mapTo(self, QPoint(round(values[0]),round(values[1])))
+        position = perch_position(bounds,self._work_area(screen),
+                                  (self.width(),self.height()),(local.x(),local.y()))
+        if position is None:
+            self.reset_position()
+            self._notice('That edge is too close to the screen boundary. Move the window lower, then try Perch again.',12)
+            return
+        self.move(*position)
+
+    def set_roaming(self,value):
+        self.roaming=bool(value);self.next_teleport=time.monotonic()+30
+
+    def _roam(self):
+        if time.monotonic()<self.next_teleport:return
+        self.next_teleport=time.monotonic()+random.uniform(25,50)
+        if (not self.roaming or not self.ready or self.user_paused or self.focused
+                or self.student_activity in {'thinking','listening','speaking'} or self.perch or self.perch_pending
+                or self.controls.isVisible() or (self.study and self.study.isVisible())
+                or self.menu.isVisible() or not self.isVisible()):return
+        self.teleport_random()
+
+    def teleport_random(self):
+        if not self.ready or self.user_paused:
+            self._notice('Resume motion before teleporting.');return
+        if self.teleport_target is not None or self.snapshot.get('teleport','none') not in {'none','in-done'}:return
+        works=[self._work_area(s) for s in QGuiApplication.screens()]
+        target=destination(works,(self.width(),self.height()),(self.x(),self.y()),random.random)
+        if target is None:return
+        self.detach_perch();self.teleport_target=target
+        self.bridge.send('pose',value='idle')
+        self.bridge.send('teleport',value='out')
+        self.next_teleport=time.monotonic()+random.uniform(25,50)
+
+    def cancel_teleport(self):
+        self.teleport_target=None
+        if self.ready:self.bridge.send('teleport',value='cancel')
+
+    def _work_area(self, screen=None):
+        screen = screen or QGuiApplication.screenAt(self.frameGeometry().center()) or QGuiApplication.primaryScreen()
+        geometry = screen.availableGeometry()
+        return Rect(geometry.x(), geometry.y(), geometry.width(), geometry.height())
+
+    def reset_position(self):
+        self.cancel_teleport()
+        self.detach_perch()
+        self.move(*home_position(self.width(), self.height(), self._work_area()))
+
+    def clamp_to_screen(self):
+        self.move(*clamp_position(self.x(), self.y(), self.width(), self.height(), self._work_area()))
+
+    def _watch_screen(self, screen):
+        if screen in self._screen_connections:
+            return
+        self._screen_connections.add(screen)
+        screen.availableGeometryChanged.connect(lambda *_: self.clamp_to_screen())
+
+    def set_on_top(self, value):
+        visible = self.isVisible()
+        self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, bool(value))
+        if visible:
+            self.show()
+
+    def show_companion(self):
+        self.show()
+        self.clamp_to_screen()
+        if self.ready:
+            self.bridge.send('visible', value=True)
+            self.bridge.send('pause', value=self.user_paused)
+        if hasattr(self, 'gaze_timer'):
+            self.gaze_timer.start()
+
+    def hide_companion(self):
+        if not self.tray.isVisible():
+            return
+        self.bridge.send('pause', value=True)
+        self.bridge.send('visible', value=False)
+        self.gaze_timer.stop()
+        self.cancel_teleport()
+        self.hide()
+
+    def retry(self):
+        if self.recovery:self.recovery.hide()
+        self.reset_position()
+        self.ready = False
+        self.state.setText('Waking up…')
+        self.web.reload();self.load_timer.start(25000)
+
+    def request_quit(self,exit_code=0):
+        if self._quitting:
+            return
+        self._quitting = True
+        self.load_timer.stop()
+        if self.health:self.health.hide()
+        if self.recovery:self.recovery.hide()
+        self.roam_timer.stop()
+        if self.controls:self.controls.hide()
+        self.perch_timer.stop()
+        self.perch_pick_timer.stop()
+        if self.study is not None:
+            self.study.shutdown()
+        self.gaze_timer.stop()
+        self.bridge.send('dispose')
+        self.tray.hide()
+        # Let the local renderer dispose audio before closing the process.
+        QTimer.singleShot(80, lambda:QApplication.instance().exit(1 if exit_code else 0))
+
+    def closeEvent(self, event):
+        self.request_quit()
+        event.accept()

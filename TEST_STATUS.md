@@ -1,0 +1,51 @@
+# Seneca Student Prototype 0.7 — verification
+
+Target: Windows 11 / Python 3.12 / PySide6. Checks here used Linux, Python 3.12.14, Qt/PySide6 6.8.3 and explicit software rendering. The user deferred Windows/real-model/voice acceptance and authorized the next roadmap milestone. Those gates remain pending.
+
+## Automated results
+
+- **51 Python tests passed:** prior shell/perch/teleport/chat/voice/reviewed-tool contracts plus allowlisted headless diagnostics, deterministic own-process sampling, bounded manifest verification and framed single-instance recovery commands.
+- **10 avatar tests passed:** actual GLB and 1,417 interruption/contact frames, pause, expressions, teleporting, listening/speaking while seated, and new frame-budget/no-hidden-catch-up checks.
+- JavaScript syntax, Python compilation and bundled web build passed.
+- **Native health smoke passed**, `qa/linux-health-v07.json`, 2.52 seconds: sensitive fixture values excluded, no audio/tool initialization, safe-mode cancellation of a labeled local HTTP request, native simulated-renderer-failure recovery, actual view reload and preserved pause. Battery sample: 38 frames over 1.398 seconds (27.18 FPS against a 30 FPS target).
+- **Native renderer smoke passed**, `qa/linux-native-v07.json`, 7.92 seconds: actual local transparent GLB/cel renderer, controls, contact/pause/audio/mute/recovery/teleport lifecycle. Foreign-window geometry is a labeled fixture.
+- **Native student smoke passed**, 1.24 seconds; **voice smoke passed**, 1.00 second; **tools smoke passed**, 1.19 seconds. Reports are `qa/linux-{student,voice,tools}-v07.json`. Student uses a local protocol fixture, voice uses synthetic audio/device/speech adapters, and tools use disposable real files plus a labeled Calculator launcher fixture. None validates a real model, microphone, recognizer, audible speech or real Calculator launch.
+- **Avatar-only timed smoke passed**, `qa/linux-soak-v07.json`, 12 seconds requested / 13.00 seconds actual. It records own Python process CPU/RSS and renderer samples. This is a short smoke check, not long-session stability or hardware performance acceptance. The software-rendered environment did not meet the normal 60 FPS target; samples were approximately 21–30 FPS with substantial CPU use. No optimization or battery-life guarantee is claimed.
+
+The health check initially exposed an existing Retry bug: reload was called on QWebEnginePage rather than the view. Retry now reloads QWebEngineView. The check also exposed a harness exit-status ordering bug; failures now exit nonzero before packaging can continue. The corrected native sequence passed all six reports. A simulated failure tests recovery UI routing; it does not certify recovery from a real Windows GPU crash.
+
+## Native UI review
+
+On the actual Linux desktop, F1 opened the separate native Help/diagnostics window and Ctrl+comma opened Settings. The diagnostic JSON displayed only the intended allowlist, disconnected services and explicit process-metric scope. Settings showed its separate scroll area, battery toggle, native help and the existing quiet controls. Closing the panels left only the approved avatar visible with voice/providers off. Real Windows shortcut/focus/high-DPI/scroll behavior remains an acceptance item.
+
+## Remaining gates
+
+Real Windows 11 perching/DPI/tray/focus/path guards/Calculator, real microphones/playback/transcription/system speech, tutoring quality, long-session resource measurements and Windows executable packaging remain pending in WINDOWS_ACCEPTANCE.md. Linux software rendering is not Windows certification. Source manifest checking detects accidental source changes against an unsigned local list; it does not authenticate a publisher or verify a frozen EXE. No executable was built, signed, installed or published.
+
+Taskbar attachment, per-pixel click-through, unrestricted/model-driven tools, additional document parsers, persistence and general computer control remain outside this prototype. Original character assets, earlier versions, PolyForm Noncommercial 1.0.0 and the exact Sebastian Canales Required Notice are preserved.
+
+## Typography update
+
+Bundled Oxanium replaces the default UI/Georgia headings across native panels. An offscreen Qt render of the actual AI connection dialog confirmed Oxanium resolves from the packaged font and the text fits. Python compilation and all 51 Python tests passed again. This cosmetic update did not rerun the earlier native/avatar integration suite; Windows font rendering remains unverified. The font and SIL OFL notice are included in source and the existing assets/legal packaging rules.
+
+## Ivory/gold cyberpunk interface revision — 2026-11-16
+
+Preserves ivory/white/gold, the approved GLB, rig and renderer source. Adds owner-supplied Roguepunk headings/buttons, Oxanium body text, solar header geometry, consistent native control states, gold framing, a dark inset transcript and restrained cyan keyboard focus. Study is titled Mainframe / Study. Settings remains scrollable. Fonts and vector indicators are bundled offline.
+
+This revision: 51 Python tests and 10 avatar tests passed; JavaScript syntax, web build and Python compilation passed. Native renderer, student, health, synthetic voice and reviewed-tools checks passed on Linux using Qt offscreen/software rendering. Reports: `qa/linux-ivory-cyberpunk-*.json`. Protocol, audio/device and Calculator fixtures retain their existing labels and limitations.
+
+Visually inspected offscreen renders of actual Settings, Mainframe, AI connection, Voice and Tools dialogs. No live desktop session was available; these checks do not certify real Windows rendering, DPI, native focus, voice hardware or a real model. Windows checks remain in WINDOWS_ACCEPTANCE.md. The source ZIP’s manifest and bytes are verified separately during packaging; no EXE build or publication is claimed.
+
+## Cyberpunk avatar and Minecraft secondary font — 2026-11-16
+
+Uses the supplied Minecraft regular/bold/italic/bold-italic family for body text; Roguepunk remains the display font. Visually inspected actual offscreen Qt Mainframe at 760×820 and 530×640, Settings and AI connection. The native renderer preview shows the actual approved GLB with updated ivory/gold/cool-mechanical cel colors, fine surface-mounted gold circuits and restrained cyan optic, temple, torso and shin accents. The GLB and original animation/IK engine stay intact. Tiny sun rays use two-sided materials without expanded outlines so they remain gold and visible. No image mockup was substituted for native rendering.
+
+51 Python tests and 11 avatar tests passed. The added avatar check verifies the accents follow approved pivots, stay within a small mesh/vertex budget, preserve seated foot/link constraints and detach on disposal. Syntax checks, Python compilation and web build passed. Native renderer and student integration passed on Linux offscreen/software rendering; reports: `qa/linux-cyber-avatar-{native,student}.json`. Existing voice/tools/health reports belong to the preceding interface revision; those suites were not rerun for this cosmetic revision. Real model/voice hardware, native Windows rendering/DPI, long-session performance and EXE acceptance remain pending.
+
+## OpenRouter free-model access — 2026-11-16
+
+Added an explicit text-only OpenRouter free-model preset with fixed HTTPS endpoint, default `openrouter/free`, session-only key and dedicated free-model validation. Cloud requests retain exact-payload preview and cancellation; outgoing payloads request zero prompt/completion/request prices and contain no paid fallback list. Key/account/quota/unavailable-provider errors remain explicit. Switching connection type clears the key. Voice configuration excludes this preset.
+
+**57 Python tests and 11 avatar tests passed.** New coverage validates free-only endpoints/model IDs, required keys, zero-price payloads, native Authorization separation, credit/quota/unavailable errors without raw response leaks, actual Qt preset restoration/switching, voice separation and cloud-preview Cancel with a network-denying mock. JavaScript syntax checks, Python compilation and web build passed. Native renderer, student and synthetic voice checks passed on Linux offscreen/software rendering: `qa/linux-openrouter-{native,student,voice}.json`.
+
+Actual OpenRouter settings were rendered and visually inspected without a real API key. Provider documentation and the public model catalog were read; the catalog listed `openrouter/free` with zero prompt/completion prices. No live model/account request or real tutoring evaluation was performed. Windows/live-account checks remain pending. A GitHub source-check workflow is included; local verification is distinct from its eventual GitHub result.

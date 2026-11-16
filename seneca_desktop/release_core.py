@@ -1,0 +1,55 @@
+"""Package-local integrity checks. Never reads user files or makes network calls."""
+import hashlib,json,stat
+from pathlib import Path,PurePosixPath
+
+NOTICE='Required Notice: Copyright 2026 Sebastian Canales (https://github.com/sebasnyc)\n'
+REQUIRED={'OPENROUTER_GUIDE.md','websrc/cyber_details.js','seneca_desktop/assets/fonts/Minecraft-Regular.otf','seneca_desktop/assets/fonts/Minecraft-Bold.otf','seneca_desktop/assets/fonts/Minecraft-Italic.otf','seneca_desktop/assets/fonts/Minecraft-BoldItalic.otf','THIRD_PARTY_LICENSES/Minecraft-PROVENANCE.txt','seneca_desktop/theme.py','seneca_desktop/assets/interface/check.svg','seneca_desktop/assets/interface/up.svg','seneca_desktop/assets/interface/down.svg','THIRD_PARTY_LICENSES/Roguepunk-PROVENANCE.txt','seneca_desktop/assets/fonts/Roguepunk.ttf','seneca_desktop/assets/fonts/Oxanium.ttf','THIRD_PARTY_LICENSES/Oxanium-OFL.txt','LICENSE.md','NOTICE.txt','seneca_desktop/web/index.html','seneca_desktop/web/desktop.bundle.js','seneca_desktop/web/models/seneca.glb','seneca_desktop/assets/seneca.svg'}
+SKIP={'.venv','node_modules','__pycache__','.git','build','dist'}
+MANIFEST='RELEASE_MANIFEST.json'
+
+def package_files(root):
+    for p in sorted(root.rglob('*')):
+        rel=p.relative_to(root)
+        if not p.is_file() or p.is_symlink() or any(c in SKIP for c in rel.parts):continue
+        if p.name==MANIFEST or p.suffix in {'.pyc','.log'} or p.name=='core' or p.name.startswith('core.'):continue
+        yield rel.as_posix(),p
+
+def create_manifest(root,version):
+    records={name:{'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for name,p in package_files(root)}
+    if not REQUIRED.issubset(records):raise ValueError('Required release files are missing.')
+    if (root/'NOTICE.txt').read_text()!=NOTICE:raise ValueError('The required copyright notice must be preserved exactly.')
+    data={'schema':1,'version':version,'purpose':'Unsigned local integrity inventory, not proof of publisher authenticity','files':records}
+    (root/MANIFEST).write_text(json.dumps(data,indent=2)+'\n');return data
+
+def verify_manifest(root):
+    root=Path(root).resolve();issues=[]
+    try:
+        if (root/MANIFEST).is_symlink():raise ValueError()
+        if (root/MANIFEST).stat().st_size>1024*1024:raise ValueError()
+        raw=(root/MANIFEST).read_bytes()
+        if len(raw)>1024*1024:raise ValueError()
+        data=json.loads(raw);records=data['files']
+        if data.get('schema')!=1 or not isinstance(records,dict) or not 1<=len(records)<=1000:raise ValueError()
+    except (OSError,ValueError,KeyError,TypeError):return {'status':'unavailable','checked':0,'issues':['missing_or_invalid_manifest']}
+    if not REQUIRED.issubset(records):issues.append('required_files_missing_from_manifest')
+    checked=0;total=0
+    for name,record in records.items():
+        rel=PurePosixPath(name)
+        if rel.is_absolute() or not rel.parts or any(p in {'..','.'} for p in rel.parts) or '\\' in name or ':' in name:
+            issues.append('unsafe_manifest_path');continue
+        p=root.joinpath(*rel.parts)
+        if any(root.joinpath(*rel.parts[:i]).is_symlink() for i in range(1,len(rel.parts)+1)):
+            issues.append('linked_package_file');continue
+        try:
+            if not p.resolve().is_relative_to(root):raise ValueError()
+            info=p.stat()
+            if not stat.S_ISREG(info.st_mode):issues.append('nonregular_package_file');continue
+            size=info.st_size;total+=size
+            if size>16*1024*1024 or total>64*1024*1024:issues.append('package_size_limit');break
+            if not isinstance(record,dict) or size!=record.get('bytes') or hashlib.sha256(p.read_bytes()).hexdigest()!=record.get('sha256'):issues.append('changed_file:'+name)
+            checked+=1
+        except (OSError,ValueError):issues.append('missing_or_unreadable_file:'+name)
+    try:
+        if (root/'NOTICE.txt').is_symlink() or (root/'NOTICE.txt').stat().st_size!=len(NOTICE.encode()) or (root/'NOTICE.txt').read_bytes()!=NOTICE.encode():issues.append('copyright_notice_changed')
+    except OSError:issues.append('copyright_notice_missing')
+    return {'status':'passed' if not issues else 'failed','checked':checked,'issues':issues}

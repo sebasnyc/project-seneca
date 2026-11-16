@@ -1,0 +1,242 @@
+"""An on-demand student workspace: honest provider state, transient chat and focus."""
+import json
+import time
+from PySide6.QtCore import Qt,QTimer,Signal
+from PySide6.QtGui import QFont,QTextCursor,QPalette,QColor
+from PySide6.QtWidgets import (
+    QComboBox,QDialog,QDialogButtonBox,QFormLayout,QHBoxLayout,QLabel,QLineEdit,
+    QMessageBox,QPlainTextEdit,QPushButton,QSpinBox,QVBoxLayout,QWidget,
+)
+from .tutor_core import Conversation,FocusClock,MODES,ProviderConfig,OPENROUTER_URL,OPENROUTER_FREE_MODEL
+from .tutor_transport import TutorTransport
+
+from .theme import STYLE, PanelHeader, role
+
+class ProviderDialog(QDialog):
+    def __init__(self,current=None,parent=None,allow_openrouter=True):
+        super().__init__(parent);self.setWindowTitle('Seneca · AI connection');self.setMinimumWidth(450);self.resize(560,480);self.setStyleSheet(STYLE)
+        self.config=None;self._selected_index=0
+        layout=QVBoxLayout(self)
+        intro=QLabel('Choose where your study questions go. No connection is made when you save these settings.');intro.setWordWrap(True);layout.addWidget(intro);self.intro=intro
+        form=QFormLayout();layout.addLayout(form)
+        self.kind=QComboBox();self.kind.addItems(['Local · Ollama / compatible server','Cloud · custom provider (may be paid)'])
+        if allow_openrouter:self.kind.addItem('OpenRouter · free models')
+        self.url=QLineEdit();self.url.setPlaceholderText('http://127.0.0.1:11434/v1')
+        self.model=QLineEdit();self.model.setPlaceholderText('Exact model name installed or enabled at your provider')
+        self.key=QLineEdit();self.key.setEchoMode(QLineEdit.EchoMode.Password);self.key.setPlaceholderText('Optional for local servers')
+        form.addRow('Connection',self.kind);form.addRow('Base URL',self.url);form.addRow('Model',self.model);form.addRow('API key',self.key)
+        self.note=QLabel('');self.note.setWordWrap(True);layout.addWidget(self.note)
+        self.links=QLabel('<a href="https://openrouter.ai/settings/keys">Create an OpenRouter API key</a> · <a href="https://openrouter.ai/models?max_price=0">Free models</a> · <a href="https://openrouter.ai/docs/api/reference/limits">Usage limits</a>')
+        self.links.setWordWrap(True);self.links.setOpenExternalLinks(True);self.links.hide();layout.addWidget(self.links)
+        self.error=QLabel('');self.error.setWordWrap(True);self.error.setStyleSheet('color:#9e4438');layout.addWidget(self.error)
+        buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Save|QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(self.save);buttons.rejected.connect(self.reject);layout.addWidget(buttons)
+        self.kind.currentIndexChanged.connect(self.kind_changed)
+        self.kind_changed(0)
+        if current:
+            self.kind.setCurrentIndex(2 if allow_openrouter and getattr(current,'free_only',False) else 0 if current.kind=='local' else 1);self.url.setText(current.base_url);self.model.setText(current.model);self.key.setText(current.api_key)
+
+    def kind_changed(self,index):
+        previous=self._selected_index;self._selected_index=index
+        if previous!=index:
+            self.key.clear();self.error.clear()
+        self.url.setReadOnly(index==2);self.links.setVisible(index==2)
+        self.key.setPlaceholderText('Your OpenRouter API key · this session only' if index==2 else 'Optional for local servers' if index==0 else 'Your provider API key')
+        self.model.setPlaceholderText('openrouter/free or an available provider/model:free ID' if index==2 else 'Exact model name installed or enabled at your provider')
+        if index==2:
+            self.url.setText(OPENROUTER_URL)
+            if previous!=2 or not self.model.text().strip():self.model.setText(OPENROUTER_FREE_MODEL)
+            self.note.setText('Free cloud tutoring through OpenRouter. An account and API key are required. The default router selects an available free model; you can also enter a listed model ID ending in :free. This preset blocks paid models and does not fall back to them. Free capacity and usage quotas apply. Before sending, review the exact text shared with OpenRouter and its selected provider. Seneca does not save your key or chat; provider privacy policies apply. Voice transcription is configured separately.')
+            return
+        defaults={'','http://127.0.0.1:11434/v1','https://api.openai.com/v1',OPENROUTER_URL}
+        if previous==2 or self.url.text().strip() in defaults:
+            self.url.setText('http://127.0.0.1:11434/v1' if index==0 else 'https://api.openai.com/v1')
+        if previous==2:self.model.clear()
+        self.note.setText('Local mode accepts loopback only. Start your model server separately. Model downloads are not automatic. Settings and the API key stay in memory for this app session.' if index==0 else 'Cloud mode requires HTTPS. Custom models may be paid. Before each send, you will see the destination and exact text context for approval. The API key stays in native-process memory; it is not displayed in the request preview or saved.')
+
+    def save(self):
+        try:
+            self.config=ProviderConfig('local' if self.kind.currentIndex()==0 else 'cloud',self.url.text(),self.model.text(),self.key.text(),free_only=self.kind.currentIndex()==2).validated()
+        except ValueError as error:
+            self.error.setText(str(error));return
+        self.accept()
+
+class RequestPreview(QDialog):
+    def __init__(self,config,turn,parent=None):
+        super().__init__(parent);self.setWindowTitle('Review this cloud request');self.resize(620,580);self.setStyleSheet(STYLE)
+        layout=QVBoxLayout(self)
+        destination=QLabel('Send to: '+config.endpoint+'\nModel: '+config.model);destination.setTextFormat(Qt.TextFormat.PlainText);destination.setWordWrap(True);layout.addWidget(destination)
+        if config.free_only:
+            policy=QLabel('OpenRouter free mode · zero-price limits · no paid fallback. OpenRouter selects the provider; free capacity and quotas apply. Your text is shared with OpenRouter and that provider only when you approve this request.')
+            policy.setWordWrap(True);layout.addWidget(policy)
+        summary=QLabel(f'This request includes your question, Seneca’s tutoring instructions, and {turn.history_pairs} recent completed exchange(s). If configured, the API key is attached in an authorization header and is not part of this preview.');summary.setWordWrap(True);layout.addWidget(summary)
+        preview=QPlainTextEdit();preview.setReadOnly(True);preview.setPlainText(json.dumps(turn.payload(config),indent=2,ensure_ascii=False));preview.setAccessibleName('Exact outgoing text context');layout.addWidget(preview,1)
+        buttons=QDialogButtonBox();buttons.addButton('Cancel',QDialogButtonBox.ButtonRole.RejectRole);send=buttons.addButton('Send to cloud',QDialogButtonBox.ButtonRole.AcceptRole)
+        send.setDefault(False);buttons.accepted.connect(self.accept);buttons.rejected.connect(self.reject);layout.addWidget(buttons)
+
+class FocusPanel(QWidget):
+    completed=Signal()
+    runningChanged=Signal(bool)
+    def __init__(self,parent=None):
+        super().__init__(parent);self.clock=FocusClock(time.monotonic)
+        row=QHBoxLayout(self);row.setContentsMargins(0,0,0,0)
+        self.setObjectName('focusPanel');row.addWidget(role(QLabel('FOCUS'),'section'))
+        self.minutes=QSpinBox();self.minutes.setRange(1,120);self.minutes.setValue(25);self.minutes.setSuffix(' min');self.minutes.setAccessibleName('Focus duration');row.addWidget(self.minutes)
+        self.remaining=role(QLabel('25:00'),'clock');self.remaining.setAccessibleName('Focus time remaining');self.remaining.setMinimumWidth(54);row.addWidget(self.remaining)
+        self.start=QPushButton('Start');self.reset=QPushButton('Reset');row.addWidget(self.start);row.addWidget(self.reset)
+        self.start.clicked.connect(self.toggle);self.reset.clicked.connect(self.reset_clock)
+        self.timer=QTimer(self);self.timer.setInterval(250);self.timer.timeout.connect(self.refresh);self.timer.start()
+        self.minutes.valueChanged.connect(self.change_minutes)
+
+    def change_minutes(self,value):
+        self.clock.duration=value*60;self.clock.reset();self.refresh()
+
+    def toggle(self):
+        if self.clock.started is not None:self.clock.pause()
+        elif self.clock.remaining()>0:self.clock.start()
+        self.refresh()
+
+    def reset_clock(self):
+        self.clock.reset();self.refresh()
+
+    def refresh(self):
+        if self.clock.poll_complete():self.completed.emit()
+        seconds=int(self.clock.remaining()+.999);self.remaining.setText(f'{seconds//60:02d}:{seconds%60:02d}')
+        running=self.clock.started is not None;self.minutes.setEnabled(not running)
+        if running != getattr(self,'_last_running',None):
+            self._last_running=running;self.runningChanged.emit(running)
+        self.start.setText('Pause' if running else 'Resume' if 0<self.clock.remaining()<self.clock.duration else 'Start')
+        self.start.setEnabled(self.clock.remaining()>0)
+
+class StudyWindow(QDialog):
+    activity=Signal(str)
+    def __init__(self,parent=None):
+        super().__init__(parent,Qt.WindowType.Tool)
+        self.setWindowTitle('Seneca · Mainframe / Study');self.resize(760,820);self.setMinimumSize(530,640);self.setStyleSheet(STYLE)
+        self.voice=None;self.tools=None
+        self.config=None;self.conversation=Conversation();self.transport=TutorTransport(self);self.closing=False
+        self.transport.succeeded.connect(self.success);self.transport.failed.connect(self.failure);self.transport.cancelled.connect(self.cancelled)
+        layout=QVBoxLayout(self);layout.setContentsMargins(20,18,20,18);layout.setSpacing(12)
+        layout.addWidget(PanelHeader('Study workspace','Mainframe','A little company. One question at a time.'))
+        header=QHBoxLayout();self.connection=QLabel('No AI provider configured');self.connection.setWordWrap(True);self.connection.setTextFormat(Qt.TextFormat.PlainText);header.addWidget(self.connection,1)
+        self.settings=QPushButton('AI connection');self.settings.clicked.connect(self.configure);header.addWidget(self.settings)
+        self.voice_button=QPushButton('Voice…');self.voice_button.clicked.connect(self.open_voice);header.addWidget(self.voice_button)
+        self.tools_button=QPushButton('Tools…');self.tools_button.clicked.connect(self.open_tools);header.addWidget(self.tools_button);layout.addLayout(header)
+        self.focus=FocusPanel();layout.addWidget(self.focus);self.focus.completed.connect(self.focus_complete)
+        self.transcript=QPlainTextEdit();self.transcript.setObjectName('conversation');palette=self.transcript.palette();palette.setColor(QPalette.ColorRole.PlaceholderText,QColor('#b8b3a3'));self.transcript.setPalette(palette);self.transcript.setReadOnly(True);self.transcript.setAccessibleName('Study conversation');self.transcript.setPlaceholderText('Your conversation will appear here. Configure a model, then send a question. No scripted AI answers are shown.');layout.addWidget(self.transcript,1)
+        options=QHBoxLayout();options.addWidget(QLabel('How should Seneca help?'));self.mode=QComboBox();self.mode.addItems(list(MODES));options.addWidget(self.mode,1);layout.addLayout(options)
+        self.input=QPlainTextEdit();self.input.setAccessibleName('Study question');self.input.setPlaceholderText('Ask a question, paste a problem, or share your reasoning…');self.input.setMaximumHeight(120);layout.addWidget(self.input)
+        self.state=role(QLabel('Nothing is sent until you choose a provider and press Send.'),'status');self.state.setWordWrap(True);self.state.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.state)
+        actions=QHBoxLayout();self.new=QPushButton('New chat');self.new.clicked.connect(self.new_chat);actions.addWidget(self.new);actions.addStretch()
+        self.stop=QPushButton('Stop');self.stop.setEnabled(False);self.stop.clicked.connect(self.stop_all);actions.addWidget(self.stop)
+        self.send=role(QPushButton('Send'),'primary');self.send.clicked.connect(self.send_message);actions.addWidget(self.send);layout.addLayout(actions)
+        privacy=QLabel('Session only · no saved chat or keys · voice is opt-in · file/app tools require review · no screen capture');privacy.setWordWrap(True);privacy.setStyleSheet('font-size:11px;color:#6b6659');layout.addWidget(privacy)
+
+    def open_tools(self):
+        if self.tools is None:
+            from .tools_window import ToolsWindow
+            self.tools=ToolsWindow(self)
+        self.tools.show();self.tools.raise_();self.tools.activateWindow()
+
+    def append_tool_draft(self,text):
+        existing=self.input.toPlainText().rstrip();combined=existing+('\n\n' if existing else '')+text
+        if len(combined)>8000:raise ValueError('The combined draft would exceed 8,000 characters. Shorten it before adding this snapshot; nothing was truncated.')
+        self.input.setPlainText(combined);self.state.setText('Selected file text added to the draft. Review before Send.')
+
+    def open_voice(self):
+        if self.voice is None:
+            from .voice_window import VoiceWindow
+            self.voice=VoiceWindow(self)
+            self.voice.draftReady.connect(self.add_voice_draft)
+            self.voice.activity.connect(self.voice_activity)
+        self.voice.set_tutor_busy(self.conversation.pending is not None)
+        self.voice.show();self.voice.raise_();self.voice.activateWindow()
+
+    def add_voice_draft(self,text):
+        # Never replace a draft typed while transcription was in flight.
+        existing=self.input.toPlainText().rstrip()
+        self.input.setPlainText(existing+('\n' if existing else '')+text)
+        self.state.setText('Voice transcript added to your draft. Review it before pressing Send.')
+
+    def voice_activity(self,value):
+        self.activity.emit('thinking' if self.conversation.pending else value)
+
+    def stop_all(self):
+        if self.tools:self.tools.cancel_work()
+        if self.voice:self.voice.cancel()
+        self.transport.cancel()
+
+    def configure(self):
+        dialog=ProviderDialog(self.config,self)
+        if dialog.exec()==QDialog.DialogCode.Accepted:
+            self.set_config(dialog.config)
+
+    def set_config(self,config):
+        self.config=config.validated();self.connection.setText(self.config.destination)
+        self.state.setText('Connection configured. No request has been sent.' if not self.conversation.messages else 'Provider changed. Review the conversation context before your next send.')
+
+    def busy(self,value):
+        for widget in [self.settings,self.send,self.mode]:widget.setEnabled(not value)
+        self.stop.setEnabled(value)
+        if self.voice:self.voice.set_tutor_busy(value)
+
+    def append(self,label,text):
+        self.transcript.appendPlainText(label+'\n'+text+'\n')
+        self.transcript.moveCursor(QTextCursor.MoveOperation.End)
+
+    def send_message(self):
+        if self.conversation.pending is not None:return
+        if self.config is None:
+            self.configure()
+            if self.config is None:return
+        try:turn=self.conversation.prepare(self.input.toPlainText(),self.mode.currentText())
+        except ValueError as error:self.state.setText(str(error));return
+        if self.config.kind=='cloud' and RequestPreview(self.config,turn,self).exec()!=QDialog.DialogCode.Accepted:
+            self.state.setText('Cloud request not sent.');return
+        self.conversation.begin(turn);self.append('YOU · '+turn.mode,turn.prompt);self.input.clear();self.busy(True)
+        self.state.setText('Waiting for '+self.config.destination+'…');self.activity.emit('thinking')
+        try:self.transport.send(self.config,turn)
+        except ValueError as error:self.failure(turn.token,str(error))
+
+    def success(self,token,answer):
+        if not self.conversation.complete(token,answer):return
+        self.append('SENECA',answer);self.state.setText('Response received. Verify important reasoning and calculations.');self.busy(False);self.activity.emit('success')
+        if self.voice:self.voice.reply(answer)
+
+    def failure(self,token,message):
+        prompt=self.conversation.abandon(token)
+        if prompt is None:return
+        if not self.input.toPlainText().strip():self.input.setPlainText(prompt)
+        self.append('REQUEST FAILED',message);self.state.setText(message);self.busy(False);self.activity.emit('error')
+
+    def cancelled(self,token):
+        prompt=self.conversation.abandon(token)
+        if prompt is None:return
+        if not self.input.toPlainText().strip():self.input.setPlainText(prompt)
+        self.append('CANCELLED','No response was added. The provider may already have received the submitted text.');self.state.setText('Request cancelled.');self.busy(False);self.activity.emit('idle')
+
+    def new_chat(self):
+        if self.tools:self.tools.cancel_work()
+        if self.voice:self.voice.last_reply='';self.voice.cancel()
+        self.transport.cancel();self.conversation.clear();self.transcript.clear();self.input.clear();self.busy(False);self.activity.emit('idle')
+        self.state.setText('New chat. Previous exchanges have been cleared from this session.')
+
+    def focus_complete(self):
+        self.state.setText('Focus session complete. Still waiting for the provider.' if self.conversation.pending else 'Focus session complete. Take a short break.')
+        if self.conversation.pending is None and not (self.voice and (self.voice.busy or self.voice.speech.reading)):self.activity.emit('success')
+
+    def shutdown(self):
+        self.closing=True
+        if self.tools:self.tools.shutdown()
+        if self.voice:self.voice.shutdown()
+        self.transport.shutdown();self.focus.timer.stop()
+
+    def reject(self):
+        if self.tools:self.tools.shutdown()
+        if self.voice:self.voice.shutdown()
+        self.transport.cancel();super().reject()
+
+    def closeEvent(self,event):
+        if self.tools:self.tools.shutdown()
+        if self.voice:self.voice.shutdown()
+        self.transport.cancel();event.accept()

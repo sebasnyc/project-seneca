@@ -1,0 +1,16 @@
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+build/
+dist/
+core
+core.*
+qa/*.log
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.log
+.DS_Store

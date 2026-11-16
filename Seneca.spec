@@ -1,0 +1,19 @@
+# Build on Windows 11. Standard PyInstaller hooks include Qt WebEngine's process,
+# resources and locales. This source package does not include a Windows executable.
+from pathlib import Path
+base = Path(SPECPATH)
+a = Analysis(
+    [str(base / 'native_entry.py')], pathex=[str(base)],
+    binaries=[],
+    datas=[(str(base / 'seneca_desktop' / 'web'), 'seneca_desktop/web'),
+           (str(base / 'seneca_desktop' / 'assets'), 'seneca_desktop/assets'),
+           (str(base / 'LICENSE.md'), '.'),(str(base / 'NOTICE.txt'), '.'),
+           (str(base / 'THIRD_PARTY_LICENSES'), 'THIRD_PARTY_LICENSES')],
+    hiddenimports=[], hookspath=[], hooksconfig={}, runtime_hooks=[],
+    excludes=[], noarchive=False,
+)
+pyz = PYZ(a.pure)
+exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name='Seneca',
+          debug=False, bootloader_ignore_signals=False, strip=False, upx=False,
+          console=False, disable_windowed_traceback=False)
+coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name='Seneca')
