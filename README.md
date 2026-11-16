@@ -1,6 +1,6 @@
 # Project Seneca — Student Prototype 0.7
 
-An original student-first desktop companion built from your Seneca brief. The approved illustrated 3D droid remains intact: ivory/gold shell, amber optics, sun emblem, two articulated legs, two feet and zero arms. The new study interface and client code are Seneca-specific. Capri Desktop and CaprICE were analyzed only; none of their code, translations, art, hooks or installers are included.
+An original student-first desktop companion
 
 **Windows 11 is the first target. Native execution was tested here on Linux with Qt/software rendering. Windows execution and an EXE build are still unverified.** This download is runnable Python source with the web avatar already bundled.
 
