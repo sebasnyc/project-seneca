@@ -56,8 +56,8 @@
       "sha256": "23958f236c4a30e186f26c223888dc8853fd99e2b562f342c571641d04128275"
     },
     "README.md": {
-      "bytes": 15450,
-      "sha256": "8bfa74c59ade7072f5642990635f4e7735a1164ae1ace1e2a49cae646db117a4"
+      "bytes": 15521,
+      "sha256": "86f66eef4f5fa32e2c748a12d14cdf5e3250c20c500043a98a1bc08c1d156cd5"
     },
     "REFERENCE_REVIEW.md": {
       "bytes": 1550,
@@ -72,8 +72,8 @@
       "sha256": "a88b8953e8a1db7a3367ae838a615cfc5337ad6b125b8c62cedc29eec44dbfae"
     },
     "TEST_STATUS.md": {
-      "bytes": 14626,
-      "sha256": "79a443772fac24e3d140911bcaa917284e6b36896d7f97f290c31ea00474cbec"
+      "bytes": 16137,
+      "sha256": "8276ce9c7712d01b0a7bc749bf121943ee9face59e5ad55d52710ab3554a2470"
     },
     "THIRD_PARTY_LICENSES/DejaVu-LICENSE.txt": {
       "bytes": 4816,
@@ -124,12 +124,12 @@
       "sha256": "875fb38c7e1452ccc72b4c1e7d6f064e231d5dea0134fac59eba93379e39a284"
     },
     "WINDOWS_ACCEPTANCE.md": {
-      "bytes": 11614,
-      "sha256": "cb54c30e6c4a7100eee1e9004e62f9bb2854ff8d6f577d8cceb450ea3276fee9"
+      "bytes": 12004,
+      "sha256": "6b9faa7f6aa274ebdd95141f67e0d9db5a65d99c6675f44f34a7fed21d780d0c"
     },
     "WINDOWS_PACKAGING.md": {
-      "bytes": 3817,
-      "sha256": "db5a5f45914920f42259371dddecb1e047f66aa6f9d88eaae3fa2598bff5db75"
+      "bytes": 4186,
+      "sha256": "fccabf64388225eac0b2db43e1d4488cafefb88b718108bc2a2ea7c5addf99e8"
     },
     "build-installer-windows.cmd": {
       "bytes": 839,
@@ -294,6 +294,38 @@
     "qa/linux-voice-v07.json": {
       "bytes": 1113,
       "sha256": "dcea0e032e9b9540da369e52d472ffef6a9a0322fd77fc69aedac026fd4f5e56"
+    },
+    "qa/windows-package-verified/SHA256SUMS.txt": {
+      "bytes": 207,
+      "sha256": "f79923d68a7a70a45c0e2c7aadbdff6f3ae1153347a1ddb8d9d6d814b5c51b7a"
+    },
+    "qa/windows-package-verified/build-info.json": {
+      "bytes": 250,
+      "sha256": "7b3cf37f4bcdd5f81e77582bfbeb3edf8d88656707dc6bab1c5f3c59aeda8b85"
+    },
+    "qa/windows-package-verified/windows-installed-package.json": {
+      "bytes": 691,
+      "sha256": "a305b5ec1181a7e1d4c81dcc592c699b43a1f8a388f23803475cbfc9fd6dbfc7"
+    },
+    "qa/windows-package-verified/windows-installer.json": {
+      "bytes": 234,
+      "sha256": "a35e16a8e32d7463847d2c16b02f42a93d62a8816c28f5af0c42caec2c076b50"
+    },
+    "qa/windows-package-verified/windows-portable-native.json": {
+      "bytes": 1409,
+      "sha256": "e6158c1afe4e359cd8ec04fb7d4e0ff3fc1ff4b968e5ba20d6ea3490e5329ec6"
+    },
+    "qa/windows-package-verified/windows-portable-package.json": {
+      "bytes": 691,
+      "sha256": "8f0b3610f882cebd44393a12014ec416d9bae89d53ec602c0a1a5225cfccc517"
+    },
+    "qa/windows-package-verified/windows-portable-student.json": {
+      "bytes": 887,
+      "sha256": "6ac90100c378d6dfce1e2ff6bc574e9eeade4ba79c4df2c69cdd8e36dad0ee45"
+    },
+    "qa/windows-package-verified/windows-portable-voice.json": {
+      "bytes": 1134,
+      "sha256": "75c2aae8a0d3cec44003083a2010fc71bbcff1d9ec4f1274ef631ceb52020852"
     },
     "requirements-build.txt": {
       "bytes": 40,

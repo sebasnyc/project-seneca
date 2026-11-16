@@ -6,7 +6,7 @@ I’m building Seneca to make studying feel a little less solitary: a small anim
 
 His design combines an ancient-futuristic feel with restrained cyberpunk details: ivory armor, antique gold, amber optics, a sun emblem, and subtle cyan circuitry. He has two articulated legs, two feet, and no arms.
 
-**Seneca is a work in progress targeting Windows 11.** Current automated and native integration checks cover Linux with Qt/software rendering. Full Windows 11 desktop acceptance remains pending. The repository contains runnable Python source and an automated Windows packaging workflow for portable and installer candidates.
+**Seneca is a work in progress targeting Windows 11.** Automated checks cover Linux and actual frozen executables on Windows Server 2022, including installation and uninstallation. Full Windows 11 desktop acceptance remains pending. The repository contains runnable Python source and a Windows packaging workflow for portable and installer candidates.
 
 The ivory-and-gold cyberpunk interface uses **Roguepunk** for headings and buttons, with **Minecraft** for chat, input and longer explanations. Solar seals, fine gold framing, muted cyan focus accents and a dark inset conversation panel preserve Seneca’s ancient-futuristic identity. Fonts load offline; notices and font provenance are in `THIRD_PARTY_LICENSES`.
 
@@ -36,7 +36,7 @@ Press **F1** for a separate native Help/diagnostics window, **Ctrl+,** for Setti
 
 If the renderer fails, a native recovery window offers Retry, Safe mode/Settings, Help and Quit. **safe-mode-windows.cmd** starts a quiet software-rendered session. It pauses/mutes the avatar and disables automatic movement; pending study, voice and tool work is cancelled. Drafts stay in memory. A running session can enter quiet mode, but changing graphics requires quitting and launching again.
 
-**check-release-windows.cmd** checks the unsigned source-package manifest and prints basic diagnostics without starting the GUI. Diagnostics are allowlisted and stay local; copying a report is an explicit action. See **BETA_READINESS.md** for metrics, limitations and later acceptance work. Windows acceptance testing and executable packaging remain in progress.
+**check-release-windows.cmd** checks the unsigned source-package manifest and prints basic diagnostics without starting the GUI. Diagnostics are allowlisted and stay local; copying a report is an explicit action. See **BETA_READINESS.md** for metrics, limitations and later acceptance work. Unsigned executable packaging is verified on Windows Server 2022; manual Windows 11 acceptance remains in progress.
 
 ## Connect an AI tutor
 

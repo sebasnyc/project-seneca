@@ -1,6 +1,6 @@
 # Windows 11 acceptance — pending
 
-These checks have not been executed on Windows in this workspace.
+Manual Windows 11 acceptance below remains pending. Automated Windows Server 2022 checks passed for the actual frozen portable app, native/student/synthetic-voice modes, silent per-user installation, installed-app package checks and uninstall with an untracked note preserved. See WINDOWS_PACKAGING.md and qa/windows-package-verified/ for provenance. These checks do not establish real desktop perching, DPI, tray, hardware audio or live-provider quality.
 
 - [ ] Setup creates the local Python 3.12 environment; launch works from a folder containing spaces.
 - [ ] The avatar appears with the approved drawn style and a transparent background; no white rectangle or invisible renderer.

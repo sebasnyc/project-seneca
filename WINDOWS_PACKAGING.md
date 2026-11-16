@@ -3,6 +3,8 @@
 Seneca has an automated Windows x64 packaging workflow and local build recipes.
 End users of a successful portable/installer build do not need Python or Node.
 
+The first verified candidate is [run 43980217421](https://github.com/sebasnyc/project-seneca/actions/runs/43980217421), built from `21c5028bdea758543bdd898bfb93b9a25e7aa733`. Portable, native/student/synthetic-voice, installed-app and uninstall checks passed. Both download checksums were independently verified. The packaged PNG/ICO match the dot-free selected logo.
+
 ## Download a candidate
 
 In the private repository, open **Actions → Windows package**, select a successful
