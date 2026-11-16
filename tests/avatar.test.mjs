@@ -120,3 +120,13 @@ test('prolonged cursor inactivity keeps eyes open between brief normal blinks',a
  assert.ok(Math.abs(a.snapshot().pose.gazeY)<.01);
  a.dispose();
 });
+
+test('reduced-motion startup stays paused until an explicit resume',async()=>{
+ const original=globalThis.matchMedia;let a;
+ try{
+  globalThis.matchMedia=()=>({matches:true});a=await avatar();
+  assert.equal(a.paused,true);a.setFocused(true);const before=a.snapshot();advance(a,1);
+  assert.deepEqual(a.snapshot(),before);
+  a.setPaused(false);advance(a,1);assert.equal(a.snapshot().expression,'focused');
+ }finally{globalThis.matchMedia=original;a?.dispose()}
+});

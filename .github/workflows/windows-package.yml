@@ -9,6 +9,8 @@ on:
       - '.gitattributes'
       - 'installer/**'
       - 'Seneca.spec'
+      - 'seneca_desktop/smoke.py'
+      - 'seneca_desktop/package_smoke.py'
       - 'tools/check_windows_package.ps1'
       - 'tools/test_windows_installer.ps1'
       - 'seneca_desktop/assets/seneca.ico'

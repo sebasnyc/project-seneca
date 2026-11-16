@@ -77,6 +77,10 @@ class NativeSmoke(QObject):
                 assert not self.window.controls.isVisible()
                 self.mark('avatar-only transparent window; all controls are in a separate hidden settings window')
                 self.window.set_attention(False)
+                self.report['startup_paused']=bool(state['paused'])
+                # Animation QA explicitly resumes, just like the Resume control.
+                # Production still honors the OS reduced-motion preference.
+                self.window.set_paused(False)
                 assert state['automatic'] is True
                 self.window.set_focused(True)
                 self.stage = 'focused'

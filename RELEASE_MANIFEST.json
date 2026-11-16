@@ -12,8 +12,8 @@
       "sha256": "d135b8cbe2c7b12a6bf178af786c624c405ab3cf9d65622b95ad4e3381e29557"
     },
     ".github/workflows/windows-package.yml": {
-      "bytes": 5360,
-      "sha256": "23960e3bc7e0eb93671e113fbb3492befbaee5a23c6bc42e6b67c8442af5daf1"
+      "bytes": 5436,
+      "sha256": "29a341287a9a3771aeb5316fa51b5fa1337ec852d891dfd9b00415e0605b0720"
     },
     ".gitignore": {
       "bytes": 146,
@@ -72,8 +72,8 @@
       "sha256": "a88b8953e8a1db7a3367ae838a615cfc5337ad6b125b8c62cedc29eec44dbfae"
     },
     "TEST_STATUS.md": {
-      "bytes": 14186,
-      "sha256": "ebdac23f9cefd899c57fcda9b2a709191eb4bceb277552fd0c258647fb0691cd"
+      "bytes": 14626,
+      "sha256": "79a443772fac24e3d140911bcaa917284e6b36896d7f97f290c31ea00474cbec"
     },
     "THIRD_PARTY_LICENSES/DejaVu-LICENSE.txt": {
       "bytes": 4816,
@@ -412,8 +412,8 @@
       "sha256": "b5098269d67581d58eda3aa291445efedf18afe0d1f4e5d95e3301b9bb51d0f1"
     },
     "seneca_desktop/smoke.py": {
-      "bytes": 10342,
-      "sha256": "bc68407f0b97b9dbefdfd838beb6845fec8804e825b532de5564926b1970407d"
+      "bytes": 10613,
+      "sha256": "192c1cbadd20be05ee9707292b1f6031b98eeb14a3f2f3b57e089fed0699d252"
     },
     "seneca_desktop/soak.py": {
       "bytes": 2523,
@@ -528,8 +528,8 @@
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     "tests/avatar.test.mjs": {
-      "bytes": 9488,
-      "sha256": "1880db7c97eb9239d63eef37b89e9f3d67133b8785ea4512e574c41868eef339"
+      "bytes": 9954,
+      "sha256": "cc4463c115e5055f308d9ff4e41b797df8f764b2715594dba0da8367079e8c41"
     },
     "tests/support.py": {
       "bytes": 4027,
