@@ -75,3 +75,5 @@ Added a per-user Inno Setup installer, a Windows x64 standalone-app workflow, se
 Local verification uses Linux/source mode; the prepackage report has `frozen=false` and must not be described as a built EXE. Windows executable/installer results will come from the Windows workflow. The Linux source-check workflow was corrected to install `libpulse0`, which its earlier QtTextToSpeech import required. Real Windows 11 desktop acceptance, live providers/audio and signing remain separate gates.
 
 The first Windows packaging attempt stopped at source verification because Git’s Windows checkout converted text to CRLF. Added repository-level canonical LF attributes so the exact manifest/notice bytes survive cross-platform checkouts. No failed build was distributed.
+
+Windows source verification then passed. Two byte-sensitive test fixtures were corrected to write explicit UTF-8 bytes rather than platform-translated text, and the manifest creator now enforces the same exact notice bytes as verification. CRLF snapshot preservation and CRLF notice refusal are explicitly covered. The selected app-logo mark was updated to remove the separate gold dot.

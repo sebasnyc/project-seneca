@@ -10,11 +10,13 @@ class ReleaseHealthTests(unittest.TestCase):
     def tearDown(self):self.temp.cleanup()
     def files(self):
         for name in REQUIRED:
-            p=self.root/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(NOTICE if name=='NOTICE.txt' else 'fixture')
+            p=self.root/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes((NOTICE if name=='NOTICE.txt' else 'fixture').encode('utf-8'))
     def test_manifest_detects_missing_changed_and_preserves_license_notice(self):
         self.files();create_manifest(self.root,'fixture');self.assertEqual(verify_manifest(self.root)['status'],'passed')
         (self.root/'LICENSE.md').write_text('changed');self.assertEqual(verify_manifest(self.root)['status'],'failed')
         (self.root/'LICENSE.md').unlink();self.assertEqual(verify_manifest(self.root)['status'],'failed')
+        (self.root/'NOTICE.txt').write_bytes(NOTICE.replace('\n','\r\n').encode('utf-8'))
+        with self.assertRaises(ValueError):create_manifest(self.root,'fixture')
         (self.root/'NOTICE.txt').write_text('wrong')
         with self.assertRaises(ValueError):create_manifest(self.root,'fixture')
     def test_malicious_manifest_cannot_follow_outside_path_or_link(self):

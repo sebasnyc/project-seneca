@@ -18,7 +18,7 @@ def package_files(root):
 def create_manifest(root,version):
     records={name:{'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for name,p in package_files(root)}
     if not REQUIRED.issubset(records):raise ValueError('Required release files are missing.')
-    if (root/'NOTICE.txt').read_text()!=NOTICE:raise ValueError('The required copyright notice must be preserved exactly.')
+    if (root/'NOTICE.txt').read_bytes()!=NOTICE.encode('utf-8'):raise ValueError('The required copyright notice must be preserved exactly.')
     data={'schema':1,'version':version,'purpose':'Unsigned local integrity inventory, not proof of publisher authenticity','files':records}
     (root/MANIFEST).write_text(json.dumps(data,indent=2)+'\n');return data
 

@@ -72,8 +72,8 @@
       "sha256": "a88b8953e8a1db7a3367ae838a615cfc5337ad6b125b8c62cedc29eec44dbfae"
     },
     "TEST_STATUS.md": {
-      "bytes": 13798,
-      "sha256": "54427a8cec3dde238ef1ca3d222885b62589b07516671372e58c635e3a003067"
+      "bytes": 14186,
+      "sha256": "ebdac23f9cefd899c57fcda9b2a709191eb4bceb277552fd0c258647fb0691cd"
     },
     "THIRD_PARTY_LICENSES/DejaVu-LICENSE.txt": {
       "bytes": 4816,
@@ -352,12 +352,12 @@
       "sha256": "3f76885328211dbf2fd4e4ed17dbcdfa3ddaf946e24e0c84e8b29e8db6d40462"
     },
     "seneca_desktop/assets/seneca.ico": {
-      "bytes": 58070,
-      "sha256": "c3d91fbbd23be733f1bdc12dec0602262caf2341870a0738efcd6d528d213a24"
+      "bytes": 55578,
+      "sha256": "8a03a20129f47c0861366c442595011d6941f1d527f6393207755a7587fdb8f7"
     },
     "seneca_desktop/assets/seneca.png": {
-      "bytes": 476484,
-      "sha256": "27162cdfdc097c26c14e98e304bc58d5a48f9be58ea6bfaae9c6e781c88f1dd1"
+      "bytes": 541638,
+      "sha256": "8ba34cf72ac94942395db5fed6c4e53396735f1a4cbcc1ec682994bf206585ad"
     },
     "seneca_desktop/assets/seneca.svg": {
       "bytes": 540,
@@ -400,8 +400,8 @@
       "sha256": "e195b3ff21b7ed7d442b95abab646a3e8eaf4a6fb9b0db241cb5aff5c8deb95b"
     },
     "seneca_desktop/release_core.py": {
-      "bytes": 5010,
-      "sha256": "ae4e1b1d361aadc441b53d8545be5421452ffb20f8771b45d2fc0097e56f7717"
+      "bytes": 5027,
+      "sha256": "2708479d583d10568ef46859ec9128c284e68bd7b123a7ddad6881dd9b1b70ca"
     },
     "seneca_desktop/response_format.py": {
       "bytes": 5995,
@@ -532,8 +532,8 @@
       "sha256": "1880db7c97eb9239d63eef37b89e9f3d67133b8785ea4512e574c41868eef339"
     },
     "tests/support.py": {
-      "bytes": 3981,
-      "sha256": "456f5bc38fd098a331bd48a34aa1d0de809d88a8f5d96360c9df8b1342876def"
+      "bytes": 4027,
+      "sha256": "7b84347475c33cd7911566405f51b64b87a5cc20dea4c5699d4abe45c3761200"
     },
     "tests/test_companion_policy.py": {
       "bytes": 4694,
@@ -564,8 +564,8 @@
       "sha256": "542048369ff5ddb6c29d168217bf9008fa6a73c3302ecb4d06ed6afe0cb9fc91"
     },
     "tests/test_release_health.py": {
-      "bytes": 2786,
-      "sha256": "d204c5ba78b78b2d693de5c80136afcb6b6cc6df835302447808c2fcfadc4f64"
+      "bytes": 2975,
+      "sha256": "c578f08c04e74e31dd622dc72f0edee8504567ac61ed85f80a3a5b7d9513d2ea"
     },
     "tests/test_response_format.py": {
       "bytes": 2369,
@@ -576,8 +576,8 @@
       "sha256": "9568b7034875681d4d15c4a6514e70b75101b5ce4f11c026b62a0704d121a5ae"
     },
     "tests/test_study_tools.py": {
-      "bytes": 6317,
-      "sha256": "0894c029ad359af06b5ce6f59da314b68df97b294dbec676d597bc46d0ccd181"
+      "bytes": 6466,
+      "sha256": "e85794e13b90cdda6fe353dace6c9cc5bb5d878ba17c02e49391dcfc5dd72f3a"
     },
     "tests/test_teleport.py": {
       "bytes": 1319,

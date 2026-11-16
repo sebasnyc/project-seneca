@@ -22,7 +22,7 @@ class Fixture:
                     body=(b'{"unexpected":true}' if mode=='fixture-malformed' else json.dumps({'choices':[{'message':{'role':'assistant','content':'PROTOCOL FIXTURE ONLY — not an AI answer. Request/response wiring works.'}}]}).encode())
                 self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(body)));self.end_headers()
                 try:self.wfile.write(body)
-                except (BrokenPipeError,ConnectionResetError):pass
+                except (BrokenPipeError,ConnectionResetError,ConnectionAbortedError):pass
         self.server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
         self.thread=threading.Thread(target=self.server.serve_forever,daemon=True)
         self.base_url=f'http://127.0.0.1:{self.server.server_port}/v1'
@@ -50,7 +50,7 @@ class VoiceFixture:
                 if status==307:self.send_header('Location','https://example.invalid/refused')
                 self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(answer)));self.end_headers()
                 try:self.wfile.write(answer)
-                except (BrokenPipeError,ConnectionResetError):pass
+                except (BrokenPipeError,ConnectionResetError,ConnectionAbortedError):pass
         self.server=ThreadingHTTPServer(('127.0.0.1',0),Handler);self.thread=threading.Thread(target=self.server.serve_forever,daemon=True)
         self.base_url=f'http://127.0.0.1:{self.server.server_port}/v1'
     def start(self):self.thread.start();return self
