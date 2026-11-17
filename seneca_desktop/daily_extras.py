@@ -25,6 +25,7 @@ def search_local(data,query):
             add('Course notes',s['name']+' / '+r['name'],'\n'.join(r.get(k,'') for k in ('notes','checkpoint','scratchpad')),('course',s['id'],r.get('id') if r is not s else None))
             for b in r.get('bookmarks',[]):add('Pinned answer',b['title'],b['text'],('course',s['id'],r.get('id') if r is not s else None))
             for g in r.get('glossary',[]):add('Glossary',g['term'],g['definition'],('course',s['id'],r.get('id') if r is not s else None))
+    for n in workspace.get('brain_notes',[]):add('Connected note',n['title'],n['body']+' '+' '.join(n.get('tags',[])),('note',n['id']))
     for d in workspace.get('documents',[]):add('Source snapshot',d['name'],'\n'.join(p['text'] for p in d['pages']),None)
     for r in data.get('chat_library',{}).get('records',[]):add('Conversation',r['title'],'\n'.join(m['content'] for m in r['state'].get('messages',[]))+'\n'+r['state'].get('draft',''),('chat',r['id']))
     add('Note draft','Unsent note',data.get('note_draft',''),None)
@@ -35,7 +36,7 @@ class ActionPalette(QDialog):
     def __init__(self,owner):
         super().__init__(owner);self.owner=owner;self.setWindowTitle('Seneca · Quick actions');self.resize(560,460);self.setStyleSheet(STYLE)
         layout=QVBoxLayout(self);self.query=QLineEdit();self.query.setPlaceholderText('Find an action…');layout.addWidget(self.query);self.list=QListWidget();layout.addWidget(self.list)
-        self.actions=[('Today',owner.open_today),('My courses',owner.open_courses),('Search my study material',owner.open_search),('Quick question',owner.open_quick_chat),('Subjects and documents',owner.open_workspace),('Weekly study summary',owner.open_weekly),('Quiet Study on / off',lambda:owner.set_quiet(not owner.quiet)),('Privacy controls',owner.open_privacy),('Backup and restore',owner.open_backup),('Transcription and voice',lambda:owner.ensure_study().open_voice()),('Report a problem',owner.open_reports),('Updates',owner.open_updates),('Settings',owner.open_preferences),('Menu',owner.open_controls),('Perch on taskbar',owner.perch_taskbar)]
+        self.actions=[('Second brain',owner.open_brain),('School day',owner.open_school),('Personal touches',owner.open_personal),('Today',owner.open_today),('My courses',owner.open_courses),('Search my study material',owner.open_search),('Quick question',owner.open_quick_chat),('Subjects and documents',owner.open_workspace),('Weekly study summary',owner.open_weekly),('Quiet Study on / off',lambda:owner.set_quiet(not owner.quiet)),('Privacy controls',owner.open_privacy),('Backup and restore',owner.open_backup),('Transcription and voice',lambda:owner.ensure_study().open_voice()),('Report a problem',owner.open_reports),('Updates',owner.open_updates),('Settings',owner.open_preferences),('Menu',owner.open_controls),('Perch on taskbar',owner.perch_taskbar)]
         self.query.textChanged.connect(self.refresh);self.query.returnPressed.connect(self.run);self.list.itemActivated.connect(self.run);self.refresh()
     def refresh(self):
         self.list.clear()
@@ -66,7 +67,8 @@ class LocalSearch(QDialog):
         if not 0<=i<len(self.rows):return
         ref=self.rows[i][3]
         if not ref:return
-        if ref[0]=='chat':self.owner.ensure_study().switch_chat(ref[1]);self.owner.open_study()
+        if ref[0]=='note':self.owner.open_brain();self.owner.brain.open_note(ref[1])
+        elif ref[0]=='chat':self.owner.ensure_study().switch_chat(ref[1]);self.owner.open_study()
         else:
             self.owner.open_courses();v=self.owner.course_view;v.courses.setCurrentIndex(v.courses.findData(ref[1]));v.topics.setCurrentIndex(max(0,v.topics.findData(ref[2])));v.tabs.setCurrentIndex(0)
 

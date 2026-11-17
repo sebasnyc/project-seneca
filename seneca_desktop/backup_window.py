@@ -25,7 +25,9 @@ class BackupWindow(QDialog):
         return dialog.exec()==QDialog.DialogCode.Accepted
     def export(self):
         try:
-            self.owner.ensure_study().persist();self.owner.save_workspace()
+            self.owner.ensure_study().persist()
+            if self.owner.brain:self.owner.brain.save()
+            self.owner.save_workspace()
             data=dict(self.owner.profile.data) if self.owner.profile else {'workspace':self.owner.workspace().data,'chat_library':self.owner.ensure_study().library.export()}
             raw=encode(data)
             if not self.review('Review export · readable study backup',json.loads(raw)['data']):self.status.setText('Export cancelled. Nothing was written.');return
@@ -82,3 +84,9 @@ class BackupWindow(QDialog):
         study.library=ChatLibrary(prepared);study.apply_chat(study.library.current['state'])
         if self.owner.workspace_view:self.owner.workspace_view.model=self.owner.workspace_model;self.owner.workspace_view.refresh()
         if self.owner.today:self.owner.today.refresh()
+        if self.owner.brain:
+            if self.owner.brain.board_window:self.owner.brain.board_window.close();self.owner.brain.board_window=None
+            self.owner.brain.refresh_scope();self.owner.brain.refresh_list();self.owner.brain.refresh_views()
+        if self.owner.school:self.owner.school.refresh()
+        if self.owner.course_view:self.owner.course_view.refresh()
+        self.owner.refresh_class_quiet()

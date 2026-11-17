@@ -128,3 +128,10 @@ Check Ctrl+Alt+S from other applications, conflict handling and disabling/re-ena
 - Groq free-tier live transcription, device playback and Fish Audio quality after explicit privacy/voice opt-ins.
 - Live YouTube search/page compatibility and official embedded playback; browser/manual fallback when blocked or embedding unavailable. Link availability and educational accuracy remain separate.
 - Cross-app physical hotkey delivery and automatic idle updater restart; frozen/installer fixtures do not replace these physical checks.
+
+## 0.11.0 school-day hands-on checks
+
+- Physical dragging on assignment columns and visual study cards, keyboard navigation and scrolling at 100–150% scaling.
+- Real school/provider calendar exports, supported recurrence and device-timezone/DST transitions; review visible unsupported-event warnings before importing.
+- Favorite-pose/accent appearance, optional milestone notices and class quiet boundaries alongside manual quiet/reduced-motion settings.
+- Ordinary student note/edit/reopen/backup use over longer sessions. Native fixtures use synthetic records and do not certify every third-party calendar dialect.

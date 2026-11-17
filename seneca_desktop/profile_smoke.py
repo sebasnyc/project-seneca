@@ -27,7 +27,7 @@ class ProfileSmoke(QObject):
             root=Path(os.environ['SENECA_QA_PROFILE_DIR']).resolve()
             assert root.name.startswith('SenecaProfileQA-'),'QA requires a disposable profile directory.'
             phase=os.environ['SENECA_QA_PROFILE_PHASE'];assert phase in {'seed','verify'}
-            self.window.profile=SavedState(root=root)
+            self.window.profile=SavedState(root=root);self.window.workspace_model=None
             report['loaded_schema']=self.window.profile.file.loaded_schema
             self.window.restore_preferences()
             self.window.open_study();study=self.window.study
@@ -39,6 +39,11 @@ class ProfileSmoke(QObject):
                 study.focus.minutes.setValue(31)
                 self.window.roam_action.setChecked(False);self.window.set_roaming(False)
                 self.window.battery_action.setChecked(True);self.window.set_battery_saver(True)
+                from .brain_core import new_note
+                from .school_core import manual_class
+                from datetime import datetime,timedelta
+                model=self.window.workspace();course=model.add_subject('PROFILE QA COURSE');new_note(model.data,'PROFILE QA NOTE','PROFILE QA SECOND BRAIN',course['id'])
+                model.data['school_classes']=[manual_class('PROFILE QA CLASS',course['id'],0,'09:00','10:00',datetime.now().date().isoformat(),(datetime.now()+timedelta(days=30)).date().isoformat())];self.window.profile.put('school_update_fixture',True)
                 self.window.profile.put('support_update_fixture',{'notes':'New course data fixture','watched':True,'checkpoint':'Next topic','drawing':[[[.2,.3]]]})
             else:
                 assert study.config.api_key=='PROFILE-QA-FIXTURE-KEY-NOT-REAL' and study.config.free_only
@@ -46,6 +51,8 @@ class ProfileSmoke(QObject):
                 assert study.mode.currentText()=='Guide me' and study.focus.minutes.value()==31
                 assert len(study.conversation.messages)==2 and 'PROFILE QA answer' in study.transcript.toPlainText()
                 assert not self.window.roaming and self.window.battery_saver
+                if self.window.profile.data.get('school_update_fixture'):
+                    model=self.window.workspace();assert any(n['body']=='PROFILE QA SECOND BRAIN' for n in model.data['brain_notes']);assert model.data['school_classes'][0]['name']=='PROFILE QA CLASS'
                 extra=self.window.profile.data.get('support_update_fixture')
                 if extra:assert extra=={'notes':'New course data fixture','watched':True,'checkpoint':'Next topic','drawing':[[[.2,.3]]]}
                 report['checks'].append('separate EXE launch restored provider key, completed chat, draft, mode, focus duration and companion preferences')

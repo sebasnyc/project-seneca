@@ -81,6 +81,9 @@ def clean_workspace(raw):
         w.data['subjects'].append(record)
     for task in items(raw.get('tasks',[]),2000):
         r={'id':unique(task.get('id')),'name':name(task.get('name'),160),'due':date(task.get('due')),'minutes':number(task.get('minutes'),0,600),**refs(task)}
+        stage=task.get('stage','To do')
+        if stage not in {'To do','Working','Done'}:raise ValueError('Invalid assignment stage.')
+        r['stage']='Done' if task.get('done',False) else ('Working' if stage=='Working' else 'To do')
         r.update(done=boolean(task.get('done',False)),remind=boolean(task.get('remind',True)),notified=boolean(task.get('notified',False)))
         if 'completed_at' in task:r['completed_at']=date(task['completed_at'])
         if 'exam' in task:r['exam']=ident(task['exam'])
@@ -129,6 +132,10 @@ def clean_workspace(raw):
         if field in raw:
             w.data[field]=clean_extra(raw[field],field)
             for record in w.data[field]:unique(record['id']);record.update(refs(record))
+    from .brain_core import clean_extended as clean_brain
+    from .school_core import clean_extended as clean_school
+    w.data.update(clean_brain(raw,unique,refs,subjects|{tid for sid,tid in topics}|docs,docs))
+    w.data.update(clean_school(raw,unique,refs,{t['id'] for t in w.data['tasks']},{n['id'] for n in w.data['brain_notes']}))
     return w.data
 
 
@@ -152,11 +159,11 @@ def clean_chats(raw):
         left=s.get('focus_left',0)
         if type(left) not in (int,float) or not math.isfinite(left) or not 0<=left<=7200:raise ValueError('Invalid paused focus time.')
         state={'messages':messages,'entries':entries,'draft':string(s.get('draft','')),'mode':s.get('mode','Explain'),'minutes':number(s.get('minutes',25),1,120),'focus_left':left,
-               'source_ids':[ident(v) for v in items(s.get('source_ids',[]),100)],'subject_id':s.get('subject_id'),'topic_id':s.get('topic_id'),
+               'brain_note_id':s.get('brain_note_id'),'source_ids':[ident(v) for v in items(s.get('source_ids',[]),100)],'subject_id':s.get('subject_id'),'topic_id':s.get('topic_id'),
                'last_sources':[excerpt(e) for e in items(s.get('last_sources',[]),6)],'source_history':{}}
         if left>state['minutes']*60:raise ValueError('Paused focus time exceeds the saved session.')
         if state['mode'] not in ('Explain','Guide me','Check my work'):raise ValueError('Invalid study mode.')
-        for field in ('subject_id','topic_id'):
+        for field in ('subject_id','topic_id','brain_note_id'):
             if state[field] is not None:ident(state[field])
         history=s.get('source_history',{})
         if not isinstance(history,dict) or len(history)>1000:raise ValueError('Invalid source history.')
@@ -218,13 +225,25 @@ def merge(existing,imported):
         if isinstance(v,dict):
             if 'id' in v:remap.setdefault(v['id'],uuid.uuid4().hex)
             for k,value in v.items():
-                if k in {'document','deck','subject_id','topic_id'} and isinstance(value,str) and UUID.fullmatch(value):remap.setdefault(value,uuid.uuid4().hex)
+                if k in {'document','deck','subject_id','topic_id','brain_note_id'} and isinstance(value,str) and UUID.fullmatch(value):remap.setdefault(value,uuid.uuid4().hex)
                 if k=='source_ids' and isinstance(value,list):
                     for identity in value:remap.setdefault(identity,uuid.uuid4().hex)
                 if isinstance(k,str) and re.fullmatch(r'[0-9a-f]{32}:[0-9]{1,2}',k):remap.setdefault(k[:32],uuid.uuid4().hex)
                 discover(value)
         elif isinstance(v,list):
             for value in v:discover(value)
+    from .brain_core import new_note
+    note_draft=source.get('brain_editor_draft',{})
+    if note_draft:
+        original=next(n for n in source['brain_notes'] if n['id']==note_draft['note'])
+        body=note_draft.get('body','')
+        # A long unfinished note stays a draft; do not silently trim it.
+        if len(body)>40000:body='Restored long draft (see following note chunks).'
+        new_note(source,'Restored note draft '+uuid.uuid4().hex[:8],body,original.get('subject'),original.get('topic'),origin='import')
+        if len(note_draft.get('body',''))>40000:
+            for i in range(0,len(note_draft['body']),40000):new_note(source,'Restored draft part '+uuid.uuid4().hex[:8],note_draft['body'][i:i+40000],original.get('subject'),original.get('topic'),origin='import')
+    capture_draft=source.get('school_capture_draft',{})
+    if any(capture_draft.get(k,'').strip() for k in ('clicked','unclear','next')):new_note(source,'Restored class check-in draft '+uuid.uuid4().hex[:8],'\n\n'.join(k+'\n'+capture_draft.get(k,'') for k in ('clicked','unclear','next')),capture_draft.get('subject'),capture_draft.get('topic'),origin='import')
     discover(imported)
     for d in source['documents']:
         d['citation_id']=target.data['next_source'];target.data['next_source']+=1
@@ -235,12 +254,13 @@ def merge(existing,imported):
             return {(remap.get(k[:32],k[:32])+k[32:] if field=='reviews' else k):convert(v,k) for k,v in value.items()}
         if isinstance(value,list):return [convert(v,field) for v in value]
         if isinstance(value,str):
-            if field in {'id','document','deck','subject','topic','subject_id','topic_id','source_ids','active','exam'}:return remap.get(value,value)
+            if field in {'id','document','deck','subject','topic','subject_id','topic_id','source_ids','active','exam','task','note','chat','from_id','to_id','fromNode','toNode','brain_note_id'}:return remap.get(value,value)
             if field=='earned':return re.sub(r'[0-9a-f]{32}',lambda m:remap.get(m[0],m[0]),value)
             return value
         return value
     source=convert(source);chats=convert(imported['chat_library'])
-    for field in ('subjects','tasks','documents','decks','attempts','earned','sessions','resources'):
+    if 'school_preferences' not in target.data:target.data['school_preferences']=source.get('school_preferences',{})
+    for field in ('subjects','tasks','documents','decks','attempts','earned','sessions','resources','brain_notes','brain_boards','knowledge_links','school_classes','school_blocks','school_captures'):
         target.data.setdefault(field,[]);target.data[field].extend(source.get(field,[]))
     from .daily_core import seed_reviews
     seed_reviews(target.data);target.data['reviews'].update(source['reviews']);result['workspace']=target.data

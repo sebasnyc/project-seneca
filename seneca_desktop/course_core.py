@@ -24,7 +24,7 @@ def delete_scope(model,subject,topic=None):
     if topic:record['topics']=[t for t in record['topics'] if t['id']!=topic]
     else:model.data['subjects']=[s for s in model.data['subjects'] if s['id']!=subject]
     links=[]
-    for field in ('tasks','documents','decks','attempts','sessions','resources'):
+    for field in ('tasks','documents','decks','attempts','sessions','resources','brain_notes','brain_boards','school_classes','school_blocks','school_captures'):
         for item in model.data.get(field,[]):
             if (not topic and item.get('subject')==subject) or item.get('topic') in topics:
                 links.append((field,item['id'],item.get('subject'),item.get('topic')))
@@ -33,7 +33,14 @@ def delete_scope(model,subject,topic=None):
     if topic:
         for item in record.get('unscheduled',[]):
             if item.get('topic')==topic:item['topic']=None
-    return {'subject':deepcopy(next(s for s in original['subjects'] if s['id']==subject)),'topic':topic,'links':links}
+    removed_nodes=topics|({subject} if not topic else set())
+    knowledge=[e for e in model.data.get('knowledge_links',[]) if e['from_id'] in removed_nodes or e['to_id'] in removed_nodes]
+    model.data['knowledge_links']=[e for e in model.data.get('knowledge_links',[]) if e not in knowledge]
+    draft=model.data.get('school_capture_draft',{})
+    if draft.get('subject')==subject and (not topic or draft.get('topic')==topic):
+        if not topic:draft['subject']=None
+        draft['topic']=None
+    return {'subject':deepcopy(next(s for s in original['subjects'] if s['id']==subject)),'topic':topic,'links':links,'knowledge':knowledge}
 
 
 def undo_delete(model,operation):
@@ -48,6 +55,8 @@ def undo_delete(model,operation):
     else:
         if any(s['id']==subject['id'] for s in model.data['subjects']):raise ValueError('This subject already exists.')
         model.data['subjects'].append(deepcopy(subject))
+    known={e['id'] for e in model.data.get('knowledge_links',[])}
+    model.data.setdefault('knowledge_links',[]).extend(e for e in operation.get('knowledge',[]) if e['id'] not in known)
     for field,identity,sid,tid in operation['links']:
         item=next((i for i in model.data.get(field,[]) if i['id']==identity),None)
         if item and item.get('topic') is None and (item.get('subject') is None or item.get('subject')==sid):item.update(subject=sid,topic=tid)

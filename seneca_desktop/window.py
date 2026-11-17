@@ -23,7 +23,7 @@ class CompanionWindow(QWidget):
         self.last_interaction=time.monotonic()
         self.profile=profile;self.crash_recorder=crash_recorder;self.reports=None;self.privacy_panel=None;self.course_view=None;self.palette=None
         self.taskbar_perched=False;self.quiet=bool(profile and profile.data.get("quiet_study",False));self._quiet_sound=False
-        self.local_search=None;self.weekly=None;self.comfort=None;self.preferences=None;self.about=None
+        self.local_search=None;self.weekly=None;self.comfort=None;self.preferences=None;self.about=None;self.brain=None;self.school=None;self.personal=None;self.class_quiet=False
         from .perching import TaskbarReader
         self.taskbar_reader=TaskbarReader()
         self.today=None;self.syllabus=None;self.backups=None;self.global_help=None
@@ -127,6 +127,7 @@ class CompanionWindow(QWidget):
         self.save_timer=QTimer(self);self.save_timer.setInterval(30000)
         self.save_timer.timeout.connect(self.save_all);self.save_timer.start()
         self.reminder_timer=QTimer(self);self.reminder_timer.setInterval(60000);self.reminder_timer.timeout.connect(self.check_reminders)
+        self.school_timer=QTimer(self);self.school_timer.setInterval(30000);self.school_timer.timeout.connect(self.refresh_class_quiet);self.school_timer.start()
         if self.profile:
             self.reminder_timer.start()
             from .startup import supported
@@ -159,6 +160,7 @@ class CompanionWindow(QWidget):
         self.profile.put('companion',values)
 
     def save_all(self):
+        if self.brain:self.brain.save()
         self.persist_preferences()
         self.save_workspace()
         if self.study:self.study.persist()
@@ -248,7 +250,44 @@ class CompanionWindow(QWidget):
         return self.workspace_model
 
     def save_workspace(self):
-        if self.profile and self.workspace_model:self.profile.put('workspace',self.workspace_model.data)
+        if self.profile and self.workspace_model:
+            self.profile.put('workspace',self.workspace_model.data)
+            pref=self.profile.data.get('personal_touches',{})
+            if pref.get('rewards'):
+                from .personal_window import milestones
+                before=pref.get('earned',[]);earned=list(dict.fromkeys(before+milestones(self.workspace_model.data,before)))
+                if earned!=before:
+                    self.profile.put('personal_touches',{**pref,'earned':earned})
+                    if not self.quiet and not self.class_quiet:self._notice('A small milestone · '+next(v for v in earned if v not in before),6)
+
+    def open_brain(self,subject=None):
+        from .brain_window import BrainWindow
+        if self.brain is None:self.brain=BrainWindow(self)
+        self.brain.refresh_scope(subject)
+        self.show_menu_panel(self.brain)
+
+    def open_school(self):
+        from .school_window import SchoolWindow
+        if self.school is None:self.school=SchoolWindow(self)
+        self.show_menu_panel(self.school)
+
+    def open_personal(self):
+        from .personal_window import PersonalWindow
+        self.personal=PersonalWindow(self);self.show_menu_panel(self.personal)
+
+    def apply_personal_touches(self,value):
+        from .brain_core import ACCENTS
+        if value.get('accent') in ACCENTS:self.bridge.send('accent',value=value['accent'])
+        if value.get('pose') in {'idle','sit','left','right'} and not self.perch and not self.perch_pending and self.teleport_target is None:self.bridge.send('pose',value=value['pose'])
+
+    def refresh_class_quiet(self):
+        from .school_core import meetings
+        from datetime import datetime,timedelta
+        now=datetime.now().astimezone();active=self.workspace().data.get('school_preferences',{}).get('quiet_during_class',False) and any(m['start']<=now<m['end'] for m in meetings(self.workspace().data,now,now+timedelta(seconds=1)))
+        if self.class_quiet!=bool(active):
+            self.class_quiet=bool(active)
+            if active:self.cancel_teleport();self.bridge.send('gaze',x=0,y=0)
+            self.set_sound(self.sound_action.isChecked())
 
     def continue_studying(self):
         data=self.profile.data if self.profile else {}
@@ -350,7 +389,7 @@ class CompanionWindow(QWidget):
             close=QPushButton('Dismiss');close.clicked.connect(popup.close);layout.addWidget(close);self.notification=popup;popup.show()
 
     def check_reminders(self):
-        if not self.profile or self.quiet or self.profile.data.get('reminders_enabled',True) is False:return
+        if not self.profile or self.quiet or self.class_quiet or self.profile.data.get('reminders_enabled',True) is False:return
         from .daily_extras import quiet_hours
         if quiet_hours(self.profile.data,__import__('datetime').datetime.now().hour):return
         from datetime import datetime
@@ -368,18 +407,21 @@ class CompanionWindow(QWidget):
         from .workspace_core import key
         model=self.workspace();block=self.focus_task;self.focus_task=None
         minutes=round(self.study.focus.clock.duration/60)
-        model.data.setdefault('sessions',[]).append({'id':key(),'when':datetime.now(timezone.utc).isoformat(),'minutes':minutes,'subject':self.study.subject_id,'topic':self.study.topic_id})
+        model.data.setdefault('sessions',[]).append({'id':key(),'when':datetime.now(timezone.utc).isoformat(),'minutes':minutes,'subject':block.get('subject',self.study.subject_id) if block else self.study.subject_id,'topic':block.get('topic',self.study.topic_id) if block else self.study.topic_id})
         self.save_workspace()
         if not block:return
         if not self.study or self.study.focus.clock.duration!=block['minutes']*60:return
         model=self.workspace()
         task=next((t for t in model.data['tasks'] if t['id']==block['task']),None)
         if task:task['minutes']=max(0,task['minutes']-block['minutes'])
+        if block.get('school_block'):
+            planned=next((b for b in model.data.get('school_blocks',[]) if b['id']==block['school_block']),None)
+            if planned:planned.update(done=True,completed_at=datetime.now(timezone.utc).isoformat())
         award='focus:'+block['id']
         if award not in model.data['earned']:model.data['earned'].append(award)
         self.save_workspace()
         if self.workspace_view:self.workspace_view.refresh()
-        if not self.quiet:self.notify_local('Seneca · Focus complete',str(block['minutes'])+' minutes completed. Take a short break.')
+        if not self.quiet and not self.class_quiet:self.notify_local('Seneca · Focus complete',str(block['minutes'])+' minutes completed. Take a short break.')
 
     def open_controls(self):
         if self.controls is None:return
@@ -443,12 +485,15 @@ class CompanionWindow(QWidget):
         self._updated(snapshot)
         self.bridge.send('pause',value=self.user_paused)
         self.bridge.send('battery',value=self.battery_saver)
+        self.refresh_class_quiet()
         self.sound_action.setChecked(False if self.safe_mode else getattr(self,'_saved_sound',self.profile is not None))
-        self.bridge.send('sound',value=self.sound_action.isChecked() and not self.quiet)
+        self.bridge.send('sound',value=self.sound_action.isChecked() and not self.quiet and not self.class_quiet)
         self.bridge.send('automatic', value=self.automatic)
         self.bridge.send('focused', value=self.focused)
         self.bridge.send('student_activity', value=self.student_activity)
         self.bridge.send('visible', value=self.isVisible())
+        if self.profile and not self.safe_mode:self.apply_personal_touches(self.profile.data.get('personal_touches',{}))
+        self.refresh_class_quiet()
         self.gaze_timer.start()
         if self.profile and not self.setup_prompted:
             self.setup_prompted=True
@@ -541,7 +586,7 @@ class CompanionWindow(QWidget):
         self.bridge.send('pause', value=self.user_paused or not self.isVisible())
 
     def set_sound(self, value):
-        self.bridge.send('sound', value=bool(value) and not self.quiet)
+        self.bridge.send('sound', value=bool(value) and not self.quiet and not self.class_quiet)
 
     def set_attention(self, value):
         self.follow_cursor = bool(value)
@@ -549,7 +594,7 @@ class CompanionWindow(QWidget):
             self.bridge.send('gaze', x=0, y=0)
 
     def _cursor_attention(self):
-        if self.quiet or not self.ready or not self.follow_cursor or not self.isVisible() or self.user_paused:
+        if self.quiet or self.class_quiet or not self.ready or not self.follow_cursor or not self.isVisible() or self.user_paused:
             return
         point = QCursor.pos()
         if point == self.last_cursor:
@@ -676,9 +721,9 @@ class CompanionWindow(QWidget):
     def _roam(self):
         if time.monotonic()<self.next_teleport:return
         self.next_teleport=time.monotonic()+random.uniform(25,50)
-        if (self.quiet or not self.roaming or not self.ready or self.user_paused or self.focused
+        if (self.quiet or getattr(self,'class_quiet',False) or not self.roaming or not self.ready or self.user_paused or self.focused
                 or self.student_activity in {'thinking','listening','speaking'} or self.perch or self.perch_pending
-                or any(panel and panel.isVisible() for panel in (getattr(self,'today',None),getattr(self,'syllabus',None),getattr(self,'backups',None),getattr(self,'course_view',None),getattr(self,'palette',None),getattr(self,'local_search',None),getattr(self,'preferences',None),getattr(self,'about',None)))
+                or any(panel and panel.isVisible() for panel in (getattr(self,'today',None),getattr(self,'syllabus',None),getattr(self,'backups',None),getattr(self,'course_view',None),getattr(self,'palette',None),getattr(self,'local_search',None),getattr(self,'preferences',None),getattr(self,'about',None),getattr(self,'brain',None),getattr(self,'school',None),getattr(self,'personal',None)))
                 or self.controls.isVisible() or (self.study and self.study.isVisible()) or (self.quick and self.quick.isVisible()) or (self.workspace_view and self.workspace_view.isVisible()) or (self.security and self.security.isVisible())
                 or self.menu.isVisible() or not self.isVisible()):return
         self.teleport_random()
@@ -756,10 +801,10 @@ class CompanionWindow(QWidget):
         self.save_all()
         self.updater.shutdown()
         if self.global_help:self.global_help.close()
-        for panel in (self.today,self.syllabus,self.backups,self.reports,self.privacy_panel,self.course_view,self.palette,self.local_search,self.weekly,self.comfort,self.preferences,self.about):
+        for panel in (self.today,self.syllabus,self.backups,self.reports,self.privacy_panel,self.course_view,self.palette,self.local_search,self.weekly,self.comfort,self.preferences,self.about,self.brain,self.school,self.personal):
             if panel:panel.close()
         self._quitting = True
-        self.save_timer.stop();self.reminder_timer.stop()
+        self.save_timer.stop();self.reminder_timer.stop();self.school_timer.stop()
         if self.quick:self.quick.close()
         if self.workspace_view:self.workspace_view.close()
         if self.security:self.security.close()

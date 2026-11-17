@@ -121,7 +121,7 @@ class StudyWindow(QDialog):
         self.profile=profile;self.entries=[];self.restoring=False
         from .chat_history import ChatLibrary
         self.library=ChatLibrary(profile.data if profile else {})
-        self.saved_config=None;self.latest_sources=[];self.pending_sources=[];self.source_history={};self.source_ids=[];self.subject_id=None;self.topic_id=None
+        self.saved_config=None;self.latest_sources=[];self.pending_sources=[];self.source_history={};self.source_ids=[];self.subject_id=None;self.topic_id=None;self.brain_note_id=None
         self.connection_manager=None
         self.voice=None;self.tools=None
         self.config=None;self.conversation=Conversation();self.transport=TutorTransport(self);self.closing=False
@@ -203,7 +203,7 @@ class StudyWindow(QDialog):
             left=saved.get('focus_left')
             if type(left) in (float,int) and 0<=left<=self.focus.clock.duration:self.focus.clock.left=float(left);self.focus.refresh()
             self.source_ids=[v for v in saved.get('source_ids',[]) if isinstance(v,str)] if isinstance(saved.get('source_ids',[]),list) else []
-            self.subject_id=saved.get('subject_id');self.topic_id=saved.get('topic_id')
+            self.subject_id=saved.get('subject_id');self.topic_id=saved.get('topic_id');self.brain_note_id=saved.get('brain_note_id')
             self.source_history=saved.get('source_history',{}) if isinstance(saved.get('source_history',{}),dict) else {}
             from .document_core import Excerpt
             for item in saved.get('last_sources',[]) if isinstance(saved.get('last_sources',[]),list) else []:
@@ -221,7 +221,7 @@ class StudyWindow(QDialog):
             if draft!=prompt:draft=prompt+('\n\n'+draft if draft else '')
         return dict(messages=self.conversation.messages,entries=self.entries,draft=draft,mode=self.mode.currentText(),
                     minutes=self.focus.minutes.value(),focus_left=self.focus.clock.remaining(),source_ids=self.source_ids,
-                    subject_id=self.subject_id,topic_id=self.topic_id,last_sources=[__import__('dataclasses').asdict(e) for e in self.latest_sources],source_history=self.source_history)
+                    subject_id=self.subject_id,topic_id=self.topic_id,brain_note_id=self.brain_note_id,last_sources=[__import__('dataclasses').asdict(e) for e in self.latest_sources],source_history=self.source_history)
 
     def persist(self,*_):
         if self.restoring:return

@@ -7,3 +7,4 @@ defusedxml==0.7.1
 cryptography==50.0.2
 cffi==2.1.1
 pycparser==3.12
+tzdata==2026.6

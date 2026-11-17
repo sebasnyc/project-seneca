@@ -41,6 +41,7 @@ class PreferencesWindow(QDialog):
         self.quiet_box=QCheckBox('Quiet Study');self.quiet_box.setToolTip('Temporarily mute companion sounds and reminders, and pause roaming and pointer tracking.');self.quiet_box.setChecked(owner.quiet);self.quiet_box.toggled.connect(owner.set_quiet);companion.addWidget(self.quiet_box)
         for name,action in [('Gentle sounds',owner.sound_action),('Pause motion',owner.pause_action),('Always on top',owner.top_action),('Launch Seneca when I sign in',owner.startup_action),('Assignment reminders',owner.reminder_action)]:toggle(companion,name,action)
         button(companion,'Text size, reduced motion && quiet hours',owner.open_comfort)
+        button(companion,'Personal touches',owner.open_personal)
         self.movement=QGroupBox('Movement && advanced controls');self.movement.setCheckable(True);self.movement.setChecked(False);advanced=QVBoxLayout(self.movement);self.movement_body=QWidget();options=QVBoxLayout(self.movement_body);options.setContentsMargins(0,0,0,0)
         for name,action in [('Automatic expressions',owner.auto_action),('Teleport around the desktop',owner.roam_action),('Follow the pointer',owner.attention_action),('Battery saver · 30 FPS target',owner.battery_action),('Global quick help · Ctrl+Alt+S',owner.global_help_action)]:toggle(options,name,action)
         button(options,'Perch on a window…',owner.choose_perch).setEnabled(owner.surface_reader.supported)

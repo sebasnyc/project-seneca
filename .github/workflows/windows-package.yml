@@ -81,6 +81,7 @@ jobs:
           ./tools/check_windows_package.ps1 -Executable dist/Seneca/Seneca.exe -Output qa/windows-workspace.json -Mode "--workspace-smoke"
           ./tools/check_windows_package.ps1 -Executable dist/Seneca/Seneca.exe -Output qa/windows-portable-native.json -Mode "--smoke-test"
           ./tools/check_windows_package.ps1 -Executable dist/Seneca/Seneca.exe -Output qa/windows-support.json -Mode "--support-smoke"
+          ./tools/check_windows_package.ps1 -Executable dist/Seneca/Seneca.exe -Output qa/windows-school.json -Mode "--school-smoke"
       - name: Test native Windows taskbar eligibility
         run: |
           $env:QT_QPA_PLATFORM = "windows"

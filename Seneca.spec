@@ -1,7 +1,7 @@
 # Build on Windows 11. Standard PyInstaller hooks include Qt WebEngine's process,
 # resources and locales. This source package does not include a Windows executable.
 from pathlib import Path
-from PyInstaller.utils.hooks import copy_metadata
+from PyInstaller.utils.hooks import copy_metadata,collect_data_files,collect_submodules
 base = Path(SPECPATH)
 a = Analysis(
     [str(base / 'native_entry.py')], pathex=[str(base)],
@@ -11,8 +11,8 @@ a = Analysis(
            (str(base / 'LICENSE.md'), '.'),(str(base / 'NOTICE.txt'), '.'),
            (str(base / 'THIRD_PARTY_LICENSES'), 'THIRD_PARTY_LICENSES')] +
           copy_metadata('PySide6') + copy_metadata('matplotlib') +
-          copy_metadata('mistune') + copy_metadata('pylatexenc') + copy_metadata('pypdf') + copy_metadata('defusedxml') + copy_metadata('cryptography') + copy_metadata('cffi') + copy_metadata('pycparser'),
-    hiddenimports=[], hookspath=[], hooksconfig={"matplotlib": {"backends": ["Agg"]}}, runtime_hooks=[],
+          copy_metadata('mistune') + copy_metadata('pylatexenc') + copy_metadata('pypdf') + copy_metadata('defusedxml') + copy_metadata('cryptography') + copy_metadata('cffi') + copy_metadata('pycparser') + copy_metadata('tzdata') + collect_data_files('tzdata'),
+    hiddenimports=collect_submodules('tzdata'), hookspath=[], hooksconfig={"matplotlib": {"backends": ["Agg"]}}, runtime_hooks=[],
     excludes=[], noarchive=False,
 )
 pyz = PYZ(a.pure)

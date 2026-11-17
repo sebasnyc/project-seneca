@@ -236,7 +236,7 @@ class WorkspaceWindow(QDialog):
         if not subject:self.message('Choose a subject or topic first.');return
         study=self.owner.ensure_study()
         if study.conversation.pending or study.focus.clock.started is not None:self.message('Stop the response or pause focus before changing study topics.');return
-        match=next((r for r in study.library.records if r['state'].get('subject_id')==subject and r['state'].get('topic_id')==topic),None)
+        match=next((r for r in study.library.records if r['state'].get('subject_id')==subject and r['state'].get('topic_id')==topic and not r['state'].get('brain_note_id')),None)
         name=self.model.topic(subject,topic)['name'] if topic else self.model.subject(subject)['name']
         if match:study.switch_chat(match['id'])
         else:
@@ -266,7 +266,9 @@ class WorkspaceWindow(QDialog):
         item=self.documents.currentItem()
         if item is None:return
         if QMessageBox.question(self,'Remove snapshot?','Remove this workspace snapshot? The original file is unchanged. Excerpts already quoted in saved conversations may remain there.',QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.Cancel,QMessageBox.StandardButton.Cancel)!=QMessageBox.StandardButton.Yes:return
-        self.model.data['documents']=[d for d in self.model.data['documents'] if d['id']!=item.data(Qt.ItemDataRole.UserRole)];self.save();self.refresh()
+        removed=item.data(Qt.ItemDataRole.UserRole);self.model.data['documents']=[d for d in self.model.data['documents'] if d['id']!=removed]
+        for n in self.model.data.get('brain_notes',[]):n['source_ids']=[v for v in n.get('source_ids',[]) if v!=removed]
+        self.model.data['knowledge_links']=[e for e in self.model.data.get('knowledge_links',[]) if removed not in (e['from_id'],e['to_id'])];self.save();self.refresh()
     def add_task(self):
         dialog=QDialog(self);dialog.setWindowTitle('Add assignment');form=QFormLayout(dialog)
         from PySide6.QtWidgets import QLineEdit
@@ -301,7 +303,8 @@ class WorkspaceWindow(QDialog):
         item=self.tasks.currentItem()
         if item is None:return
         if QMessageBox.question(self,'Remove assignment?','Remove this assignment from your local plan?',QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.Cancel,QMessageBox.StandardButton.Cancel)!=QMessageBox.StandardButton.Yes:return
-        self.model.data['tasks']=[t for t in self.model.data['tasks'] if t['id']!=item.data(Qt.ItemDataRole.UserRole)];self.save();self.refresh()
+        removed=item.data(Qt.ItemDataRole.UserRole);self.model.data['tasks']=[t for t in self.model.data['tasks'] if t['id']!=removed]
+        self.model.data['school_blocks']=[b for b in self.model.data.get('school_blocks',[]) if b.get('done') or b['task']!=removed];self.save();self.refresh()
     def plan(self):
         self.blocks.clear()
         for block in self.model.daily_plan(self.budget.value()):

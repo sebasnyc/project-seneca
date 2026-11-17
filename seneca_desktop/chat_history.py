@@ -4,7 +4,7 @@ from datetime import datetime,timezone
 import re
 import uuid
 
-CHAT_FIELDS={'messages','entries','draft','mode','minutes','focus_left','source_ids','subject_id','topic_id','last_sources','source_history'}
+CHAT_FIELDS={'messages','entries','draft','mode','minutes','focus_left','source_ids','subject_id','topic_id','last_sources','source_history','brain_note_id'}
 
 
 def chat_state(value):

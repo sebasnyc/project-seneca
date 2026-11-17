@@ -14,6 +14,7 @@ def main():
     info.add_argument('--diagnostics',action='store_true',help='Print sanitized package/runtime facts without starting the GUI')
     info.add_argument('--verify-package',action='store_true',help='Verify the downloaded source bundle against its unsigned manifest')
     checks=parser.add_mutually_exclusive_group()
+    checks.add_argument('--school-smoke',metavar='REPORT',help='Local second-brain and school-day fixtures; no real providers')
     checks.add_argument('--support-smoke',metavar='REPORT',help='Combined student-update fixtures; disposable profile and no real providers')
     checks.add_argument('--workspace-smoke',metavar='REPORT',help='Explicit local workspace/document/quick-chat fixtures; no provider calls')
     checks.add_argument('--update-smoke',metavar='REPORT',help='Explicit real public release download QA; never installs')
@@ -27,7 +28,7 @@ def main():
     checks.add_argument('--soak-smoke',metavar='REPORT',help='Timed avatar-only endurance/performance check; no providers or tools')
     parser.add_argument('--soak-seconds',type=int,default=60,help='Endurance duration, 10–3600 seconds')
     args=parser.parse_args()
-    smoke=any((args.support_smoke,args.workspace_smoke,args.update_smoke,args.profile_smoke,args.package_smoke,args.smoke_test,args.student_smoke,args.voice_smoke,args.tools_smoke,args.health_smoke,args.soak_smoke))
+    smoke=any((args.school_smoke,args.support_smoke,args.workspace_smoke,args.update_smoke,args.profile_smoke,args.package_smoke,args.smoke_test,args.student_smoke,args.voice_smoke,args.tools_smoke,args.health_smoke,args.soak_smoke))
     if (args.safe_mode or args.diagnostics or args.verify_package) and smoke:parser.error('Choose recovery/diagnostics or a single native check, not both.')
     if not 10<=args.soak_seconds<=3600:parser.error('Soak duration must be 10–3600 seconds.')
     if args.diagnostics:
@@ -79,7 +80,10 @@ def main():
     window.show_companion()
     if args.safe_mode:window.enter_safe_mode()
     controller=None
-    if args.support_smoke:
+    if args.school_smoke:
+        from .school_smoke import SchoolSmoke
+        controller=SchoolSmoke(window,args.school_smoke)
+    elif args.support_smoke:
         from .support_smoke import SupportSmoke
         controller=SupportSmoke(window,args.support_smoke)
     elif args.workspace_smoke:

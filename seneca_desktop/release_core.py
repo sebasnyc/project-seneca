@@ -8,6 +8,8 @@ REQUIRED.update({'THIRD_PARTY_LICENSES/pypdf-LICENSE.txt', 'seneca_desktop/study
 REQUIRED.update({'seneca_desktop/daily_core.py','seneca_desktop/today_window.py','seneca_desktop/backup_core.py','seneca_desktop/backup_window.py','seneca_desktop/global_help.py','seneca_desktop/syllabus_window.py'})
 REQUIRED.update({'seneca_desktop/'+n+'.py' for n in ['backup_crypto','course_core','course_window','crash_core','crash_window','daily_extras','scratch_canvas','privacy','privacy_window','video_core','video_window','support_smoke']})
 REQUIRED.update({'THIRD_PARTY_LICENSES/cryptography-LICENSE','THIRD_PARTY_LICENSES/cryptography-LICENSE.APACHE','THIRD_PARTY_LICENSES/cryptography-LICENSE.BSD','THIRD_PARTY_LICENSES/cffi-LICENSE','THIRD_PARTY_LICENSES/pycparser-LICENSE'})
+REQUIRED.update({'seneca_desktop/'+n+'.py' for n in ['brain_core','brain_window','board_window','school_core','school_window','personal_window','exchange_files','school_smoke']})
+REQUIRED.update({'THIRD_PARTY_LICENSES/JSON-Canvas-FORMAT-NOTICE.txt','THIRD_PARTY_LICENSES/tzdata-LICENSE','THIRD_PARTY_LICENSES/tzdata-LICENSE_APACHE'})
 SKIP={'.venv','node_modules','__pycache__','.git','build','dist'}
 MANIFEST='RELEASE_MANIFEST.json'
 

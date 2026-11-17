@@ -17,6 +17,7 @@ function command(raw){
   else if(c.type==='battery'&&typeof c.value==='boolean')policy.battery=c.value;
   else if(c.type==='perched'&&typeof c.value==='boolean')perched=c.value;
   else if(c.type==='pause'&&typeof c.value==='boolean')avatar.setPaused(c.value);
+  else if(c.type==='accent'&&['Solar gold','Moon cyan','Pearl'].includes(c.value))avatar.cyberDetails.materials.cyan.color.setHex({'Solar gold':0xcfa451,'Moon cyan':0x77d7cc,'Pearl':0xe9dfc2}[c.value]);
   else if(c.type==='sound'&&typeof c.value==='boolean')avatar.setSoundEnabled(c.value);
   else if(c.type==='gaze'&&Number.isFinite(c.x)&&Number.isFinite(c.y))avatar.setGaze(c.x,c.y);
   else if(c.type==='student_activity'&&['idle','thinking','success','error','listening','speaking'].includes(c.value))avatar.setActivity(c.value);

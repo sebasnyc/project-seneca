@@ -83,7 +83,7 @@ class CourseWindow(QDialog):
         if len(value)>limit:self.status.setText('This section reached its text limit. Shorten it before saving.');return
         r[field]=value;self.owner.save_workspace()
     def build_notes(self):
-        layout=self.page('Notes');self.notes=QPlainTextEdit();self.notes.setPlaceholderText('Notes for this course or topic…');self.notes.textChanged.connect(lambda:self.save_field('notes',self.notes,20000));layout.addWidget(self.notes,1)
+        layout=self.page('Notes');self.button('Open my second brain',lambda:self.owner.open_brain(self.courses.currentData()),layout);self.notes=QPlainTextEdit();self.notes.setPlaceholderText('Notes for this course or topic…');self.notes.textChanged.connect(lambda:self.save_field('notes',self.notes,20000));layout.addWidget(self.notes,1)
         self.checkpoint=QPlainTextEdit();self.checkpoint.setMaximumHeight(80);self.checkpoint.setPlaceholderText('Where should I continue next time?');self.checkpoint.textChanged.connect(lambda:self.save_field('checkpoint',self.checkpoint,1000));layout.addWidget(self.checkpoint)
         row=QHBoxLayout();self.level=QComboBox();self.level.addItems(LEVELS);self.level.currentTextChanged.connect(self.save_preferences);row.addWidget(self.level)
         self.approach=QComboBox();self.approach.addItems(APPROACHES);self.approach.currentTextChanged.connect(self.save_preferences);row.addWidget(self.approach);layout.addLayout(row)
@@ -167,7 +167,7 @@ class CourseWindow(QDialog):
         if r and r.get('checkpoint'):self.status.setText('Continue here: '+r['checkpoint'])
     def review(self):self.owner.open_today()
     def build_plan(self):
-        layout=self.page('Plan');self.exams=QListWidget();self.exams.setMaximumHeight(130);layout.addWidget(self.exams)
+        layout=self.page('Plan');self.button('School day · timetable, assignments and catch-up plan',self.owner.open_school,layout);self.exams=QListWidget();self.exams.setMaximumHeight(130);layout.addWidget(self.exams)
         row=QHBoxLayout();self.button('Add exam',self.add_exam,row);self.button('Make exam study blocks',self.exam_blocks,row);layout.addLayout(row)
         layout.addWidget(QLabel('Rubric checklist · your checks, not an automatic grade'))
         self.rubrics=QListWidget();self.rubrics.itemChanged.connect(self.rubric_changed);layout.addWidget(self.rubrics,1)

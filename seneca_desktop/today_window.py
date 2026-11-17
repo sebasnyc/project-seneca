@@ -11,7 +11,8 @@ class TodayWindow(QDialog):
         super().__init__(owner,Qt.WindowType.Tool);self.owner=owner;self.setWindowTitle('Seneca · Today');self.resize(650,760);self.setMinimumSize(430,360);self.setStyleSheet(STYLE)
         outer=QVBoxLayout(self);scroll=QScrollArea();scroll.setWidgetResizable(True);outer.addWidget(scroll);body=QWidget();body.setObjectName('settingsContent');scroll.setWidget(body);layout=QVBoxLayout(body);layout.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
         layout.addWidget(PanelHeader('One step at a time','Today','A clear place to begin.'))
-        row=QHBoxLayout();self.button('Courses',owner.open_courses,row);self.button('Weekly summary',owner.open_weekly,row);self.button('Search',owner.open_search,row);layout.addLayout(row)
+        row=QHBoxLayout();self.button('Courses',owner.open_courses,row);self.button('Weekly summary',owner.open_weekly,row);self.button('Search',owner.open_search,row);self.button('School day',owner.open_school,row);layout.addLayout(row)
+        self.school_summary=QLabel();self.school_summary.setWordWrap(True);layout.addWidget(self.school_summary)
         self.summary=role(QLabel(),'status');self.summary.setWordWrap(True);layout.addWidget(self.summary)
         self.resume=QPushButton('Resume conversation');self.resume.clicked.connect(self.resume_chat);layout.addWidget(self.resume)
         layout.addWidget(role(QLabel('Deadlines · overdue and the next seven days'),'section'))
@@ -31,6 +32,9 @@ class TodayWindow(QDialog):
         model=self.owner.workspace();model.data['review_goal']=self.limit.value();study=self.owner.ensure_study();study.persist();now=instant()
         tasks=sorted((t for t in model.data['tasks'] if not t.get('done')),key=lambda t:datetime.fromisoformat(t['due']))
         near=[t for t in tasks if datetime.fromisoformat(t['due'])<=now+timedelta(days=7)]
+        from .school_core import meetings
+        upcoming=meetings(model.data,now,now+timedelta(days=7))
+        self.school_summary.setText((('In class · '+upcoming[0]['name']+' · until '+upcoming[0]['end'].astimezone().strftime('%H:%M')) if upcoming[0]['start']<=now else 'Next class · '+upcoming[0]['name']+' · '+upcoming[0]['start'].astimezone().strftime('%a %H:%M')) if upcoming else 'No class in the next seven days. Open School day to add or review the timetable.')
         self.deadlines.clear()
         for task in near:
             due=datetime.fromisoformat(task['due']);label=('Overdue · ' if due<now else '')+task['name']+' · '+due.astimezone().strftime('%b %d, %I:%M %p')
