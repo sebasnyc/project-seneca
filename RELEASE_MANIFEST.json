@@ -32,8 +32,8 @@
       "sha256": "84210e9829a71758e041537cfc42055c92320eca67e4ff1a58b0b9587a7f9965"
     },
     "ARCHITECTURE.md": {
-      "bytes": 22510,
-      "sha256": "b63974f9d25f75ae45a0ffe3b3c3edfcb53fe70cf100c2151bc5b5efb4a08a9d"
+      "bytes": 22573,
+      "sha256": "f01240d585ebe38fe26af19a4e9c8dbae960a7dfc3d3b64f42fd01093c80190c"
     },
     "BETA_READINESS.md": {
       "bytes": 3485,
@@ -64,8 +64,8 @@
       "sha256": "826a55d66009dfd139214a10cdce0f49401accf6f9e947a81326c0c5ed66ff7e"
     },
     "README.md": {
-      "bytes": 24124,
-      "sha256": "7e9e644aab6f1c31f1dd7c1e3bbf1f908e3e7180ddddd134d480a3051990fa9f"
+      "bytes": 24186,
+      "sha256": "dfa168c4c6e8bbeb412e8e16b3298bc63bd9ea966afe0be0e334635f4efae8f0"
     },
     "REFERENCE_REVIEW.md": {
       "bytes": 1550,
@@ -80,8 +80,8 @@
       "sha256": "85ed89a3f1397dabca3d12c3c3f666ec893aba117a362db4fc37fdde5b34a234"
     },
     "TEST_STATUS.md": {
-      "bytes": 28126,
-      "sha256": "376cf8246f169dd4075c0a5552358ce91eddf563b22ae56af50cb012becee33a"
+      "bytes": 28560,
+      "sha256": "d5f349369ee3895dba74140e13521433a5073cd666ac6ad50a9969befc7cba14"
     },
     "THIRD_PARTY_LICENSES/DejaVu-LICENSE.txt": {
       "bytes": 4816,
@@ -220,8 +220,8 @@
       "sha256": "b63714b28b588497a50e1d9cabcaa8486a9f4f62838a8eb2cbd2bde1eadde4ce"
     },
     "qa/linux-daily-flow-planner.png": {
-      "bytes": 58432,
-      "sha256": "e50c6f052d200981cc56a18e02ebd4dfe85c19be46e6009c5800b7d66ce03ab0"
+      "bytes": 58529,
+      "sha256": "426364242e879f005be824137fa34c0b6533537f94fd4a8145db0ed159346643"
     },
     "qa/linux-daily-flow-practice.png": {
       "bytes": 52814,
@@ -240,12 +240,12 @@
       "sha256": "19f99c760b4ac7dff7f894026d8d9fd89ffb259598fa5b410cd3c1c3fb9d4e96"
     },
     "qa/linux-daily-flow-syllabus-review.png": {
-      "bytes": 35761,
-      "sha256": "7c1d8144cd6d267527760bb8ebbdab87e3b2be3bed57a3dde88d23b60c4733a8"
+      "bytes": 35749,
+      "sha256": "4d45ae293eff73ab3fc571d1705832292a4eb58674a688eb07515a3f742dd9ef"
     },
     "qa/linux-daily-flow-today.png": {
-      "bytes": 61945,
-      "sha256": "eda4dc003dc4e8ce0faa27a8b33fdef1ec5537f45c2ca06ed7f2798198f62525"
+      "bytes": 61991,
+      "sha256": "fddc14de4604501a5f5964ca48fea918a144443b00331a9f270638ec81609de3"
     },
     "qa/linux-daily-flow-voice.png": {
       "bytes": 61918,
@@ -253,7 +253,7 @@
     },
     "qa/linux-daily-flow.json": {
       "bytes": 2299,
-      "sha256": "1a2910062856fbb79cf2828d715e2e221cd498740952e0cc78216ba0674cf330"
+      "sha256": "cdf5522b01133506c66840c397c9636be1669cc7cce1e28e0b4bda4ceb2431ca"
     },
     "qa/linux-daily-native.json": {
       "bytes": 1380,
@@ -812,8 +812,8 @@
       "sha256": "2597d18143ea216d92354cfecd956b778567a56aa7d557b032b9661cb7990dbb"
     },
     "seneca_desktop/backup_core.py": {
-      "bytes": 15016,
-      "sha256": "6ce5e7ad1cd12404a23d2cddc65362a5c327dabebd46f437db3922e928a27ab3"
+      "bytes": 14441,
+      "sha256": "3be17f82121d0a84107219cb116fe84eec5e9d2cb39e2aa300ecf112e7fdbe06"
     },
     "seneca_desktop/backup_window.py": {
       "bytes": 5280,
@@ -1112,8 +1112,8 @@
       "sha256": "7b84347475c33cd7911566405f51b64b87a5cc20dea4c5699d4abe45c3761200"
     },
     "tests/test_backup.py": {
-      "bytes": 5125,
-      "sha256": "fd913b4ff1f0d250a6a6506e8125a95bc37c0f13b57e7fb32a22a88e83126498"
+      "bytes": 5678,
+      "sha256": "9fce140243b610be9f9467c65b32852765d8314fc814a4b4a6c772ea2e8dd0cb"
     },
     "tests/test_companion_policy.py": {
       "bytes": 4859,

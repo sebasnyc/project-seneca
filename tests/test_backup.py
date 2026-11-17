@@ -20,7 +20,7 @@ class BackupTests(unittest.TestCase):
         self.assertEqual(original['connection'],merged['connection']);self.assertEqual(len(original['workspace']['subjects']),1);self.assertEqual(len(merged['workspace']['subjects']),2)
         self.assertEqual([d['citation_id'] for d in merged['workspace']['documents']],[1,2])
         old,new=merged['workspace']['documents'];self.assertNotEqual(old['id'],new['id'])
-        record=merged['chat_library']['records'][1];self.assertEqual(record['state']['source_ids'],[new['id']]);self.assertIn('[S2 p.1]',record['state']['messages'][1]['content'])
+        record=merged['chat_library']['records'][1];self.assertEqual(record['state']['source_ids'],[new['id']]);self.assertEqual(record['state']['messages'],original['chat_library']['records'][0]['state']['messages'])
         self.assertEqual(len(merged['workspace']['reviews']),2);self.assertEqual(merged['chat_library']['active'],original['chat_library']['active'])
     def test_invalid_shape_version_and_dates_do_not_mutate_original(self):
         original=self.fixture();before=json.dumps(original)
@@ -49,7 +49,7 @@ class BackupTests(unittest.TestCase):
         imported=decode(encode(original));merged=merge(original,imported)
         restored_course=merged['workspace']['subjects'][-1]
         self.assertEqual(restored_course['unscheduled'][0]['topic'],restored_course['topics'][0]['id'])
-        self.assertNotIn('[S99 p.1]',merged['chat_library']['records'][1]['state']['messages'][1]['content'])
+        self.assertIn('[S99 p.1]',merged['chat_library']['records'][1]['state']['messages'][1]['content'])
         imported['chat_library']['records'][0]['title']=''
         with self.assertRaises(ValueError):merge(original,imported)
 
@@ -60,3 +60,11 @@ class BackupTests(unittest.TestCase):
         merged=merge(original,decode(encode(original)))
         self.assertEqual(merged['workspace']['documents'][-1]['sha256'],'a'*64)
         self.assertEqual(merged['chat_library']['records'][1]['state']['messages'][0]['content'],'a'*32)
+
+    def test_source_snapshot_quotes_and_names_remain_exact_during_merge(self):
+        original=self.fixture();document=original['workspace']['documents'][0]
+        document['pages'][0]['text']='Original note mentions [S1 p.1] literally.'
+        document['name']='S1 p.1 notes.md'
+        merged=merge(original,decode(encode(original)))
+        self.assertEqual(merged['workspace']['documents'][-1]['pages'],document['pages'])
+        self.assertEqual(merged['workspace']['documents'][-1]['name'],document['name'])

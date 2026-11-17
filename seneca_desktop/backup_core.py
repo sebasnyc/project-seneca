@@ -191,20 +191,11 @@ def merge(existing,imported):
                 discover(value)
         elif isinstance(v,list):
             for value in v:discover(value)
-    discover(imported);labels={}
+    discover(imported)
     for d in source['documents']:
-        label='S'+str(target.data['next_source']);target.data['next_source']+=1
-        labels['S'+str(d['citation_id'])]=label;labels['D'+d['id'][:8]]=label;d['citation_id']=int(label[1:])
-    def collect_labels(value):
-        if isinstance(value,dict):
-            for v in value.values():collect_labels(v)
-        elif isinstance(value,list):
-            for v in value:collect_labels(v)
-        elif isinstance(value,str):
-            for old in re.findall(r'(?<![A-Za-z0-9])(?:S[1-9][0-9]*|D[0-9a-f]{8})(?= p\.[1-9][0-9]*)',value):
-                if old not in labels:
-                    labels[old]='S'+str(target.data['next_source']);target.data['next_source']+=1
-    collect_labels(imported)
+        d['citation_id']=target.data['next_source'];target.data['next_source']+=1
+    # Per-reply citations describe the original request, so keep their labels,
+    # messages and exact quotations. Only future workspace requests use new labels.
     def convert(value,field=None):
         if isinstance(value,dict):
             return {(remap.get(k[:32],k[:32])+k[32:] if field=='reviews' else k):convert(v,k) for k,v in value.items()}
@@ -212,7 +203,7 @@ def merge(existing,imported):
         if isinstance(value,str):
             if field in {'id','document','deck','subject','topic','subject_id','topic_id','source_ids','active'}:return remap.get(value,value)
             if field=='earned':return re.sub(r'[0-9a-f]{32}',lambda m:remap.get(m[0],m[0]),value)
-            return re.sub(r'(?<![A-Za-z0-9])(?:S[1-9][0-9]*|D[0-9a-f]{8})(?= p\.[1-9][0-9]*)',lambda m:labels.get(m[0],m[0]),value)
+            return value
         return value
     source=convert(source);chats=convert(imported['chat_library'])
     for field in ('subjects','tasks','documents','decks','attempts','earned'):target.data[field].extend(source[field])
