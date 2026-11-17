@@ -80,8 +80,8 @@
       "sha256": "85ed89a3f1397dabca3d12c3c3f666ec893aba117a362db4fc37fdde5b34a234"
     },
     "TEST_STATUS.md": {
-      "bytes": 23400,
-      "sha256": "3b1244ea9fbf2972785a385a26e0f27c7777f72b4dca68afe45175d6c83a88aa"
+      "bytes": 23833,
+      "sha256": "b4a671e9b392a848afe91df70bdf4c8bb9e2c25f0b60546c37204a4c2c0e3bd7"
     },
     "THIRD_PARTY_LICENSES/DejaVu-LICENSE.txt": {
       "bytes": 4816,
@@ -394,6 +394,10 @@
     "qa/linux-workspace-package.json": {
       "bytes": 874,
       "sha256": "a39a821aedc1077579d699a927471de6a20cd1ea4204e84399cda78e4ab4f286"
+    },
+    "qa/linux-workspace-voice.json": {
+      "bytes": 1114,
+      "sha256": "82827c44aee88f9001eae7fcf9b8f6d65e4b4a2dff8a5a5f18ad1749698ef3fe"
     },
     "qa/windows-package-verified/SHA256SUMS.txt": {
       "bytes": 205,
@@ -788,8 +792,8 @@
       "sha256": "9bdd54751804051af2ea5463375e4063f162c72b6824b65f9adbd725ccd2c52b"
     },
     "seneca_desktop/voice_smoke.py": {
-      "bytes": 8894,
-      "sha256": "f60e3fc68a0f4a048d8c47af9ce15c15818f5b0f30d1b1061596f29375dc464b"
+      "bytes": 8901,
+      "sha256": "7c186f8fdaaa4a8ed2137a2ade42c9f20e769acf8196b40f00181ca73061c67e"
     },
     "seneca_desktop/voice_transport.py": {
       "bytes": 4501,

@@ -62,7 +62,7 @@ class VoiceSmoke(QObject):
                 self.window.open_study();self.study=self.window.study;self.study.open_voice();self.voice=self.study.voice
                 v=self.voice
                 assert not v.enabled.isChecked() and not v.spoken.isChecked() and v.config is None
-                assert v.capture.audio is None and v.speech.engine is None and not v.record.isEnabled()
+                assert v.capture.audio is None and v.speech.native.engine is None and not v.record.isEnabled()
                 self.mark('voice starts off: no microphone, speech engine, provider or automatic request')
                 self.original_capture=v.capture;v.capture=FixtureMicrophone(self.clip,v)
                 for name in ('started','elapsed','finished','failed'):getattr(v.capture,name).connect(getattr(v,{'finished':'review_clip','failed':'fail'}.get(name,name)))
