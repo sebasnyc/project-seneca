@@ -64,8 +64,8 @@
       "sha256": "1cc6161dee47e9e7b738aa2e91e9de18245043672d16bf378187f1d28382ea72"
     },
     "README.md": {
-      "bytes": 34293,
-      "sha256": "97ec7c6be3b95e87ea113e5aff20b7f1cddb036676127d03934b97b51a9d2d7c"
+      "bytes": 34332,
+      "sha256": "0b022cb1e5b5ef5cd3ae668ad289161ad052c5ee72119a90b4c9da5a64df302b"
     },
     "REFERENCE_REVIEW.md": {
       "bytes": 1418,
@@ -80,8 +80,8 @@
       "sha256": "0b2e46dd0017cef23134a559632e17fa999bce68bc0a270a8db2972802e2ddbd"
     },
     "TEST_STATUS.md": {
-      "bytes": 39793,
-      "sha256": "784bb1f33591b7f1a694fc46f8bb581f3210f16892481b60bfdacf2d94ab628e"
+      "bytes": 42587,
+      "sha256": "6d5e8b8550b4f6b2473c96b45c3bd7469da6c2cd802bc5862d4e5716166c054d"
     },
     "THIRD_PARTY_LICENSES/DejaVu-LICENSE.txt": {
       "bytes": 4816,
@@ -410,6 +410,14 @@
     "qa/linux-saved-updates-package.json": {
       "bytes": 874,
       "sha256": "4f8a56d4a368edb2e7d8cfaccd58dc18ee3f3c4000844a4a190729692f5b9185"
+    },
+    "qa/linux-school-0.11/native-map-labels.png": {
+      "bytes": 41757,
+      "sha256": "59ddd79ee28d91aab5214971fc1e13327ea308bc7d18aace7a2cbae136504c19"
+    },
+    "qa/linux-school-0.11/native-school-labels.json": {
+      "bytes": 1167,
+      "sha256": "fa2725ced6ae9901739e3ca9e7e0fa416d56d1760ae8c309b25c4ce16ed2d7fc"
     },
     "qa/linux-school-0.11/seneca-school-final2-assignments.png": {
       "bytes": 30288,
@@ -994,6 +1002,210 @@
     "qa/windows-persistence-public-updater/windows-taskbar-package.json": {
       "bytes": 867,
       "sha256": "6a5c19fd8461a8d7f47aefb22152890c00b1e32a39b399fa8666df48bbd0858f"
+    },
+    "qa/windows-school-0.11/binary-verification.json": {
+      "bytes": 1061,
+      "sha256": "ad3bfe4fdbceea497b738e2082bd3d9db0a6ca595a1a55bdb356630000a263c1"
+    },
+    "qa/windows-school-0.11/provenance.json": {
+      "bytes": 1224,
+      "sha256": "00cf9f8ad1aca1ac74dfbf7acb13ccdf9cb5d9ac7255c7bd0548203a142da107"
+    },
+    "qa/windows-school-0.11/public-updater-44136246268.json": {
+      "bytes": 671,
+      "sha256": "554069c59127d7938248cb4cae747fb17ba86dcc781b50d91c81f7229b0443cd"
+    },
+    "qa/windows-school-0.11/public-updater-44136249742.json": {
+      "bytes": 671,
+      "sha256": "a0ec7d9c9610560b377e1c7998b7c59692dadecc0735832668b8c77f6be91f26"
+    },
+    "qa/windows-school-0.11/windows-baseline-package-avatar.png": {
+      "bytes": 17943,
+      "sha256": "aeaf20a565b12bf20b10a36529e7f249b3ff91a27bce7ae62b9db84e2d1daeeb"
+    },
+    "qa/windows-school-0.11/windows-baseline-package-mainframe.png": {
+      "bytes": 41259,
+      "sha256": "9e23434b2927b321c42a580cbb41d22c01618f48e0c3851a9860ae2c31be6bdf"
+    },
+    "qa/windows-school-0.11/windows-baseline-package-updates.png": {
+      "bytes": 34505,
+      "sha256": "0412779cd602380b4b436ea64c889740cccee8a6f5928d86238c89e55708f661"
+    },
+    "qa/windows-school-0.11/windows-baseline-package.json": {
+      "bytes": 877,
+      "sha256": "a3d771c77085b9701a5e6338dc0eb25d2614663c8bd45669c2e3c1ee3f508c40"
+    },
+    "qa/windows-school-0.11/windows-baseline-profile.json": {
+      "bytes": 341,
+      "sha256": "3de4b9b8d6a78e20d8c4502f09e65b1c420321f11b52deeb6802c0ebd0ea6dcb"
+    },
+    "qa/windows-school-0.11/windows-installed-package-avatar.png": {
+      "bytes": 17943,
+      "sha256": "aeaf20a565b12bf20b10a36529e7f249b3ff91a27bce7ae62b9db84e2d1daeeb"
+    },
+    "qa/windows-school-0.11/windows-installed-package-mainframe.png": {
+      "bytes": 41259,
+      "sha256": "9e23434b2927b321c42a580cbb41d22c01618f48e0c3851a9860ae2c31be6bdf"
+    },
+    "qa/windows-school-0.11/windows-installed-package-updates.png": {
+      "bytes": 34551,
+      "sha256": "e5ee8a70d9bbe71704b7f0747d76c197001403aeb2eefc957021590b9d50509a"
+    },
+    "qa/windows-school-0.11/windows-installed-package.json": {
+      "bytes": 877,
+      "sha256": "1e4688e5cc8841f90d84eb6bd9618b54b2279949b74316349f59610102d3ab9c"
+    },
+    "qa/windows-school-0.11/windows-installer.json": {
+      "bytes": 698,
+      "sha256": "43b4b2edabc698460cca7b150c6879fe04238faebc01b22a0131db6f4cd46ce2"
+    },
+    "qa/windows-school-0.11/windows-portable-native.json": {
+      "bytes": 1382,
+      "sha256": "39f7ccfab6064ed828b6041d99ccc6c7599aecf0080522e855baa6eb45feb2dc"
+    },
+    "qa/windows-school-0.11/windows-portable-package-avatar.png": {
+      "bytes": 17943,
+      "sha256": "aeaf20a565b12bf20b10a36529e7f249b3ff91a27bce7ae62b9db84e2d1daeeb"
+    },
+    "qa/windows-school-0.11/windows-portable-package-mainframe.png": {
+      "bytes": 41259,
+      "sha256": "9e23434b2927b321c42a580cbb41d22c01618f48e0c3851a9860ae2c31be6bdf"
+    },
+    "qa/windows-school-0.11/windows-portable-package-updates.png": {
+      "bytes": 34551,
+      "sha256": "e5ee8a70d9bbe71704b7f0747d76c197001403aeb2eefc957021590b9d50509a"
+    },
+    "qa/windows-school-0.11/windows-portable-package.json": {
+      "bytes": 877,
+      "sha256": "a3fdb106fe5c9137c66ef49ea405e3e68150c9f0d337b241e5b1c7379a259106"
+    },
+    "qa/windows-school-0.11/windows-portable-student.json": {
+      "bytes": 871,
+      "sha256": "366617c75f9f2339055179d372f190789b07ba020dc08744ae27dc7d510cc984"
+    },
+    "qa/windows-school-0.11/windows-portable-voice.json": {
+      "bytes": 1116,
+      "sha256": "c544f51c1a38612565387c76aa7b37b0c09f9ee8fc78a00d775a4dbb5608a4c1"
+    },
+    "qa/windows-school-0.11/windows-profile-after-install.json": {
+      "bytes": 460,
+      "sha256": "de2115d8753b450b2caff9f1ea908e48b5eebbc2d22bcd3bfcb9ae5772bb9e82"
+    },
+    "qa/windows-school-0.11/windows-profile-migration.json": {
+      "bytes": 460,
+      "sha256": "de2115d8753b450b2caff9f1ea908e48b5eebbc2d22bcd3bfcb9ae5772bb9e82"
+    },
+    "qa/windows-school-0.11/windows-profile-relaunch.json": {
+      "bytes": 460,
+      "sha256": "de2115d8753b450b2caff9f1ea908e48b5eebbc2d22bcd3bfcb9ae5772bb9e82"
+    },
+    "qa/windows-school-0.11/windows-profile-seed.json": {
+      "bytes": 341,
+      "sha256": "b4242cf655058b0195e41e5d72da422fa7c5d69b8d33432b61f6c051e81c8fb1"
+    },
+    "qa/windows-school-0.11/windows-school-assignments.png": {
+      "bytes": 26711,
+      "sha256": "601af6a9d94ec734ee50e3aac78a446ef9bb28386deb20d2b7b4be7b5bc8cd84"
+    },
+    "qa/windows-school-0.11/windows-school-map.png": {
+      "bytes": 32471,
+      "sha256": "de0bf3c740b7c1e5c42c37c3bb73df6ad19f67b5fc80c65674b03b7d705be8a8"
+    },
+    "qa/windows-school-0.11/windows-school-notes.png": {
+      "bytes": 40452,
+      "sha256": "14360712be505b3cd93aabc070c528b30d0ee19a6399a7f57110310b9d700f7b"
+    },
+    "qa/windows-school-0.11/windows-school-plan.png": {
+      "bytes": 40310,
+      "sha256": "723318f0605dd22e8f878510f933ff7857a23b0ac2b3d6e8481f97f41ee873f9"
+    },
+    "qa/windows-school-0.11/windows-school.json": {
+      "bytes": 1166,
+      "sha256": "df23fe5b568878cbd77774d3ebf1a687f485e4c2dcf5189afe69c0a92a4e22d8"
+    },
+    "qa/windows-school-0.11/windows-support-avatar.png": {
+      "bytes": 17943,
+      "sha256": "aeaf20a565b12bf20b10a36529e7f249b3ff91a27bce7ae62b9db84e2d1daeeb"
+    },
+    "qa/windows-school-0.11/windows-support-courses.png": {
+      "bytes": 37951,
+      "sha256": "7a3a973b6e4818ba1bb65cc13dbec59bae91872cfd5019473f7cda7ec8f35442"
+    },
+    "qa/windows-school-0.11/windows-support-menu.png": {
+      "bytes": 17830,
+      "sha256": "88e4b75c22367be46627eccb45ae53ffa8a27459ec5c15cb537bef872ff87939"
+    },
+    "qa/windows-school-0.11/windows-support-settings.png": {
+      "bytes": 26397,
+      "sha256": "5477d4a850fdd7abb2bbc6d852e747a08b965044736132936dad798b787b4625"
+    },
+    "qa/windows-school-0.11/windows-support-weekly.png": {
+      "bytes": 20800,
+      "sha256": "40aef35a319863802919a3e58b6ad5c34ddcc9e44653575bfaa31c3c41e850df"
+    },
+    "qa/windows-school-0.11/windows-support.json": {
+      "bytes": 927,
+      "sha256": "75d22e202b7e020f1883b1b959236270b1ff320547a4b9c74ab3843f7ac103da"
+    },
+    "qa/windows-school-0.11/windows-taskbar-package-avatar.png": {
+      "bytes": 14788,
+      "sha256": "3bfd784a3b2db9067c7133aedc3d3cf678cf481c285c8908e145a45ed80d7d9e"
+    },
+    "qa/windows-school-0.11/windows-taskbar-package-mainframe.png": {
+      "bytes": 28760,
+      "sha256": "e0f3de4d782b527d2ed1593fb1a6d1c4e2b332841749a65525b14472589cd5fc"
+    },
+    "qa/windows-school-0.11/windows-taskbar-package-updates.png": {
+      "bytes": 23716,
+      "sha256": "47762edf0e920617a0ac41786aa7e1524835edfbd5deb45eb7572f246be5f0e1"
+    },
+    "qa/windows-school-0.11/windows-taskbar-package.json": {
+      "bytes": 870,
+      "sha256": "f2ca2edb4e52b992b79c25ac868a16db1159acf53f5d7a9be250b512afcf8e8f"
+    },
+    "qa/windows-school-0.11/windows-workspace-bubble.png": {
+      "bytes": 7706,
+      "sha256": "4e2fc3f48daa9489378759a49062f67b81aaaf474054d646edd323090de4af2a"
+    },
+    "qa/windows-school-0.11/windows-workspace-planner.png": {
+      "bytes": 39352,
+      "sha256": "f48196f902e98faeb5a68a74b1b175f4e66e4a76b9df79002df95561373e66cb"
+    },
+    "qa/windows-school-0.11/windows-workspace-practice.png": {
+      "bytes": 35032,
+      "sha256": "54e37f9b27fb7fdd3c4e42d714ab118e5740fc3320671c6fdec75f160f216234"
+    },
+    "qa/windows-school-0.11/windows-workspace-quick.png": {
+      "bytes": 13199,
+      "sha256": "f1c5de426db3b9afffa6f3240b527cf2116cffdf31071bde282845f41ed751d9"
+    },
+    "qa/windows-school-0.11/windows-workspace-small.png": {
+      "bytes": 37462,
+      "sha256": "ce19d4eb446a6d56cb8751c742d9cdc29d1414a3786c4b911ca4a7be26b16e0a"
+    },
+    "qa/windows-school-0.11/windows-workspace-subjects.png": {
+      "bytes": 46860,
+      "sha256": "1214a830e86ff39f266c71250c1e82fc9f516ff0ca6363e884a3263f4bbf827e"
+    },
+    "qa/windows-school-0.11/windows-workspace-syllabus-review.png": {
+      "bytes": 26571,
+      "sha256": "b86908157b2297c0055013509a66ba65d578b904c4b8d0d36d8ab125a44b8329"
+    },
+    "qa/windows-school-0.11/windows-workspace-today.png": {
+      "bytes": 42213,
+      "sha256": "7360e2591b70ef400ebce84b8ad0c58267b15398fb97b6834d31bf382428a980"
+    },
+    "qa/windows-school-0.11/windows-workspace-voice.png": {
+      "bytes": 40593,
+      "sha256": "69409627e9fc5ab5950da0d895307304289ebd617159827dc9f77246d41062ac"
+    },
+    "qa/windows-school-0.11/windows-workspace.json": {
+      "bytes": 2496,
+      "sha256": "49928fafbd8c6379e7333a68bd52d4b9544cb2aece490d1981005ec3e8659240"
+    },
+    "qa/windows-school-0.11/windows-youtube.json": {
+      "bytes": 357,
+      "sha256": "a1e8f371fe8ba4fa658d66140598b72e3e2709a059f10b6a08e77f78a58630f9"
     },
     "qa/windows-student-0.10/binary-verification.json": {
       "bytes": 1061,
