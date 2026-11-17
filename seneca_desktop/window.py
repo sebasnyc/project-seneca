@@ -203,7 +203,7 @@ class CompanionWindow(QWidget):
         self.pose_actions=[]
 
     def open_global_help(self):
-        if not self.isVisible():self.show_companion()
+        if not self.isVisible() or self.isMinimized():self.show_companion()
         self.open_quick_chat()
 
     def set_global_help(self,value):

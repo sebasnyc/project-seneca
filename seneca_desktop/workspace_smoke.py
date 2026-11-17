@@ -198,7 +198,9 @@ class WorkspaceSmoke(QObject):
         assert model.data['reviews'][deck['id']+':0']['step']==1
         assert all(not (r['deck']==deck['id'] and r['index']==0) for r in review_queue(model.data))
         today.refresh();self.mark('native practice updates the saved schedule; a matched question leaves today’s due queue without changing topic activity')
-        quick=self.window.quick;self.window.open_quick_chat();old=quick.input.toPlainText()
+        quick=self.window.quick;self.window.showMinimized();self.window.open_global_help();app.processEvents()
+        assert not self.window.isMinimized() and quick.isVisible()
+        old=quick.input.toPlainText()
         from unittest.mock import patch
         with patch('PySide6.QtWidgets.QApplication.clipboard') as clipboard:
             quick.show();app.processEvents();clipboard.assert_not_called()
