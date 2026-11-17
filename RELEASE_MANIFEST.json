@@ -64,8 +64,8 @@
       "sha256": "3aef80d00c920246d850bf8db723605df6bf9d7502b60b700b048d6fefe47fa3"
     },
     "README.md": {
-      "bytes": 29620,
-      "sha256": "2edce0cc5eed52b9cb320687ddb209fe19d7087cda9093f6c001409e6bc3ccd4"
+      "bytes": 29621,
+      "sha256": "ffa37bfbd51969e63b7749dcdbc4bacef9aac364e2c5884e302eea7213a36f94"
     },
     "REFERENCE_REVIEW.md": {
       "bytes": 636,
@@ -80,8 +80,8 @@
       "sha256": "284c5309cdcb2b32030e4b98647020dc3059505b5a09e3761502d82c6bff7755"
     },
     "TEST_STATUS.md": {
-      "bytes": 36761,
-      "sha256": "dce9b5b3f80677528f6efd50e293acc0f74d9fe2f0087fc7be31de3b91d967a1"
+      "bytes": 38633,
+      "sha256": "e12c5552af62d36c9311983eed2bf64b19861e49e2a235eefefbee4dffa90374"
     },
     "THIRD_PARTY_LICENSES/DejaVu-LICENSE.txt": {
       "bytes": 4816,
@@ -682,6 +682,190 @@
     "qa/windows-daily-0.9/windows-workspace.json": {
       "bytes": 2494,
       "sha256": "881eea1a67a28f8b0475c987f579122afd68a9c5f8d5f2f75d92414322c4688e"
+    },
+    "qa/windows-menu-0.10.1/binary-verification.json": {
+      "bytes": 1061,
+      "sha256": "5023e4a6a861c0fbabf98d7a6a8275883e74fd42b13b861a41d817b4a0067230"
+    },
+    "qa/windows-menu-0.10.1/provenance.json": {
+      "bytes": 1202,
+      "sha256": "4f942df59b0763f7723291eded1b7e4ff531dbc94534333bd137129180be1b26"
+    },
+    "qa/windows-menu-0.10.1/public-updater-0.json": {
+      "bytes": 671,
+      "sha256": "2b43253773a8a855fef5b54f55fd2575491094fd62be33d0ae80a12038098bcf"
+    },
+    "qa/windows-menu-0.10.1/public-updater-1.json": {
+      "bytes": 671,
+      "sha256": "672f95603c1c48a29a12c61da7d62ed1bcb05fd671375b0f1d7eef7d46fba268"
+    },
+    "qa/windows-menu-0.10.1/windows-baseline-package-avatar.png": {
+      "bytes": 17943,
+      "sha256": "aeaf20a565b12bf20b10a36529e7f249b3ff91a27bce7ae62b9db84e2d1daeeb"
+    },
+    "qa/windows-menu-0.10.1/windows-baseline-package-mainframe.png": {
+      "bytes": 41259,
+      "sha256": "9e23434b2927b321c42a580cbb41d22c01618f48e0c3851a9860ae2c31be6bdf"
+    },
+    "qa/windows-menu-0.10.1/windows-baseline-package-updates.png": {
+      "bytes": 34541,
+      "sha256": "1d93fb5cbbe43503aa42a9e0ae051899e8a2d65d96bfd7a605c71a058c1336ba"
+    },
+    "qa/windows-menu-0.10.1/windows-baseline-package.json": {
+      "bytes": 877,
+      "sha256": "03008241d33caad792d2ef8b349c164d88310cf9acbec66c7e9545adbfb58254"
+    },
+    "qa/windows-menu-0.10.1/windows-baseline-profile.json": {
+      "bytes": 341,
+      "sha256": "3b73dba02a6bbba91f30b6be69df4c587106e7caf8ac79d7bccbffa9167855c4"
+    },
+    "qa/windows-menu-0.10.1/windows-installed-package-avatar.png": {
+      "bytes": 17943,
+      "sha256": "aeaf20a565b12bf20b10a36529e7f249b3ff91a27bce7ae62b9db84e2d1daeeb"
+    },
+    "qa/windows-menu-0.10.1/windows-installed-package-mainframe.png": {
+      "bytes": 41259,
+      "sha256": "9e23434b2927b321c42a580cbb41d22c01618f48e0c3851a9860ae2c31be6bdf"
+    },
+    "qa/windows-menu-0.10.1/windows-installed-package-updates.png": {
+      "bytes": 34505,
+      "sha256": "0412779cd602380b4b436ea64c889740cccee8a6f5928d86238c89e55708f661"
+    },
+    "qa/windows-menu-0.10.1/windows-installed-package.json": {
+      "bytes": 877,
+      "sha256": "86fbe7eee8872a9b2b625a3eecd49b0cf51113d58343839f8205ce750c71ae1f"
+    },
+    "qa/windows-menu-0.10.1/windows-installer.json": {
+      "bytes": 698,
+      "sha256": "901a9b5997b4d73a41a704b9fd1549e7f79c58fa2e2fc171c284d018c5426500"
+    },
+    "qa/windows-menu-0.10.1/windows-portable-native.json": {
+      "bytes": 1381,
+      "sha256": "ceb061002a4edbab4959c9827497157d26d92ed9bbfb723816060a14aa46129c"
+    },
+    "qa/windows-menu-0.10.1/windows-portable-package-avatar.png": {
+      "bytes": 17943,
+      "sha256": "aeaf20a565b12bf20b10a36529e7f249b3ff91a27bce7ae62b9db84e2d1daeeb"
+    },
+    "qa/windows-menu-0.10.1/windows-portable-package-mainframe.png": {
+      "bytes": 41259,
+      "sha256": "9e23434b2927b321c42a580cbb41d22c01618f48e0c3851a9860ae2c31be6bdf"
+    },
+    "qa/windows-menu-0.10.1/windows-portable-package-updates.png": {
+      "bytes": 34505,
+      "sha256": "0412779cd602380b4b436ea64c889740cccee8a6f5928d86238c89e55708f661"
+    },
+    "qa/windows-menu-0.10.1/windows-portable-package.json": {
+      "bytes": 877,
+      "sha256": "a2f138b94ebe182351ce9237a93a60c831e03c851e5ba2071e1ce8e6054b9c48"
+    },
+    "qa/windows-menu-0.10.1/windows-portable-student.json": {
+      "bytes": 871,
+      "sha256": "e1f8f187cb4d69cb4a0f75e253f8b70e361b982b016c2ed24c91f8c1cbb84282"
+    },
+    "qa/windows-menu-0.10.1/windows-portable-voice.json": {
+      "bytes": 1117,
+      "sha256": "2fb469cad99937171d7df6d169581e218c2bdfe4727067e4401aef3ee4786cbc"
+    },
+    "qa/windows-menu-0.10.1/windows-profile-after-install.json": {
+      "bytes": 460,
+      "sha256": "e7a578e3a73993872b3ff2ba8ef3e67a10d536399f7ac0ca6eb129bb368c7b22"
+    },
+    "qa/windows-menu-0.10.1/windows-profile-migration.json": {
+      "bytes": 460,
+      "sha256": "e7a578e3a73993872b3ff2ba8ef3e67a10d536399f7ac0ca6eb129bb368c7b22"
+    },
+    "qa/windows-menu-0.10.1/windows-profile-relaunch.json": {
+      "bytes": 460,
+      "sha256": "e7a578e3a73993872b3ff2ba8ef3e67a10d536399f7ac0ca6eb129bb368c7b22"
+    },
+    "qa/windows-menu-0.10.1/windows-profile-seed.json": {
+      "bytes": 341,
+      "sha256": "3de4b9b8d6a78e20d8c4502f09e65b1c420321f11b52deeb6802c0ebd0ea6dcb"
+    },
+    "qa/windows-menu-0.10.1/windows-support-avatar.png": {
+      "bytes": 17943,
+      "sha256": "aeaf20a565b12bf20b10a36529e7f249b3ff91a27bce7ae62b9db84e2d1daeeb"
+    },
+    "qa/windows-menu-0.10.1/windows-support-courses.png": {
+      "bytes": 37951,
+      "sha256": "7a3a973b6e4818ba1bb65cc13dbec59bae91872cfd5019473f7cda7ec8f35442"
+    },
+    "qa/windows-menu-0.10.1/windows-support-menu.png": {
+      "bytes": 17830,
+      "sha256": "88e4b75c22367be46627eccb45ae53ffa8a27459ec5c15cb537bef872ff87939"
+    },
+    "qa/windows-menu-0.10.1/windows-support-settings.png": {
+      "bytes": 26821,
+      "sha256": "df843251cea9a0a070a37061cfca999961b73f596836efc7d36f68ce8530d3ef"
+    },
+    "qa/windows-menu-0.10.1/windows-support-weekly.png": {
+      "bytes": 20800,
+      "sha256": "40aef35a319863802919a3e58b6ad5c34ddcc9e44653575bfaa31c3c41e850df"
+    },
+    "qa/windows-menu-0.10.1/windows-support.json": {
+      "bytes": 927,
+      "sha256": "3ed01b000404790716227abc5093ece0273a87feb8fde821084e335079c746ee"
+    },
+    "qa/windows-menu-0.10.1/windows-taskbar-package-avatar.png": {
+      "bytes": 17943,
+      "sha256": "aeaf20a565b12bf20b10a36529e7f249b3ff91a27bce7ae62b9db84e2d1daeeb"
+    },
+    "qa/windows-menu-0.10.1/windows-taskbar-package-mainframe.png": {
+      "bytes": 28760,
+      "sha256": "e0f3de4d782b527d2ed1593fb1a6d1c4e2b332841749a65525b14472589cd5fc"
+    },
+    "qa/windows-menu-0.10.1/windows-taskbar-package-updates.png": {
+      "bytes": 23693,
+      "sha256": "665531e8885f0a16aa41019f8a075db05e0b73e02b9d360c2853f8374ec41e0a"
+    },
+    "qa/windows-menu-0.10.1/windows-taskbar-package.json": {
+      "bytes": 870,
+      "sha256": "3c4e0e430213b2ee27866b9ed355e1dcd071c1493ddc8ec95424233b495fd28c"
+    },
+    "qa/windows-menu-0.10.1/windows-workspace-bubble.png": {
+      "bytes": 7706,
+      "sha256": "4e2fc3f48daa9489378759a49062f67b81aaaf474054d646edd323090de4af2a"
+    },
+    "qa/windows-menu-0.10.1/windows-workspace-planner.png": {
+      "bytes": 39421,
+      "sha256": "524bbd9e506fbb38a9f6d36ebae5eefaa5fa060c3fde349dfd8ef4eee4ed6ed5"
+    },
+    "qa/windows-menu-0.10.1/windows-workspace-practice.png": {
+      "bytes": 35032,
+      "sha256": "54e37f9b27fb7fdd3c4e42d714ab118e5740fc3320671c6fdec75f160f216234"
+    },
+    "qa/windows-menu-0.10.1/windows-workspace-quick.png": {
+      "bytes": 13199,
+      "sha256": "f1c5de426db3b9afffa6f3240b527cf2116cffdf31071bde282845f41ed751d9"
+    },
+    "qa/windows-menu-0.10.1/windows-workspace-small.png": {
+      "bytes": 37462,
+      "sha256": "ce19d4eb446a6d56cb8751c742d9cdc29d1414a3786c4b911ca4a7be26b16e0a"
+    },
+    "qa/windows-menu-0.10.1/windows-workspace-subjects.png": {
+      "bytes": 46860,
+      "sha256": "1214a830e86ff39f266c71250c1e82fc9f516ff0ca6363e884a3263f4bbf827e"
+    },
+    "qa/windows-menu-0.10.1/windows-workspace-syllabus-review.png": {
+      "bytes": 26466,
+      "sha256": "a120eacc5defad1d19c8c6a6143319543cf74dee24179a7811f9e3db5177e976"
+    },
+    "qa/windows-menu-0.10.1/windows-workspace-today.png": {
+      "bytes": 40418,
+      "sha256": "11fb90a9ac19984f2d4e207eef1f2712ab6550b0c1a81bab41dcca8081cab125"
+    },
+    "qa/windows-menu-0.10.1/windows-workspace-voice.png": {
+      "bytes": 40593,
+      "sha256": "69409627e9fc5ab5950da0d895307304289ebd617159827dc9f77246d41062ac"
+    },
+    "qa/windows-menu-0.10.1/windows-workspace.json": {
+      "bytes": 2495,
+      "sha256": "a9ccc466f4d538304c1c03ebc7f198ac158c95e0d6f4a438f7bee3ccbb34f1b3"
+    },
+    "qa/windows-menu-0.10.1/windows-youtube.json": {
+      "bytes": 357,
+      "sha256": "86f6d4b05225a9c18901d607ffce3191b032f75e0b669cc0792199c0fd3405e5"
     },
     "qa/windows-package-verified/SHA256SUMS.txt": {
       "bytes": 205,

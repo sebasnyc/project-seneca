@@ -16,7 +16,7 @@ The ivory-and-gold cyberpunk interface uses **Roguepunk** for headings and **Oxa
 
 ## Windows app builds
 
-**[Download Seneca 0.10.1 for Windows](https://github.com/sebasnyc/project-seneca-downloads/releases/tag/v0.10.1).** The actual Windows executable, upgrade from 0.9.0, encrypted-data restoration and public updater downloads passed automated checks. Free YouTube discovery also passed a live metadata check; availability can change.
+**[Download Seneca 0.10.1 for Windows](https://github.com/sebasnyc/project-seneca-downloads/releases/tag/v0.10.1).** The actual Windows executable, upgrade from 0.10.0, encrypted-data restoration and public updater downloads passed automated checks. Free YouTube discovery also passed a live metadata check; availability can change.
 
 For a build that runs without Python, see [WINDOWS_PACKAGING.md](WINDOWS_PACKAGING.md). The **Windows package** workflow creates a portable ZIP and per-user installer, then checks the actual standalone and installed executables. Builds remain unsigned prototype candidates, with real Windows 11 acceptance tracked separately.
 
