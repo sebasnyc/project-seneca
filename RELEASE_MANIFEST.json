@@ -80,8 +80,8 @@
       "sha256": "85ed89a3f1397dabca3d12c3c3f666ec893aba117a362db4fc37fdde5b34a234"
     },
     "TEST_STATUS.md": {
-      "bytes": 24221,
-      "sha256": "0f864ec136efedc8fc846108432dab603a0d73e2e11411b09ce4bd08b3057d31"
+      "bytes": 26941,
+      "sha256": "a71f9a2f85754b53bdfb99e522cc60f7fe2193d94771eaa655f7f372873eb0b9"
     },
     "THIRD_PARTY_LICENSES/DejaVu-LICENSE.txt": {
       "bytes": 4816,
@@ -144,8 +144,8 @@
       "sha256": "378030cb22f3db6b40b643eb30a65b320188da8f741a9efc7688b3afcdfa9239"
     },
     "WINDOWS_PACKAGING.md": {
-      "bytes": 5839,
-      "sha256": "d1a0ba55e302489dd58b9a77d0d4e49c35f724cd5f6210d90bb8777e938f12f6"
+      "bytes": 6435,
+      "sha256": "b369a3a680f51e0d640d72dc44f927b21b7dafa72d7b1f2d4ef129059f062ac0"
     },
     "build-installer-windows.cmd": {
       "bytes": 839,
@@ -530,6 +530,154 @@
     "qa/windows-updater-verified/windows-portable-voice.json": {
       "bytes": 1116,
       "sha256": "cd7dfe5604c159cc741cb587ed02499fd0b2eb5356e0aa0f7b0ef1c2cea33dfc"
+    },
+    "qa/windows-workspace-0.8/provenance.json": {
+      "bytes": 1978,
+      "sha256": "51245d502d3257ee9cf7020d149fc148444d4675cc3867c50c36d741e97a49cf"
+    },
+    "qa/windows-workspace-0.8/public-release.json": {
+      "bytes": 848,
+      "sha256": "0772d4d59926b99262183b73a11cfd8928c14f1d7d090547ad46b123de42ad65"
+    },
+    "qa/windows-workspace-0.8/windows-baseline-package-avatar.png": {
+      "bytes": 16078,
+      "sha256": "40936672b9a7f55ab0bc55f3afc9ec223faef84a768a10ea35bfa1ab2b53d96a"
+    },
+    "qa/windows-workspace-0.8/windows-baseline-package-mainframe.png": {
+      "bytes": 41167,
+      "sha256": "4e57ad92addafd6684efe86ed2a37164901a97c9496f80a3ecf676055d7d7122"
+    },
+    "qa/windows-workspace-0.8/windows-baseline-package-updates.png": {
+      "bytes": 45846,
+      "sha256": "e7d294d3b70755d6849ece7a9e970e47ba207024dcb965f16c0e80cabd800343"
+    },
+    "qa/windows-workspace-0.8/windows-baseline-package.json": {
+      "bytes": 875,
+      "sha256": "a87d6bb8c9b2bb6c0fcb3c00973c162fb5740ad61085ab258120f5ab36d9769e"
+    },
+    "qa/windows-workspace-0.8/windows-baseline-profile.json": {
+      "bytes": 293,
+      "sha256": "5d7518916bc4ee8b6674b14e05bbdef0bdd82e870b001ad4ee3baccdae083739"
+    },
+    "qa/windows-workspace-0.8/windows-installed-package-avatar.png": {
+      "bytes": 16078,
+      "sha256": "40936672b9a7f55ab0bc55f3afc9ec223faef84a768a10ea35bfa1ab2b53d96a"
+    },
+    "qa/windows-workspace-0.8/windows-installed-package-mainframe.png": {
+      "bytes": 46231,
+      "sha256": "c595b7d5b56eaeee655b3d30e7908c2f696018be27d8ce0ccf9ff543418a06dc"
+    },
+    "qa/windows-workspace-0.8/windows-installed-package-updates.png": {
+      "bytes": 42478,
+      "sha256": "92934ff4b888dada54ec8eb327a4538f205d545517639caf93ce1cf9dec5a288"
+    },
+    "qa/windows-workspace-0.8/windows-installed-package.json": {
+      "bytes": 875,
+      "sha256": "b7b4457c27597bb3b176e0e9f8e1732a590534b568e0545320931159103c2d48"
+    },
+    "qa/windows-workspace-0.8/windows-installer.json": {
+      "bytes": 695,
+      "sha256": "610f86c754c213e8350d7bb880dbe6ba2d933a0b43205a24ca1cb7030a4abc17"
+    },
+    "qa/windows-workspace-0.8/windows-portable-native.json": {
+      "bytes": 1381,
+      "sha256": "dbdbd0fb967a0a4c11f379d183e12bf1f081ad76e80efb521f05cdd2083fbc5c"
+    },
+    "qa/windows-workspace-0.8/windows-portable-package-avatar.png": {
+      "bytes": 16078,
+      "sha256": "40936672b9a7f55ab0bc55f3afc9ec223faef84a768a10ea35bfa1ab2b53d96a"
+    },
+    "qa/windows-workspace-0.8/windows-portable-package-mainframe.png": {
+      "bytes": 46231,
+      "sha256": "c595b7d5b56eaeee655b3d30e7908c2f696018be27d8ce0ccf9ff543418a06dc"
+    },
+    "qa/windows-workspace-0.8/windows-portable-package-updates.png": {
+      "bytes": 42478,
+      "sha256": "92934ff4b888dada54ec8eb327a4538f205d545517639caf93ce1cf9dec5a288"
+    },
+    "qa/windows-workspace-0.8/windows-portable-package.json": {
+      "bytes": 875,
+      "sha256": "3fc18120fe45ca2c537b5cc715d909d85e17bfee9e0b6ab8d755748db105d24a"
+    },
+    "qa/windows-workspace-0.8/windows-portable-student.json": {
+      "bytes": 870,
+      "sha256": "842b9109220956f1a1eee3ada2e265c4c8003305b37da5ee4a2839dd3f12f0a6"
+    },
+    "qa/windows-workspace-0.8/windows-portable-voice.json": {
+      "bytes": 1116,
+      "sha256": "cf7209aea28341285b526ebb6d6d5e1e2b8bc9d97095570eb7fc4cd0e559585e"
+    },
+    "qa/windows-workspace-0.8/windows-profile-after-install.json": {
+      "bytes": 458,
+      "sha256": "65c354f74ec3727a337a7c82334f3b10ea1044bc896d857394428bda2180e322"
+    },
+    "qa/windows-workspace-0.8/windows-profile-migration.json": {
+      "bytes": 458,
+      "sha256": "2b5046dac054b33cdd56a82b3bdc58b0e4bd6648224f39c72a1d04348d50d26d"
+    },
+    "qa/windows-workspace-0.8/windows-profile-relaunch.json": {
+      "bytes": 458,
+      "sha256": "65c354f74ec3727a337a7c82334f3b10ea1044bc896d857394428bda2180e322"
+    },
+    "qa/windows-workspace-0.8/windows-profile-seed.json": {
+      "bytes": 339,
+      "sha256": "058376d7e6e2dd87ac134b60bac24e36534229cf139f3405d8ba03d0657f0008"
+    },
+    "qa/windows-workspace-0.8/windows-public-updater-client-0.7.2.json": {
+      "bytes": 669,
+      "sha256": "1d159c1c66d304b625fd17bc6014f5667f6b5e20bbf910f6eea64e58ed84e0ec"
+    },
+    "qa/windows-workspace-0.8/windows-public-updater-client-0.8.0.json": {
+      "bytes": 669,
+      "sha256": "495cc25cc566fcaf94af63d8ac5ff3280c2d92db8e36cdc0e81e5b284af7c901"
+    },
+    "qa/windows-workspace-0.8/windows-taskbar-package-avatar.png": {
+      "bytes": 16078,
+      "sha256": "40936672b9a7f55ab0bc55f3afc9ec223faef84a768a10ea35bfa1ab2b53d96a"
+    },
+    "qa/windows-workspace-0.8/windows-taskbar-package-mainframe.png": {
+      "bytes": 31377,
+      "sha256": "65a94c8413e47f2185168ad0b6b1c2222711a3007358f312b7226b9c720cd133"
+    },
+    "qa/windows-workspace-0.8/windows-taskbar-package-updates.png": {
+      "bytes": 27217,
+      "sha256": "75c7f18505f6c815b2cf2e466f9119682fa048865c13b811b90297d5b679ddbf"
+    },
+    "qa/windows-workspace-0.8/windows-taskbar-package.json": {
+      "bytes": 868,
+      "sha256": "e710097b1cf4398582a1ef02e25fb2e3c10709ee0461263604565a3f6e0cfbe9"
+    },
+    "qa/windows-workspace-0.8/windows-workspace-bubble.png": {
+      "bytes": 9024,
+      "sha256": "c7c4fc6a02a630ae4fb2e87ab122df3763fabf27f32a57100070ce137f7196fa"
+    },
+    "qa/windows-workspace-0.8/windows-workspace-planner.png": {
+      "bytes": 40366,
+      "sha256": "11b08d47ef2a2e1cac7531e53aa6d8db588d5db74ceddfa168446b8c54de6c53"
+    },
+    "qa/windows-workspace-0.8/windows-workspace-practice.png": {
+      "bytes": 39903,
+      "sha256": "f939fa43ef7507ea7c8fc016158e40318466fca76eb273db9e1d77c8e563513c"
+    },
+    "qa/windows-workspace-0.8/windows-workspace-quick.png": {
+      "bytes": 14051,
+      "sha256": "753ed4dffed19506fd58746dba4d0519885311bcdf69db3c850f48e3157763fd"
+    },
+    "qa/windows-workspace-0.8/windows-workspace-small.png": {
+      "bytes": 38472,
+      "sha256": "a7f466a1819920bcc995dc95ce858f7ec931273523a5700000c61b473f472484"
+    },
+    "qa/windows-workspace-0.8/windows-workspace-subjects.png": {
+      "bytes": 53508,
+      "sha256": "78a49239f163f3c4f5a5ff39658b8d8b7fef2850cd9b72ac75d485c51d66520c"
+    },
+    "qa/windows-workspace-0.8/windows-workspace-voice.png": {
+      "bytes": 47997,
+      "sha256": "1a8ec18bb5152b040e7a93282f470e850e2619d4f3127d8dfc4a2aa619f06b7a"
+    },
+    "qa/windows-workspace-0.8/windows-workspace.json": {
+      "bytes": 1635,
+      "sha256": "86f0fefc5cdf510a5de6b663163a3c2dbe0acb6a39db3c0d6207f132ff34be80"
     },
     "requirements-build.txt": {
       "bytes": 40,

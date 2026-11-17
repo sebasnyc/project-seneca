@@ -45,3 +45,7 @@ Run `setup-windows.cmd`, then `build-windows.cmd`; Inno Setup 6 and `build-insta
 ## License and identity
 
 The selected friendly ivory/gold/charcoal icon has no separate gold dot. The approved avatar and original assets are preserved. PolyForm Noncommercial 1.0.0, the exact Sebastian Canales copyright line, required Seneca project credit and owner artist/rightsholder notice are included in LICENSE.md and NOTICE.txt. Third-party notices retain their own authors and terms.
+
+## Verified 0.8.0 candidate
+
+Windows run [44012811804](https://github.com/sebasnyc/project-seneca/actions/runs/44012811804) builds commit `281b95f5ad8ab25fa6eb29d23a31a57131197b1f`. It passes the frozen workspace/document/quick-chat flow, native taskbar and prior app checks, then actual 0.7.2 → 0.8.0 installation/profile migration, relaunch/reinstall, uninstall preservation and startup-entry cleanup. See `qa/windows-workspace-0.8/provenance.json` and TEST_STATUS.md. The installer and portable ZIP are unsigned. Human Windows 11, live providers and physical audio acceptance are separate.
