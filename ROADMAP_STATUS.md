@@ -32,3 +32,7 @@ The user again deferred testing and authorized the next step. Selected local tex
 The user authorized the next step with testing later. Native Help/diagnostics, renderer-independent recovery, quiet software safe launch, application-local keyboard shortcuts, scrollable Settings, battery-aware frame/report scheduling, own-process metrics, a timed avatar-only harness and source manifest packaging are implemented. This advances beta support; it does not complete the beta acceptance gate.
 
 Real Windows 11 recovery/perch/DPI/tray/file/Calculator/EXE checks, real models, microphone/transcription/speech and long-session CPU/memory/GPU/battery measurements remain pending. No executable was built, signed or published. Physical-product and other audience expansions remain future work.
+
+## Private update downloads — 0.7.1
+
+Adds a user-opened Updates panel in Settings and the companion menu, showing the installed version and opening the private GitHub latest-release page through browser login. Download/install remain explicit, with a confirmed quit warning for session-only chats and drafts. No background polling or GitHub credentials are added. The actual frozen Windows build, in-place upgrade from 0.7.0 to 0.7.1 and uninstall passed on Windows Server 2022; an untracked note survived upgrade and uninstall. Manual Windows 11/hardware/live-model acceptance remains separate.

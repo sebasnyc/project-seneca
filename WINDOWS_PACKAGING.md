@@ -5,14 +5,16 @@ End users of a successful portable/installer build do not need Python or Node.
 
 The first verified candidate is [run 43980217421](https://github.com/sebasnyc/project-seneca/actions/runs/43980217421), built from `21c5028bdea758543bdd898bfb93b9a25e7aa733`. Portable, native/student/synthetic-voice, installed-app and uninstall checks passed. Both download checksums were independently verified. The packaged PNG/ICO match the dot-free selected logo.
 
+The updater candidate **0.7.1** is available from the [private release page](https://github.com/sebasnyc/project-seneca/releases/tag/v0.7.1). [Run 43983689287](https://github.com/sebasnyc/project-seneca/actions/runs/43983689287), commit `230ca57acbb26ffac736a2159d6a450e53dd3da8`, passed all frozen checks and an actual 0.7.0 → 0.7.1 in-place upgrade preserving an untracked note. The latest-release URL used by the updater points to this release. Checksums and source provenance were verified after download.
+
 ## Download a candidate
 
 In the private repository, open **Actions → Windows package**, select a successful
 run, and download **Seneca-Windows-x64**. The artifact contains:
 
-- `Seneca-0.7.0-Windows-x64-Portable.zip`: extract the entire archive and run
+- `Seneca-0.7.1-Windows-x64-Portable.zip`: extract the entire archive and run
   `Seneca/Seneca.exe`. Keep the `_internal` directory beside it.
-- `Seneca-0.7.0-Windows-x64-Setup.exe`: a per-user installer with Start menu
+- `Seneca-0.7.1-Windows-x64-Setup.exe`: a per-user installer with Start menu
   shortcuts, an optional desktop shortcut and a normal Windows uninstaller.
 - `SHA256SUMS.txt` and `build-info.json`: checksums and the exact source commit.
 
@@ -46,7 +48,7 @@ acceptance, perching/DPI/tray behavior, provider quality and physical voice test
 
 ## Private updates
 
-Installable versions are also attached to private GitHub Releases. **Settings → Updates** opens [the latest release](https://github.com/sebasnyc/project-seneca/releases/latest), where the installer and portable ZIP can be downloaded directly from Assets. Release downloads do not expire with Actions artifacts. Publishing a new private release is a separate maintainer action after its Windows checks pass; the workflow does not publish automatically.
+Installable versions are also attached to private GitHub Releases. **Settings → Updates** opens [the latest release](https://github.com/sebasnyc/project-seneca/releases/latest), where the installer and portable ZIP can be downloaded directly from Assets. Release downloads do not expire with Actions artifacts. Publishing a new private release is a separate maintainer action after its Windows checks pass; the package workflow does not publish automatically. Maintainers can dispatch **Publish private Windows release** with a successful build run and existing draft tag. The publishing helper refuses public repositories, unsuccessful/non-Windows runs, mismatched draft source commits, versions or hashes, and verifies uploaded asset names/sizes before publishing.
 
 Version 0.7.1 adds **Settings → Updates** and **Updates…** in the companion menu. It shows the running version and opens the fixed project latest-release page only when requested. Browser login handles private-repository access. The app does not fetch private metadata, retain a token or claim that it has compared versions. A failed browser launch offers a copyable page link. Quitting for an update requires confirmation because chats/drafts are session-only.
 

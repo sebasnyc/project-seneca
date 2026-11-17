@@ -1,0 +1,33 @@
+name: Publish private Windows release
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Successful Windows package run to publish'
+        required: true
+      tag:
+        description: 'Existing draft release tag, for example v0.7.1'
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BUILD_RUN_ID: ${{ inputs.run_id }}
+      RELEASE_TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify private destination and successful build
+        run: |
+          python tools/publish_private_release.py prepare
+      - name: Upload verified files and publish private release
+        run: |
+          python tools/publish_private_release.py publish

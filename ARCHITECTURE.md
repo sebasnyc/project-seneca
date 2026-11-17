@@ -59,7 +59,7 @@ No command or file tool is exposed to the renderer, model or voice transcript. P
 
 ## Deliberate limits
 
-Selected-window perching is a Windows implementation preview awaiting target-machine validation. Taskbar anchors, native click-through, continuous hands-free voice, richer document formats, additional/model-driven tools, long-term memory, updates, manufacturing and gamers expansion remain separate milestones. Windows runtime, DPI/multi-monitor and packaged EXE checks are pending; Linux shared-code checks are not Windows certification.
+Selected-window perching is a Windows implementation preview awaiting target-machine validation. Taskbar anchors, native click-through, continuous hands-free voice, richer document formats, additional/model-driven tools, long-term memory, automatic updates, manufacturing and gamers expansion remain separate milestones. Windows Server frozen EXE/install/upgrade checks have passed; real Windows 11 DPI/multi-monitor acceptance remains pending. Linux shared-code checks are not Windows certification.
 
 The user reported v0.4 works on their Windows machine and explicitly deferred the real-model check while authorizing this voice milestone. That report is not independent Windows certification or tutoring evaluation.
 

@@ -11,6 +11,10 @@
       "bytes": 1022,
       "sha256": "d135b8cbe2c7b12a6bf178af786c624c405ab3cf9d65622b95ad4e3381e29557"
     },
+    ".github/workflows/publish-private-release.yml": {
+      "bytes": 879,
+      "sha256": "db27dc4571c0c4a123d28e06b7172913f863623d6f1b60e5996fe59a379df3ef"
+    },
     ".github/workflows/windows-package.yml": {
       "bytes": 7208,
       "sha256": "384ab031948543eff1c783e89832e0413cb914816e072fcbb1e25cea2164c33a"
@@ -24,8 +28,8 @@
       "sha256": "75ee9a27e628a19264800ff6b9bb66c94e4fac0bf50d72bb427610672c964183"
     },
     "ARCHITECTURE.md": {
-      "bytes": 17026,
-      "sha256": "4e481c2d30336f7bbfba66524051f0274fb5ef0a90e5dc604c01ca4ee4cb7d52"
+      "bytes": 17088,
+      "sha256": "2a2ea7a2b2cab3fc8852af3a4b123d4e26b2322448dd8feab4437df7cf396331"
     },
     "BETA_READINESS.md": {
       "bytes": 3485,
@@ -64,16 +68,16 @@
       "sha256": "1bcc1962ae3264882a2de98027e26ea88a731d56074bca4ba502a76538b251ef"
     },
     "ROADMAP_STATUS.md": {
-      "bytes": 4876,
-      "sha256": "2e38186de06ca61ce717f3fd199c801e0340dcfaad1f6949d50a85f6d1120b8b"
+      "bytes": 5475,
+      "sha256": "ee4bf242a2b5d9b442bb5b9bb531ea143df31e8df1c9cfdd1bc7cdb38fa37257"
     },
     "Seneca.spec": {
       "bytes": 1368,
       "sha256": "a88b8953e8a1db7a3367ae838a615cfc5337ad6b125b8c62cedc29eec44dbfae"
     },
     "TEST_STATUS.md": {
-      "bytes": 17201,
-      "sha256": "bb2cae33844a3e2ef816bb5a05d33894f0fd10a3ec69157329b32ed08ade6670"
+      "bytes": 18646,
+      "sha256": "6bc539802b23f3f59c642112805f2779454a67cd83a34ec9e41e4a6838ad1d05"
     },
     "THIRD_PARTY_LICENSES/DejaVu-LICENSE.txt": {
       "bytes": 4816,
@@ -124,12 +128,12 @@
       "sha256": "875fb38c7e1452ccc72b4c1e7d6f064e231d5dea0134fac59eba93379e39a284"
     },
     "WINDOWS_ACCEPTANCE.md": {
-      "bytes": 12004,
-      "sha256": "6b9faa7f6aa274ebdd95141f67e0d9db5a65d99c6675f44f34a7fed21d780d0c"
+      "bytes": 12081,
+      "sha256": "bb6b183841b13bcd755e37303ad3ee430cc8d876a6aaad6e6ba91c1b3dba2731"
     },
     "WINDOWS_PACKAGING.md": {
-      "bytes": 5680,
-      "sha256": "fb61c14172f7518223f1e3f50a4a95f9389c913d2af1c41065340a12ebfa46c1"
+      "bytes": 6508,
+      "sha256": "26b529cea754c934ac03c2d8341359fbf85aeaccfe918506c7cc96981dce3913"
     },
     "build-installer-windows.cmd": {
       "bytes": 839,
@@ -346,6 +350,42 @@
     "qa/windows-package-verified/windows-portable-voice.json": {
       "bytes": 1116,
       "sha256": "4996b979369b28c1d27658e5c8865cab5cdd04ba5fc5603544321544dad3d6fc"
+    },
+    "qa/windows-updater-verified/SHA256SUMS.txt": {
+      "bytes": 205,
+      "sha256": "3d7987f144aebf54f9ef4607c2673fca81ef1a12fb63d84a0615121fb72693f4"
+    },
+    "qa/windows-updater-verified/build-info.json": {
+      "bytes": 242,
+      "sha256": "a2eb9beee17430079a9e910ce8ba5ca3e6aa4ff8a4e1980877061e0524b99596"
+    },
+    "qa/windows-updater-verified/windows-baseline-package.json": {
+      "bytes": 675,
+      "sha256": "64dc474d89bf8a3b3b26e62ecc1d1b649a7707486b9294dfe5193e281f8930ca"
+    },
+    "qa/windows-updater-verified/windows-installed-package.json": {
+      "bytes": 756,
+      "sha256": "04bb18865f0429dc00d16718ccda2902a3a34a53a7fab9e37bf199e1e406ad9d"
+    },
+    "qa/windows-updater-verified/windows-installer.json": {
+      "bytes": 391,
+      "sha256": "5e956d14d28f8e96a582710011bc0a787709510123f243db3e3535436ced0e52"
+    },
+    "qa/windows-updater-verified/windows-portable-native.json": {
+      "bytes": 1379,
+      "sha256": "4dcc6809dda1f9111478e9446a508fe5a4d1ebc8f5fa542e4209a9a60bb21f10"
+    },
+    "qa/windows-updater-verified/windows-portable-package.json": {
+      "bytes": 756,
+      "sha256": "2e98eb09f77ff2d0e92278c7459e442d235cd52e2fefee5a373e1683bc057448"
+    },
+    "qa/windows-updater-verified/windows-portable-student.json": {
+      "bytes": 870,
+      "sha256": "8244cc4952f1d7e3346310db4fbb96d8ba71457f35ab0372da6fa8dfe45499e5"
+    },
+    "qa/windows-updater-verified/windows-portable-voice.json": {
+      "bytes": 1116,
+      "sha256": "cd7dfe5604c159cc741cb587ed02499fd0b2eb5356e0aa0f7b0ef1c2cea33dfc"
     },
     "requirements-build.txt": {
       "bytes": 40,
@@ -619,6 +659,10 @@
       "bytes": 1593,
       "sha256": "542048369ff5ddb6c29d168217bf9008fa6a73c3302ecb4d06ed6afe0cb9fc91"
     },
+    "tests/test_private_release.py": {
+      "bytes": 2932,
+      "sha256": "157165e7dbebfa42466c5f53df63de98e9b73215f3edf15af02168e317dfc630"
+    },
     "tests/test_release_health.py": {
       "bytes": 2975,
       "sha256": "c578f08c04e74e31dd622dc72f0edee8504567ac61ed85f80a3a5b7d9513d2ea"
@@ -674,6 +718,10 @@
     "tools/collect_dependency_notices.py": {
       "bytes": 1863,
       "sha256": "4b31813de728d042deee9e268165134007f9b630d32ee236603fd6298029ea56"
+    },
+    "tools/publish_private_release.py": {
+      "bytes": 3745,
+      "sha256": "30e8d4ec61286e957762a9295824830380311af5dab552119177d9dd72001935"
     },
     "tools/test_windows_installer.ps1": {
       "bytes": 3190,
