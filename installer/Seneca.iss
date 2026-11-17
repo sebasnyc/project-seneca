@@ -5,7 +5,6 @@
 [Setup]
 AppId={{89A3D183-F635-46AE-9B56-7C997DC53CB0}
 AppName=Seneca
-AppUserModelID=SebastianCanales.Seneca.Desktop
 AppVersion={#AppVersion}
 AppPublisher=Sebastian Canales
 AppPublisherURL=https://github.com/sebasnyc/project-seneca

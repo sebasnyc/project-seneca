@@ -172,8 +172,8 @@
       "sha256": "42bfa1a08305c9bf7e637cbc29e46e3f2fcea4460b860af069edcd3a285c9fdc"
     },
     "installer/Seneca.iss": {
-      "bytes": 1891,
-      "sha256": "508bce11461a026463f4de4f335c514831194c3a8490c6b149254fa02455fcfc"
+      "bytes": 1844,
+      "sha256": "50422119f2ab7f78b489f1cf15597a63f993c9e4d7cd43b297745812ec405390"
     },
     "installer/version_info.txt": {
       "bytes": 735,
