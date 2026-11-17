@@ -36,7 +36,7 @@ class StudyRequest(QDialog):
             from dataclasses import replace
             from .privacy import scrub,policy
             terms=policy(self)['terms']+([config.api_key] if config.api_key else [])
-            self.excerpts=[replace(e,text=scrub(e.text,terms)[0],name=scrub(e.name,terms)[0]) for e in self.excerpts]
+            self.excerpts[:]=[replace(e,text=scrub(e.text,terms)[0],name=scrub(e.name,terms)[0]) for e in self.excerpts]
         if config.kind=='cloud' and RequestPreview(config,turn,self).exec()!=QDialog.DialogCode.Accepted:self.status.setText('Request cancelled. Nothing was sent.');return
         self.token=turn.token;self.send.setEnabled(False);self.apply.setEnabled(False);self.status.setText('Generating from the reviewed task…');self.transport.send(config,turn)
     def success(self,token,result):

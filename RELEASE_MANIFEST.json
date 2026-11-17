@@ -81,7 +81,7 @@
     },
     "TEST_STATUS.md": {
       "bytes": 33230,
-      "sha256": "7d7508272eaa6acb9969f3b20e9a45c680c0dd146dab4123a4f19dde62672549"
+      "sha256": "6ce27c4525010075948986f53f8075578bb9b7f4d668ff743c8f8a6179e24603"
     },
     "THIRD_PARTY_LICENSES/DejaVu-LICENSE.txt": {
       "bytes": 4816,
@@ -1184,8 +1184,8 @@
       "sha256": "9d49c422288260155e79ea4e19be1245ff83683eb11d864f33b8933547bc05cb"
     },
     "seneca_desktop/study_request.py": {
-      "bytes": 4773,
-      "sha256": "5c5df2041669b08b4e6c21c2d13381b4ba848a62da95e59141655cd79c0a43f7"
+      "bytes": 4776,
+      "sha256": "d0a7374d7f4a317175a0c45412d33b0e0bae796aa7033147fe085fa2cf52d45c"
     },
     "seneca_desktop/study_window.py": {
       "bytes": 31409,
@@ -1444,8 +1444,8 @@
       "sha256": "03895eade6382994a35431f41d8f8ca223e6504bdb2f175b9134a58f656f2d09"
     },
     "tests/test_student_update.py": {
-      "bytes": 6628,
-      "sha256": "707314e5e52551b1ed9e2aa5ac8690fd2bab0d104e7164110e35bf7df13b9ec8"
+      "bytes": 7858,
+      "sha256": "41d1fa5c6e07a70cfb23de84a4b7920bc4d922d7172a20367d236a66a0ae4e1a"
     },
     "tests/test_study_tools.py": {
       "bytes": 6466,
