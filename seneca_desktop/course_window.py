@@ -156,7 +156,8 @@ class CourseWindow(QDialog):
         if study.conversation.pending:return
         draft=prefix+' about '+r['name']+'. Level: '+r.get('level','General')+'. Approach: '+r.get('approach','Worked examples')+'.'
         if prefix=='Help me explain this back':draft+=' Ask me to explain one idea, then help me find gaps.'
-        study.input.setPlainText(draft);self.owner.open_quick_chat()
+        existing=study.input.toPlainText().strip()
+        study.input.setPlainText(existing+'\n\n'+draft if existing else draft);self.owner.open_quick_chat()
     def continue_study(self):
         self.sync_workspace();self.owner.workspace_view.study_topic()
         r=self.record()

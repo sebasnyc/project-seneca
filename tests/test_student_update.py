@@ -13,6 +13,13 @@ from seneca_desktop.daily_extras import search_local,quiet_hours
 from seneca_desktop.scratch_canvas import clean_strokes
 
 class StudentUpdateTests(unittest.TestCase):
+    def test_study_template_preserves_an_existing_unsent_draft(self):
+        from seneca_desktop.course_window import CourseWindow
+        drafts=['My unfinished reasoning'];editor=SimpleNamespace(toPlainText=lambda:drafts[-1],setPlainText=drafts.append)
+        study=SimpleNamespace(input=editor,conversation=SimpleNamespace(pending=None))
+        owner=SimpleNamespace(workspace_view=SimpleNamespace(study_topic=lambda:True),ensure_study=lambda:study,open_quick_chat=lambda:None)
+        view=SimpleNamespace(record=lambda:{'name':'Algebra'},sync_workspace=lambda:None,owner=owner)
+        CourseWindow.template(view,'Quiz me');self.assertIn('My unfinished reasoning',drafts[-1]);self.assertIn('Quiz me about Algebra',drafts[-1])
     def test_authenticated_backups_randomized_and_refuse_wrong_password_tampering_kdf(self):
         raw=b'PRIVATE STUDY CONTENT';password='A long private password'
         a=encrypt(raw,password);b=encrypt(raw,password);self.assertNotEqual(a,b);self.assertNotIn(raw,a);self.assertEqual(decrypt(a,password),raw)
