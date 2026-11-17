@@ -38,3 +38,11 @@ speech requires its own key and exact speech-text approval. Speaker choice
 is in Voice & speakers. The local security terminal runs fixed read-only
 checks. Sign-in startup is available only to installed copies.
 0.7.2 protected profiles migrate to schema 2; older apps cannot read it.
+
+0.9: Settings > Today shows deadlines, next focus block and scheduled practice.
+Ctrl+Alt+S opens quick help on Windows while Seneca is running; disable it in
+Settings if preferred. Paste clipboard reads only on your explicit click.
+Syllabus to plan reviews selected snapshots and requires plan approval.
+Unknown dates remain under Unscheduled assignments in the workspace.
+Backup/restore uses readable .seneca-backup study files, excluding all saved
+connection keys/settings. Restore adds separate copies and keeps current work.

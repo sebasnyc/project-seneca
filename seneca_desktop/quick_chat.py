@@ -1,7 +1,7 @@
 """Compact native text/mic controls and reply bubbles; chat never enters the avatar bridge."""
 from PySide6.QtCore import Qt,QTimer
 from PySide6.QtGui import QShortcut,QKeySequence
-from PySide6.QtWidgets import QDialog,QVBoxLayout,QHBoxLayout,QPushButton,QLabel,QPlainTextEdit,QComboBox
+from PySide6.QtWidgets import QDialog,QVBoxLayout,QHBoxLayout,QPushButton,QLabel,QPlainTextEdit,QComboBox,QApplication
 from .theme import STYLE,role
 from .conversation_view import ConversationView
 from .geometry import Rect,chat_positions
@@ -41,12 +41,20 @@ class QuickChat(QDialog):
         row=QHBoxLayout();workspace=QPushButton('Workspace');workspace.clicked.connect(owner.open_workspace);row.addWidget(workspace)
         voice=QPushButton('Voice & speakers');voice.clicked.connect(study.open_voice);row.addWidget(voice)
         connection=QPushButton('AI');connection.clicked.connect(study.open_connections);row.addWidget(connection);layout.addLayout(row)
+        extras=QHBoxLayout();today=QPushButton('Today');today.clicked.connect(owner.open_today);extras.addWidget(today)
+        paste=QPushButton('Paste clipboard');paste.clicked.connect(self.paste_clipboard);extras.addWidget(paste);layout.addLayout(extras)
         self.status=QLabel('Type a question or hold the mic. Nothing is sent until you approve.');self.status.setWordWrap(True);self.status.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.status)
         self.shortcut=QShortcut(QKeySequence('Ctrl+Return'),self);self.shortcut.activated.connect(self.submit)
         self.bubble=ReplyBubble(self)
         study.messageAdded.connect(self.incoming);study.stateChanged.connect(self.status.setText);study.busyChanged.connect(self.set_busy);study.historyChanged.connect(self.refresh_history)
         self.voice_timer=QTimer(self);self.voice_timer.setInterval(150);self.voice_timer.timeout.connect(self.voice_status)
         self.refresh_history()
+    def paste_clipboard(self):
+        text=QApplication.clipboard().text()
+        if not text:self.status.setText('The clipboard has no text.');return
+        if len(text)+len(self.input.toPlainText())>8000:self.status.setText('Clipboard text plus your draft exceeds 8,000 characters. Nothing was pasted.');return
+        self.input.insertPlainText(text);self.status.setText('Clipboard text added to your editable draft. Nothing was sent.')
+
     def refresh_history(self):
         self.chats.blockSignals(True);self.chats.clear()
         for record in self.study.library.records:self.chats.addItem(record['title'],record['id'])
@@ -80,7 +88,7 @@ class QuickChat(QDialog):
         elif voice:self.voice_timer.stop();self.status.setText(voice.status.text())
     def read_aloud(self):
         voice=self.ensure_voice()
-        from .response_format import spoken_response
+        from .conversation_view import spoken_response
         answer=next((m['content'] for m in reversed(self.study.conversation.messages) if m['role']=='assistant'),'')
         if not answer:self.status.setText('There is no tutor reply to read yet.');return
         voice.last_reply=spoken_response(answer);voice.speech.say(voice.last_reply);self.voice_timer.start()

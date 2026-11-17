@@ -116,3 +116,7 @@ Automated Windows Server 2022 checks passed for the actual normal qwindows HWND 
 ## 0.8.0 manual follow-up
 
 Check single click versus double click/drag; quick controls and reply placement across mixed-DPI monitors; real held microphone/transcription; selected physical speakers and system voice compatibility; Fish key/model/voice quality; installed sign-in startup toggle and uninstall; Defender/interface permissions on the student's device; real scanned/text PDF and class slides; full interactive idle update/restart while preserving chats, source snapshots, keys and workspace data. CI fixtures do not certify these interactions.
+
+## 0.9.0 follow-up
+
+Check Ctrl+Alt+S from other applications, conflict handling and disabling/re-enabling, tray-hidden recovery, and cleanup on Quit. Verify Today on a smaller/mixed-DPI display; syllabus dates against real class calendars; review queues across local midnight/timezone changes; backup transfer to another Windows account/device with connections excluded. CI scheduling/backup fixtures do not evaluate real model syllabus accuracy or physical keypress delivery.

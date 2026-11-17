@@ -14,7 +14,7 @@ class PracticeSession(QDialog):
     def __init__(self,model,deck,save,parent=None,indices=None):
         super().__init__(parent);self.model=model;self.deck=deck;self.save=save;self.index=0;self.flipped=False;self.indices=indices if indices is not None else list(range(len(deck['items'])))
         self.setWindowModality(Qt.WindowModality.ApplicationModal);self.setWindowTitle('Seneca · Practice');self.resize(580,570);self.setStyleSheet(STYLE)
-        layout=QVBoxLayout(self);self.heading=QLabel();self.heading.setWordWrap(True);layout.addWidget(self.heading)
+        layout=QVBoxLayout(self);self.heading=QLabel();self.heading.setTextFormat(Qt.TextFormat.PlainText);self.heading.setWordWrap(True);layout.addWidget(self.heading)
         from .conversation_view import ConversationView
         self.card=ConversationView();self.card.setObjectName('conversation');layout.addWidget(self.card,1)
         self.choices=QWidget();self.choice_layout=QVBoxLayout(self.choices);layout.addWidget(self.choices)
@@ -32,7 +32,7 @@ class PracticeSession(QDialog):
         for button in self.group.buttons():self.group.removeButton(button);self.choice_layout.removeWidget(button);button.deleteLater()
         if kind=='quiz':
             for index,choice in enumerate(item['choices']):
-                from .response_format import spoken_response
+                from .conversation_view import spoken_response
                 button=QRadioButton(spoken_response(choice).replace('&','&&'));button.setAccessibleName('Answer '+str(index+1));self.group.addButton(button,index);self.choice_layout.addWidget(button)
         self.check.setText('Check answer' if kind=='quiz' else 'Show answer');self.choices.setVisible(kind=='quiz');self.again.setVisible(False);self.recall.setVisible(False)
     def respond(self):
@@ -47,6 +47,7 @@ class PracticeSession(QDialog):
         self.check.setEnabled(False);self.next.setEnabled(True)
     def record(self,value):
         if not self.flipped:return
+        self.flipped=False
         self.model.attempt(self.deck['id'],self.indices[self.index],value);self.save();self.again.hide();self.recall.hide();self.next.setEnabled(True)
         self.status.setText('Self-reported recall recorded.' if value else 'Marked for another review.')
     def sources(self):
@@ -111,6 +112,9 @@ class WorkspaceWindow(QDialog):
         row=QHBoxLayout();self.button('Add assignment',self.add_task,row);self.button('Remove selected…',self.remove_task,row);layout.addLayout(row)
         row=QHBoxLayout();row.addWidget(QLabel('Available today'));self.budget=QSpinBox();self.budget.setRange(5,600);self.budget.setSingleStep(5);self.budget.setValue(90);self.budget.setSuffix(' min');row.addWidget(self.budget);self.button('Build today’s plan',self.plan,row);layout.addLayout(row)
         self.blocks=QListWidget();self.blocks.setAccessibleName('Today study blocks');layout.addWidget(self.blocks,1)
+        layout.addWidget(QLabel('Unscheduled assignments · dates need review'))
+        self.unscheduled=QListWidget();self.unscheduled.setAccessibleName('Assignments needing deadlines');layout.addWidget(self.unscheduled,1)
+        self.button('Set deadline for selected assignment…',self.schedule_assignment,layout)
         self.button('Start selected focus block',self.start_block,layout);self.add_tab(widget,'Daily plan')
     def build_practice(self):
         widget=QWidget();layout=QVBoxLayout(widget);intro=QLabel('Generate practice from the selected topic and checked source snapshots, then review the content and answer key before saving it. Recall and answer-key matches stay separate from activity progress.');intro.setWordWrap(True);layout.addWidget(intro)
@@ -137,6 +141,10 @@ class WorkspaceWindow(QDialog):
         self.tasks.clear()
         for task in self.model.data['tasks']:
             item=QListWidgetItem(task['name']+f' · {task["minutes"]} min · '+datetime.fromisoformat(task['due']).astimezone().strftime('%b %d %H:%M'));item.setData(Qt.ItemDataRole.UserRole,task['id']);item.setFlags(item.flags()|Qt.ItemFlag.ItemIsUserCheckable);item.setCheckState(Qt.CheckState.Checked if task.get('done') else Qt.CheckState.Unchecked);self.tasks.addItem(item)
+        self.unscheduled.clear()
+        for subject in self.model.data['subjects']:
+            for index,task in enumerate(subject.get('unscheduled',[])):
+                item=QListWidgetItem(subject['name']+' · '+task['name']);item.setData(Qt.ItemDataRole.UserRole,(subject['id'],index));self.unscheduled.addItem(item)
         self.decks.clear()
         for deck in self.model.data['decks']:
             item=QListWidgetItem(deck['name']+f' · {len(deck["items"])} '+deck['kind']);item.setData(Qt.ItemDataRole.UserRole,deck['id']);self.decks.addItem(item)
@@ -235,6 +243,20 @@ class WorkspaceWindow(QDialog):
         subject,topic=self.selected()
         try:self.model.add_task(name.text(),due.dateTime().toPython().astimezone().isoformat(),minutes.value(),subject,topic);self.save();self.refresh()
         except ValueError as error:self.message(error)
+    def schedule_assignment(self):
+        item=self.unscheduled.currentItem()
+        if item is None:self.message('Choose an unscheduled assignment first.');return
+        subject,index=item.data(Qt.ItemDataRole.UserRole);record=self.model.subject(subject);task=record['unscheduled'][index]
+        dialog=QDialog(self);dialog.setWindowTitle('Review assignment deadline');layout=QFormLayout(dialog)
+        label=QLabel(task['name']);label.setTextFormat(Qt.TextFormat.PlainText);layout.addRow(label)
+        due=QDateTimeEdit(QDateTime.currentDateTime().addDays(1));due.setCalendarPopup(True);layout.addRow('Due · local time',due)
+        minutes=QSpinBox();minutes.setRange(5,600);minutes.setValue(task['minutes']);layout.addRow('Estimated minutes',minutes)
+        buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Save|QDialogButtonBox.StandardButton.Cancel);buttons.accepted.connect(dialog.accept);buttons.rejected.connect(dialog.reject);layout.addRow(buttons)
+        if dialog.exec()!=QDialog.DialogCode.Accepted:return
+        topic=task.get('topic')
+        self.model.add_task(task['name'],due.dateTime().toPython().astimezone().isoformat(),minutes.value(),subject,topic)
+        record['unscheduled'].pop(index);self.save();self.refresh()
+
     def task_changed(self,item):
         if self.refreshing:return
         task=next(t for t in self.model.data['tasks'] if t['id']==item.data(Qt.ItemDataRole.UserRole));task['done']=item.checkState()==Qt.CheckState.Checked;self.save()

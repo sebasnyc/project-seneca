@@ -18,7 +18,10 @@ class ControlsWindow(QDialog):
         role(owner.state,'status');layout.addWidget(owner.state)
         def button(text,callback,row=None):
             b=QPushButton(text);b.clicked.connect(callback);(row or layout).addWidget(b);return b
-        role(button('Open study workspace',owner.open_workspace),'primary')
+        role(button('Today · deadlines and review',owner.open_today),'primary')
+        button('Open study workspace',owner.open_workspace)
+        button('Syllabus to plan',owner.open_syllabus)
+        button('Backup and restore',owner.open_backup)
         button('Quick text / microphone',owner.open_quick_chat)
         button('Open full conversation · Mainframe',owner.open_study)
         button('Study tools & local security',lambda:owner.ensure_study().open_tools())
@@ -29,7 +32,7 @@ class ControlsWindow(QDialog):
             saved=QLabel(owner.profile.message);saved.setWordWrap(True);layout.addWidget(saved)
             owner.profile.changed.connect(saved.setText)
         group=QGroupBox('Companion');options=QVBoxLayout(group)
-        for text,action in [('Automatic expressions',owner.auto_action),('Teleport around the desktop',owner.roam_action),('Follow the pointer',owner.attention_action),('Always on top',owner.top_action),('Gentle sounds',owner.sound_action),('Pause motion',owner.pause_action),('Battery saver · 30 FPS target',owner.battery_action),('Launch Seneca when I sign in',owner.startup_action),('Assignment reminders',owner.reminder_action)]:
+        for text,action in [('Automatic expressions',owner.auto_action),('Teleport around the desktop',owner.roam_action),('Follow the pointer',owner.attention_action),('Always on top',owner.top_action),('Gentle sounds',owner.sound_action),('Pause motion',owner.pause_action),('Battery saver · 30 FPS target',owner.battery_action),('Launch Seneca when I sign in',owner.startup_action),('Assignment reminders',owner.reminder_action),('Global quick help · Ctrl+Alt+S',owner.global_help_action)]:
             box=QCheckBox(text);box.setChecked(action.isChecked());box.setEnabled(action.isEnabled())
             action.toggled.connect(box.setChecked);action.changed.connect(lambda a=action,b=box:b.setEnabled(a.isEnabled()))
             box.toggled.connect(lambda v,a=action:a.trigger() if a.isChecked()!=v else None);options.addWidget(box)

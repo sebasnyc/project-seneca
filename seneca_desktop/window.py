@@ -22,6 +22,7 @@ class CompanionWindow(QWidget):
         super().__init__()
         self.last_interaction=time.monotonic()
         self.profile=profile
+        self.today=None;self.syllabus=None;self.backups=None;self.global_help=None
         self.quick=None;self.workspace_view=None;self.workspace_model=None;self.security=None;self.setup=None;self.focus_task=None;self.setup_prompted=False
         self._restoring_profile=True
         self.ready = False
@@ -126,6 +127,9 @@ class CompanionWindow(QWidget):
             self.reminder_timer.start()
             from .startup import supported
             if supported():self.set_startup(self.profile.data.get('startup_enabled',True) is not False)
+        from .global_help import GlobalHelp
+        self.global_help=GlobalHelp(QApplication.instance(),self.open_global_help)
+        if self.profile and self.profile.data.get('global_help_enabled',True) is not False:self.set_global_help(True)
         self.page.setUrl(ORIGIN);self.load_timer.start(25000)
 
     def restore_preferences(self):
@@ -172,6 +176,7 @@ class CompanionWindow(QWidget):
         self.menu=QMenu(self)
         self.menu.addAction('Settings…',self.open_controls)
         self.menu.addAction('Quick chat…',self.open_quick_chat)
+        self.menu.addAction('Today…',self.open_today)
         self.menu.addAction('Study workspace…',self.open_workspace)
         self.menu.addAction('Study…',self.open_study)
         self.menu.addAction('Teleport somewhere',self.teleport_random)
@@ -194,7 +199,35 @@ class CompanionWindow(QWidget):
         from .startup import supported
         self.startup_action=toggle('Launch Seneca when I sign in',self.set_startup,checked=self.profile.data.get('startup_enabled',True) is not False if self.profile else False,enabled=supported())
         self.reminder_action=toggle('Assignment reminders',self.set_reminders,checked=self.profile.data.get('reminders_enabled',True) is not False if self.profile else True)
+        self.global_help_action=toggle('Global quick help · Ctrl+Alt+S',self.set_global_help,checked=False,enabled=__import__('sys').platform=='win32')
         self.pose_actions=[]
+
+    def open_global_help(self):
+        if not self.isVisible():self.show_companion()
+        self.open_quick_chat()
+
+    def set_global_help(self,value):
+        if self.global_help is None:return
+        success=self.global_help.set_enabled(value)
+        self.global_help_action.setChecked(bool(value and success))
+        self.global_help_action.setToolTip(self.global_help.status)
+        if self.profile:self.profile.put('global_help_enabled',bool(value))
+        if not success and self.profile:self.profile.changed.emit(self.global_help.status)
+
+    def open_today(self):
+        from .today_window import TodayWindow
+        if self.today is None:self.today=TodayWindow(self)
+        self.today.show();self.today.raise_();self.today.activateWindow()
+
+    def open_syllabus(self):
+        from .syllabus_window import SyllabusWindow
+        if self.syllabus is None:self.syllabus=SyllabusWindow(self)
+        self.syllabus.show();self.syllabus.raise_();self.syllabus.activateWindow()
+
+    def open_backup(self):
+        from .backup_window import BackupWindow
+        if self.backups is None:self.backups=BackupWindow(self)
+        self.backups.show();self.backups.raise_();self.backups.activateWindow()
 
     def set_startup(self,value):
         from .startup import set_enabled
@@ -297,6 +330,9 @@ class CompanionWindow(QWidget):
 
     def enter_safe_mode(self):
         self.safe_mode=True
+        for panel in (self.workspace_view,self.syllabus):
+            request=getattr(panel,'request',None)
+            if request:request.cancel()
         if self.study:
             self.study.stop_all()
             if self.study.voice:self.study.voice.disable()
@@ -542,6 +578,7 @@ class CompanionWindow(QWidget):
         self.next_teleport=time.monotonic()+random.uniform(25,50)
         if (not self.roaming or not self.ready or self.user_paused or self.focused
                 or self.student_activity in {'thinking','listening','speaking'} or self.perch or self.perch_pending
+                or any(panel and panel.isVisible() for panel in (getattr(self,'today',None),getattr(self,'syllabus',None),getattr(self,'backups',None)))
                 or self.controls.isVisible() or (self.study and self.study.isVisible()) or (self.quick and self.quick.isVisible()) or (self.workspace_view and self.workspace_view.isVisible()) or (self.security and self.security.isVisible())
                 or self.menu.isVisible() or not self.isVisible()):return
         self.teleport_random()
@@ -618,6 +655,9 @@ class CompanionWindow(QWidget):
             return
         self.save_all()
         self.updater.shutdown()
+        if self.global_help:self.global_help.close()
+        for panel in (self.today,self.syllabus,self.backups):
+            if panel:panel.close()
         self._quitting = True
         self.save_timer.stop();self.reminder_timer.stop()
         if self.quick:self.quick.close()

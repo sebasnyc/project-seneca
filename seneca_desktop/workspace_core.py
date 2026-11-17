@@ -23,6 +23,7 @@ class Workspace:
         if not isinstance(self.data.get('attempts'),list):self.data['attempts']=[]
         if not isinstance(self.data.get('earned'),list):self.data['earned']=[]
         if type(self.data.get('gamification')) is not bool:self.data['gamification']=True
+        if type(self.data.get('review_goal')) is not int or not 1<=self.data['review_goal']<=50:self.data['review_goal']=10
         used={d['citation_id'] for d in self.data['documents'] if isinstance(d,dict) and type(d.get('citation_id')) is int and 0<d['citation_id']<1000000}
         counter=max(used,default=0)+1
         seen=set()
@@ -101,7 +102,7 @@ class Workspace:
         item={'id':key(),'name':text(name,80),'kind':kind,'items':items,'subject':subject,'topic':topic,'key_reviewed':bool(verified),'sources':deepcopy(sources) if isinstance(sources,list) else []}
         self.data['decks'].append(item);return item
 
-    def attempt(self,deck,index,answer):
+    def attempt(self,deck,index,answer,now=None):
         item=next((d for d in self.data['decks'] if d['id']==deck),None)
         if item is None or type(index) is not int or not 0<=index<len(item['items']):raise ValueError('Choose a practice item.')
         question=item['items'][index]
@@ -111,8 +112,12 @@ class Workspace:
         else:
             if type(answer) is not bool:raise ValueError('Record Recall or Again.')
             match=answer
+        from .daily_core import instant,schedule,seed_reviews
+        when=instant(now);seed_reviews(self.data)
+        review_key=deck+':'+str(index)
+        self.data['reviews'][review_key]=schedule(self.data['reviews'].get(review_key),match,when)
         event={'id':key(),'deck':deck,'item':index,'match':match,'key_reviewed':item['key_reviewed'],
-               'kind':item['kind'],'subject':item.get('subject'),'topic':item.get('topic'),'when':datetime.now(timezone.utc).isoformat()}
+               'kind':item['kind'],'subject':item.get('subject'),'topic':item.get('topic'),'when':when.isoformat()}
         self.data['attempts'].append(event)
         award=f'practice:{deck}:{index}'
         if award not in self.data['earned']:self.data['earned'].append(award)

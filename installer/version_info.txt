@@ -7,12 +7,12 @@ VSVersionInfo(
     StringFileInfo([StringTable('040904B0', [
       StringStruct('CompanyName', 'Sebastian Canales'),
       StringStruct('FileDescription', 'Seneca desktop study companion'),
-      StringStruct('FileVersion', '0.8.0'),
+      StringStruct('FileVersion', '0.9.0'),
       StringStruct('InternalName', 'Seneca'),
       StringStruct('LegalCopyright', 'Copyright 2026 Sebastian Canales'),
       StringStruct('OriginalFilename', 'Seneca.exe'),
       StringStruct('ProductName', 'Seneca'),
-      StringStruct('ProductVersion', '0.8.0')
+      StringStruct('ProductVersion', '0.9.0')
     ])]),
     VarFileInfo([VarStruct('Translation', [1033, 1200])])
   ]

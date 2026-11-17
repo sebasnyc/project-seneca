@@ -48,7 +48,10 @@ class WorkspaceSmoke(QObject):
             elif self.stage=='hash':
                 if not getattr(self,'hashed',False):return
                 self.finish_checks()
-        except Exception as error:self.finish(False,str(error))
+        except Exception as error:
+            import traceback
+            frame=traceback.extract_tb(error.__traceback__)[-1]
+            self.finish(False,type(error).__name__+': '+str(error)+' at '+Path(frame.filename).name+':'+str(frame.lineno))
         finally:self.busy=False
     def prepare(self):
         legacy={'study':{'provider':{'kind':'cloud','base_url':OPENROUTER_URL,'model':'openrouter/free','api_key':'WORKSPACE-TUTOR-QA-NOT-A-REAL-KEY','free_only':True},
@@ -156,7 +159,80 @@ class WorkspaceSmoke(QObject):
         if sys.platform=='win32':
             assert b'WORKSPACE-TUTOR-QA' not in raw and b'WORKSPACE-FISH-QA' not in raw
             self.mark('saved Windows bytes contain no plaintext tutor/Fish fixture keys')
+        self.daily_checks()
         self.finish(True)
+    def daily_checks(self):
+        from .daily_core import parse_syllabus,import_syllabus,review_queue
+        from datetime import datetime,timezone,timedelta
+        self.window.open_today();today=self.window.today;app=QApplication.instance();app.processEvents()
+        assert today.deadlines.count()>0 and isinstance(today.reviews.item(0).data(__import__('PySide6.QtCore',fromlist=['Qt']).Qt.ItemDataRole.UserRole),dict)
+        today.resume_chat();assert self.window.quick.isVisible()
+        today.start_focus();assert self.study.focus.clock.started is not None and self.window.focus_task
+        self.study.focus.clock.pause();self.study.focus.refresh();self.window.focus_task=None;self.window.workspace_view.hide();self.window.quick.close()
+        assert today.grab().save(str(self.output.parent/(self.output.stem+'-today.png')))
+        self.mark('native Today dashboard links saved conversation, upcoming assignment, focus and bounded review queue')
+        self.window.open_syllabus();syllabus=self.window.syllabus
+        plan={'subject':'SYLLABUS QA FIXTURE','topics':['Review topic'],'assignments':[{'name':'Known deadline','due':(datetime.now(timezone.utc)+timedelta(days=3)).isoformat(),'minutes':40,'topic':'Review topic'},{'name':'Ambiguous deadline','due':None,'minutes':30,'topic':None}]}
+        before=len(self.window.workspace().data['subjects'])
+        from PySide6.QtCore import Qt
+        syllabus.sources.item(0).setCheckState(Qt.CheckState.Checked);syllabus.generate();request=syllabus.request
+        from .study_window import RequestPreview
+        def cancel_syllabus_cloud():
+            dialog=QApplication.activeModalWidget();assert isinstance(dialog,RequestPreview)
+            body=dialog.findChild(QPlainTextEdit).toPlainText();assert 'No request' not in body and 'Mitosis produces' in body
+            dialog.reject()
+        QTimer.singleShot(50,cancel_syllabus_cloud);request.generate();assert request.transport.reply is None;request.close()
+        self.mark('syllabus generation shows full selected source text in cloud preview; Cancel makes no request')
+        def cancel_plan():
+            dialog=QApplication.activeModalWidget();assert dialog.windowTitle()=='Approve syllabus plan';dialog.reject()
+        QTimer.singleShot(50,cancel_plan);syllabus.review(json.dumps(plan));assert len(self.window.workspace().data['subjects'])==before
+        def approve_plan():
+            dialog=QApplication.activeModalWidget();dialog.plan=parse_syllabus(json.dumps(plan));dialog.accept()
+        QTimer.singleShot(50,approve_plan);syllabus.review(json.dumps(plan));assert len(self.window.workspace().data['subjects'])==before+1
+        subject=self.window.workspace().data['subjects'][-1];assert len(subject['unscheduled'])==1
+        view=self.window.workspace_view;view.refresh();assert view.unscheduled.count()==1
+        syllabus.close();self.mark('syllabus review Cancel adds nothing; explicit approval adds a new course and retains unknown dates as unscheduled')
+        model=self.window.workspace();deck=model.data['decks'][0]
+        from .workspace_window import PracticeSession
+        practice=PracticeSession(model,deck,self.window.save_workspace,self.window,[0]);practice.group.button(1).setChecked(True);practice.respond();practice.close()
+        assert model.data['reviews'][deck['id']+':0']['step']==1
+        assert all(not (r['deck']==deck['id'] and r['index']==0) for r in review_queue(model.data))
+        today.refresh();self.mark('native practice updates the saved schedule; a matched question leaves today’s due queue without changing topic activity')
+        quick=self.window.quick;self.window.open_quick_chat();old=quick.input.toPlainText()
+        from unittest.mock import patch
+        with patch('PySide6.QtWidgets.QApplication.clipboard') as clipboard:
+            quick.show();app.processEvents();clipboard.assert_not_called()
+            clipboard.return_value.text.return_value='EXPLICIT CLIPBOARD QA';quick.paste_clipboard();assert 'EXPLICIT CLIPBOARD QA' in quick.input.toPlainText()
+        active=self.study.library.active;self.study.switch_chat(self.legacy_id)
+        with patch.object(self.study.voice.speech,'say') as speak:
+            quick.read_aloud();assert speak.call_count==1 and speak.call_args.args[0]
+        self.study.switch_chat(active);quick.input.setPlainText(old);quick.close();assert self.study.transport.reply is None
+        self.mark('clipboard text is read only on the explicit Paste action and becomes an unsent editable draft')
+        from .backup_core import encode,decode,write_backup,read_backup
+        self.window.save_all();raw=encode(self.window.profile.data)
+        assert b'WORKSPACE-TUTOR-QA-NOT-A-REAL-KEY' not in raw and b'WORKSPACE-FISH-QA-NOT-A-REAL-KEY' not in raw
+        path=self.root/'study.seneca-backup';write_backup(str(path),raw);imported=read_backup(str(path))
+        self.window.open_backup();backup=self.window.backups;count=len(model.data['subjects']);key=self.study.config.api_key
+        saved=self.window.profile.file.save
+        from .profile import ProfileError
+        before_data=json.dumps(self.window.profile.data,sort_keys=True)
+        with patch.object(self.window.profile.file,'save',side_effect=ProfileError('QA save failure')):
+            try:backup.apply(imported)
+            except (ValueError,ProfileError):pass
+            else:raise AssertionError('Failed save was accepted')
+        assert len(self.window.workspace().data['subjects'])==count
+        backup.apply(imported);assert len(self.window.workspace().data['subjects'])==2*count and self.study.config.api_key==key
+        assert self.window.save_all();reloaded=SavedState(root=self.root,protection=self.protection)
+        assert len(reloaded.data['workspace']['subjects'])==2*count
+        backup.close();today.close()
+        self.mark('real backup file excludes tutor/Fish keys; failed protected save preserves current workspace; successful merge/reload retains original connection and separate records')
+        if sys.platform=='win32':
+            from .global_help import GlobalHelp
+            helper=GlobalHelp(app,lambda:None)
+            assert helper.set_enabled(True),helper.status
+            assert helper.registered;helper.close();assert not helper.registered
+            self.mark('actual Windows RegisterHotKey succeeds and unregisters cleanly; cross-app physical keypress remains a manual check')
+
     def finish(self,ok,error=None):
         if self.done:return
         self.done=True;self.timer.stop();self.report.update(status='passed' if ok else 'failed',stage=self.stage,duration_seconds=round(time.monotonic()-self.started,2))
