@@ -22,6 +22,14 @@ class SupportSmoke(QObject):
         self.done=True;self.timer.stop();w=self.window
         try:
             assert w.ready
+            assert [b.text() for b in w.controls.navigation]==['Continue studying','My courses','Ask Seneca','Settings']
+            w.open_preferences();prefs=w.preferences
+            assert [prefs.tabs.tabText(i).replace('&&','&') for i in range(prefs.tabs.count())]==['Companion','AI & Voice','Privacy & Data']
+            assert not prefs.movement.isChecked() and prefs.movement_body.isHidden()
+            prefs.movement.setChecked(True);assert not prefs.movement_body.isHidden();prefs.movement.setChecked(False)
+            prefs.hide();w.open_controls();QApplication.processEvents()
+            self.output.parent.mkdir(parents=True,exist_ok=True);w.controls.grab().save(str(self.output.with_name(self.output.stem+'-menu.png')));w.controls.hide()
+            self.report['checks'].append('four-action menu, three scrollable settings pages and collapsed movement controls remain connected')
             with tempfile.TemporaryDirectory(prefix='SenecaSupportQA-') as temp,patch('PySide6.QtNetwork.QNetworkAccessManager.post',side_effect=AssertionError('Unexpected provider request')),patch('PySide6.QtNetwork.QNetworkAccessManager.get',side_effect=AssertionError('Unexpected internet request')):
                 protection=WindowsProtection() if sys.platform=='win32' else FixtureProtection();w.profile=SavedState(root=temp,protection=protection);w.workspace_model=None
                 model=w.workspace();s=model.add_subject('BIOLOGY QA');t=model.add_topic(s['id'],'Mitosis QA');t.update(notes='Local course notes',checkpoint='Continue with metaphase',drawing=[[[.1,.2],[.3,.4]]],glossary=[{'id':'f'*32,'term':'Mitosis','definition':'Reviewed local definition'}])
@@ -56,6 +64,7 @@ class SupportSmoke(QObject):
                 self.report['checks'].append('Groq free-tier default requires separate key; cloud audio defaults off; public crash report requires explicit sharing; avatar is 20% smaller')
                 self.output.parent.mkdir(parents=True,exist_ok=True)
                 w.web.grab().save(str(self.output.with_name(self.output.stem+'-avatar.png')))
+                w.open_preferences();w.preferences.resize(500,560);QApplication.processEvents();w.preferences.grab().save(str(self.output.with_name(self.output.stem+'-settings.png')));w.preferences.hide()
                 w.palette.hide();w.local_search.hide();w.weekly.hide();w.privacy_panel.hide();w.reports.hide();view.hide();v.show();QApplication.processEvents();v.grab().save(str(self.output.with_name(self.output.stem+'-courses.png')))
                 w.open_weekly();QApplication.processEvents();w.weekly.grab().save(str(self.output.with_name(self.output.stem+'-weekly.png')))
                 w.save_all();w.profile.timer.stop();w.study.shutdown();w.profile=None

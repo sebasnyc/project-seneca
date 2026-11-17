@@ -1,4 +1,4 @@
-# Project Seneca — Student Prototype 0.10.0
+# Project Seneca — Student Prototype 0.10.1
 
 An original student-first desktop companion.
 
@@ -10,13 +10,13 @@ His design combines an ancient-futuristic feel with restrained cyberpunk details
 
 The ivory-and-gold cyberpunk interface uses **Roguepunk** for headings and **Oxanium Medium** for buttons, with **Minecraft** for chat, input and longer explanations. Solar seals, fine gold framing, muted cyan focus accents and a dark inset conversation panel preserve Seneca’s ancient-futuristic identity. Fonts load offline; notices and font provenance are in `THIRD_PARTY_LICENSES`.
 
-**Single-click Seneca** for compact text and hold-to-talk controls, with reply bubbles beside him. Right-click or double-click opens Settings. **Mainframe** is the full Study workspace. Open it from Settings → **Open Mainframe · Study**. The character and workspace share the same white-and-gold palette, with darker mechanical details and small cyan accents.
+**Single-click Seneca** for compact text and hold-to-talk controls, with reply bubbles beside him. Right-click or double-click opens a small menu: **Continue studying**, **My courses**, **Ask Seneca**, and **Settings**. Continue returns to my last course or conversation. **Mainframe** is the full Study workspace, available through Ask Seneca. The character and workspace share the same white-and-gold palette, with darker mechanical details and small cyan accents.
 
 <p><img src="docs/images/seneca-avatar.png" alt="Seneca ivory-and-gold cyberpunk avatar" width="250"> <img src="docs/images/mainframe.png" alt="Seneca mainframe with Minecraft body text" width="420"></p>
 
 ## Windows app builds
 
-**[Download Seneca 0.10.0 for Windows](https://github.com/sebasnyc/project-seneca-downloads/releases/tag/v0.10.0).** The actual Windows executable, upgrade from 0.9.0, encrypted-data restoration and public updater downloads passed automated checks. Free YouTube discovery also passed a live metadata check; availability can change.
+**[Download Seneca 0.10.1 for Windows](https://github.com/sebasnyc/project-seneca-downloads/releases/tag/v0.10.1).** The actual Windows executable, upgrade from 0.9.0, encrypted-data restoration and public updater downloads passed automated checks. Free YouTube discovery also passed a live metadata check; availability can change.
 
 For a build that runs without Python, see [WINDOWS_PACKAGING.md](WINDOWS_PACKAGING.md). The **Windows package** workflow creates a portable ZIP and per-user installer, then checks the actual standalone and installed executables. Builds remain unsigned prototype candidates, with real Windows 11 acceptance tracked separately.
 
@@ -26,7 +26,13 @@ The app icon uses the friendly tilted-head mark in ivory, gold and charcoal.
 
 I keep Seneca’s source private and publish installers in [project-seneca-downloads](https://github.com/sebasnyc/project-seneca-downloads/releases/latest). Your team can download and test it without access to the source repo.
 
-Installed Windows copies check for updates shortly after launch and every six hours. They download a newer stable release, verify its GitHub SHA-256 digest, and install after at least two minutes of inactivity, once tutoring, focus, voice and file operations have finished. Seneca saves your data before installation and restarts afterward. **Settings → Updates** lets you check immediately, install a verified download, or switch automatic updates off. Portable copies use the manual download path.
+Installed Windows copies check for updates shortly after launch and every six hours. They download a newer stable release, verify its GitHub SHA-256 digest, and install after at least two minutes of inactivity, once tutoring, focus, voice and file operations have finished. Seneca saves your data before installation and restarts afterward. **Help & About → Updates** lets you check immediately, install a verified download, or switch automatic updates off. Portable copies use the manual download path.
+
+## A simpler menu
+
+The main menu has four everyday choices. Settings is grouped into **Companion**, **AI & Voice**, and **Privacy & Data**, with movement/perching previews collapsed under advanced controls. Privacy & Data contains backup/restore. **Help & About** contains updates, problem reports, diagnostics, setup and local study/security tools. **Ctrl+Comma** opens Settings directly; **Ctrl+K** can still find every action.
+
+Today and weekly summaries are reached from Courses. Course actions groups syllabus import, revision export and study-pack sharing. Changing menus never sends a question or alters my saved study work.
 
 ## Saved connections and data
 
@@ -40,7 +46,7 @@ Version 0.7.1 and earlier did not save session data, so enter your connection on
 2. Clone this repository, or download and extract the entire ZIP into a writable folder.
 3. Double-click **setup-windows.cmd** once.
 4. Double-click **launch-windows.cmd**.
-5. Seneca appears alone. **Right-click or double-click him** to open **Settings**, then choose **Open Mainframe · Study**. Closing Settings leaves him on the desktop. Running the launcher again restores him and opens Settings.
+5. Seneca appears alone. **Right-click or double-click him** to open the **menu**, then choose **Ask Seneca**. Closing Settings leaves him on the desktop. Running the launcher again restores him and opens Settings.
 
 Node.js is not needed merely to run this build. If rendering fails, use `diagnose-windows.cmd` to see the error. `diagnose-windows.cmd --software-rendering` enables software rendering for GPU or virtual-machine troubleshooting.
 
@@ -90,7 +96,7 @@ The endpoint must support POST `<base URL>/chat/completions` with a non-streamin
 
 ### Course videos
 
-**Settings → My courses → Videos → Find topic videos · free** looks for real video metadata on YouTube's public search page using the visible course/topic query. This path needs no API key, paid search service or AI credits. I check a selected result through YouTube before saving it. Search ranking and working links do not establish educational accuracy; I still review the source and explanation. YouTube can block requests or change its pages, so **Search YouTube in browser** and pasting a chosen link remain available. Seneca does not invent replacement links or bypass access challenges. Optional Data API search is separate, under advanced connection controls.
+**Menu → My courses → Videos → Find topic videos · free** looks for real video metadata on YouTube's public search page using the visible course/topic query. This path needs no API key, paid search service or AI credits. I check a selected result through YouTube before saving it. Search ranking and working links do not establish educational accuracy; I still review the source and explanation. YouTube can block requests or change its pages, so **Search YouTube in browser** and pasting a chosen link remain available. Seneca does not invent replacement links or bypass access challenges. Optional Data API search is separate, under advanced connection controls.
 
 Saved videos open through the official embedded player or my browser. **Mark watched** records my completion locally; **Mark unwatched** reverses it. Opening a video does not mark it completed, and Seneca does not watch my screen or browser history. Status and completion dates stay with my protected workspace and study backups. A manually named link saved without lookup is not described as verified. Live YouTube page compatibility can change; blocked or unsupported responses fail visibly.
 
@@ -106,7 +112,7 @@ Responses are generated by your configured provider and can be wrong. Live-model
 
 ## Today, reviews and keeping my work
 
-**Settings → Today** brings together nearby deadlines, my next study block, a resume-chat button, topics to revisit and a daily review queue. The Today button is also in quick chat. I can set a daily goal of 1–50 distinct review items; it is saved locally. Matches/recall are scheduled for 1, 3, 7, 14, 30 and 60 days. Misses/Again return after 10 minutes and can reappear within the same day. Scheduling uses local practice records, not an AI assessment of mastery. Older practice attempts receive a schedule when I first open the queue.
+**My courses → Today** brings together nearby deadlines, my next study block, a resume-chat button, topics to revisit and a daily review queue. The Today button is also in quick chat. I can set a daily goal of 1–50 distinct review items; it is saved locally. Matches/recall are scheduled for 1, 3, 7, 14, 30 and 60 days. Misses/Again return after 10 minutes and can reappear within the same day. Scheduling uses local practice records, not an AI assessment of mastery. Older practice attempts receive a schedule when I first open the queue.
 
 **Syllabus to plan** uses the reviewed document snapshots I select. It previews the full selected syllabus text before a cloud request, then lets me edit and approve the suggested course, topics, assignment dates and workload estimates. It refuses an oversized selection instead of silently skipping pages. Uncertain dates remain unscheduled; I can set them under **Workspace → Daily plan → Unscheduled assignments**. Import creates a new course and does not overwrite an existing one. I still check dates against the syllabus.
 

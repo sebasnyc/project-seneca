@@ -14,7 +14,6 @@ class TodayWindow(QDialog):
         row=QHBoxLayout();self.button('Courses',owner.open_courses,row);self.button('Weekly summary',owner.open_weekly,row);self.button('Search',owner.open_search,row);layout.addLayout(row)
         self.summary=role(QLabel(),'status');self.summary.setWordWrap(True);layout.addWidget(self.summary)
         self.resume=QPushButton('Resume conversation');self.resume.clicked.connect(self.resume_chat);layout.addWidget(self.resume)
-        row=QHBoxLayout();self.button('Workspace',self.owner.open_workspace,row);self.button('Syllabus to plan…',self.owner.open_syllabus,row);self.button('Backup / restore…',self.owner.open_backup,row);layout.addLayout(row)
         layout.addWidget(role(QLabel('Deadlines · overdue and the next seven days'),'section'))
         self.deadlines=QListWidget();self.deadlines.setFixedHeight(100);layout.addWidget(self.deadlines)
         self.block=QLabel();self.block.setWordWrap(True);layout.addWidget(self.block);self.start=QPushButton('Start next 25-minute study block');self.start.clicked.connect(self.start_focus);layout.addWidget(self.start)

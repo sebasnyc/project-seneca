@@ -76,6 +76,8 @@ class Owner(QWidget):
     def workspace(self):return model
     def save_workspace(self):self.saved+=1
     def open_workspace(self):pass
+    def open_today(self):pass
+    def open_syllabus(self):pass
 owner=Owner();owner.saved=0;saved=[]
 dialog=VideoSearch(owner,s,t,saved.append)
 requests=[]

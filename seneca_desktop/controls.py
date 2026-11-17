@@ -1,58 +1,82 @@
-"""All companion controls live here; closing this window leaves Seneca alone."""
+"""A small launcher, grouped preferences and a separate support panel."""
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QDialog,QVBoxLayout,QLabel,QCheckBox,QHBoxLayout,QPushButton,QComboBox,QGroupBox,QScrollArea,QWidget
+from PySide6.QtWidgets import (QDialog,QVBoxLayout,QLabel,QCheckBox,QHBoxLayout,QPushButton,QComboBox,QGroupBox,QScrollArea,QWidget,QTabWidget,QLayout)
+from .theme import STYLE,PanelHeader,role
 
-from .theme import STYLE, PanelHeader, role
+
+def button(layout,text,callback,primary=False):
+    b=QPushButton(text);b.clicked.connect(callback);layout.addWidget(b)
+    if primary:role(b,'primary')
+    return b
+
+
+def toggle(layout,text,action):
+    box=QCheckBox(text);box.setChecked(action.isChecked());box.setEnabled(action.isEnabled())
+    action.toggled.connect(box.setChecked);action.changed.connect(lambda:box.setEnabled(action.isEnabled()))
+    box.toggled.connect(lambda value:action.trigger() if action.isChecked()!=value else None);layout.addWidget(box);return box
+
 
 class ControlsWindow(QDialog):
     def __init__(self,owner):
-        super().__init__(owner,Qt.WindowType.Tool)
-        self.setWindowTitle('Seneca · Settings');self.resize(480,800)
-        self.setStyleSheet(STYLE)
-        self.setMinimumSize(400,360)
-        outer=QVBoxLayout(self);scroll=QScrollArea();scroll.setWidgetResizable(True);outer.addWidget(scroll)
-        content=QWidget();content.setObjectName("settingsContent");scroll.setWidget(content)
-        layout=QVBoxLayout(content);layout.setContentsMargins(22,20,22,20);layout.setSpacing(12)
-        layout.addWidget(PanelHeader('Companion controls','Settings','Ancient soul. Future companion.'))
-        hint=QLabel('Right-click or double-click Seneca to return here.\nDrag him to move. Closing Settings leaves him on his own.');hint.setWordWrap(True);layout.addWidget(hint)
-        role(owner.state,'status');layout.addWidget(owner.state)
-        def button(text,callback,row=None):
-            b=QPushButton(text);b.clicked.connect(callback);(row or layout).addWidget(b);return b
-        role(button('Today · deadlines and review',owner.open_today),'primary')
-        button('Open study workspace',owner.open_workspace)
-        button('My courses · videos and notes',owner.open_courses)
-        button('Quick actions · Ctrl+K',owner.open_palette)
-        button('Search my study material',owner.open_search)
-        button('Weekly study summary',owner.open_weekly)
-        button('Privacy controls',owner.open_privacy)
-        button('Report a problem',owner.open_reports)
-        button('Reading and quiet hours',owner.open_comfort)
-        quiet=QCheckBox('Quiet Study · mute companion and pause roaming');quiet.setChecked(owner.quiet);quiet.toggled.connect(owner.set_quiet);self.quiet_box=quiet;layout.addWidget(quiet)
-        button('Syllabus to plan',owner.open_syllabus)
-        button('Backup and restore',owner.open_backup)
-        button('Quick text / microphone',owner.open_quick_chat)
-        button('Open full conversation · Mainframe',owner.open_study)
-        button('Study tools & local security',lambda:owner.ensure_study().open_tools())
-        button('Setup guide',owner.open_setup)
-        button('Help and diagnostics · F1',owner.open_health)
-        button('Updates…',owner.open_updates)
-        if owner.profile:
-            saved=QLabel(owner.profile.message);saved.setWordWrap(True);layout.addWidget(saved)
-            owner.profile.changed.connect(saved.setText)
-        group=QGroupBox('Companion');options=QVBoxLayout(group)
-        for text,action in [('Automatic expressions',owner.auto_action),('Teleport around the desktop',owner.roam_action),('Follow the pointer',owner.attention_action),('Always on top',owner.top_action),('Gentle sounds',owner.sound_action),('Pause motion',owner.pause_action),('Battery saver · 30 FPS target',owner.battery_action),('Launch Seneca when I sign in',owner.startup_action),('Assignment reminders',owner.reminder_action),('Global quick help · Ctrl+Alt+S',owner.global_help_action)]:
-            box=QCheckBox(text);box.setChecked(action.isChecked());box.setEnabled(action.isEnabled())
-            action.toggled.connect(box.setChecked);action.changed.connect(lambda a=action,b=box:b.setEnabled(a.isEnabled()))
-            box.toggled.connect(lambda v,a=action:a.trigger() if a.isChecked()!=v else None);options.addWidget(box)
-        layout.addWidget(group)
-        row=QHBoxLayout();button('Teleport now',owner.teleport_random,row);button('Perch on a window…',owner.choose_perch,row).setEnabled(owner.surface_reader.supported);layout.addLayout(row)
-        button('Perch on the taskbar',owner.perch_taskbar).setEnabled(owner.taskbar_reader.supported)
-        row=QHBoxLayout();button('Leave perch',owner.detach_perch,row);button('Return home',owner.reset_position,row);layout.addLayout(row)
+        super().__init__(owner,Qt.WindowType.Tool);self.owner=owner
+        self.setWindowTitle('Seneca · Menu');self.resize(430,550);self.setMinimumSize(360,360);self.setStyleSheet(STYLE)
+        outer=QVBoxLayout(self);scroll=QScrollArea();scroll.setWidgetResizable(True);outer.addWidget(scroll);body=QWidget();body.setObjectName('settingsContent');scroll.setWidget(body)
+        layout=QVBoxLayout(body);layout.setContentsMargins(22,18,22,18);layout.setSpacing(12)
+        layout.addWidget(PanelHeader('Welcome back','Seneca','One step at a time.'))
+        self.navigation=[]
+        for name,callback in [('Continue studying',owner.continue_studying),('My courses',owner.open_courses),('Ask Seneca',owner.open_quick_chat),('Settings',owner.open_preferences)]:
+            b=button(layout,name,lambda checked=False,callback=callback:(self.close(),callback()),primary=not self.navigation);b.setObjectName('primaryNavigation');self.navigation.append(b)
+        layout.addStretch();role(owner.state,'muted');layout.addWidget(owner.state)
+        help_button=button(layout,'Help && About',owner.open_about);help_button.setFlat(True);help_button.setStyleSheet('QPushButton{border:0;background:transparent;padding:2px;text-decoration:underline;}')
+        row=QHBoxLayout();button(row,'Back to Seneca',self.close);button(row,'Quit Seneca',owner.request_quit);layout.addLayout(row)
+
+
+class PreferencesWindow(QDialog):
+    def __init__(self,owner):
+        super().__init__(owner,Qt.WindowType.Tool);self.owner=owner
+        self.setWindowTitle('Seneca · Settings');self.resize(570,640);self.setMinimumSize(430,360);self.setStyleSheet(STYLE)
+        layout=QVBoxLayout(self);layout.addWidget(PanelHeader('Your preferences','Settings','A few choices. Your own pace.'))
+        self.tabs=QTabWidget();layout.addWidget(self.tabs,1)
+        companion=self.page('Companion')
+        self.quiet_box=QCheckBox('Quiet Study');self.quiet_box.setToolTip('Temporarily mute companion sounds and reminders, and pause roaming and pointer tracking.');self.quiet_box.setChecked(owner.quiet);self.quiet_box.toggled.connect(owner.set_quiet);companion.addWidget(self.quiet_box)
+        for name,action in [('Gentle sounds',owner.sound_action),('Pause motion',owner.pause_action),('Always on top',owner.top_action),('Launch Seneca when I sign in',owner.startup_action),('Assignment reminders',owner.reminder_action)]:toggle(companion,name,action)
+        button(companion,'Text size, reduced motion && quiet hours',owner.open_comfort)
+        self.movement=QGroupBox('Movement && advanced controls');self.movement.setCheckable(True);self.movement.setChecked(False);advanced=QVBoxLayout(self.movement);self.movement_body=QWidget();options=QVBoxLayout(self.movement_body);options.setContentsMargins(0,0,0,0)
+        for name,action in [('Automatic expressions',owner.auto_action),('Teleport around the desktop',owner.roam_action),('Follow the pointer',owner.attention_action),('Battery saver · 30 FPS target',owner.battery_action),('Global quick help · Ctrl+Alt+S',owner.global_help_action)]:toggle(options,name,action)
+        button(options,'Perch on a window…',owner.choose_perch).setEnabled(owner.surface_reader.supported)
+        button(options,'Perch on the taskbar',owner.perch_taskbar).setEnabled(owner.taskbar_reader.supported)
+        row=QHBoxLayout();button(row,'Leave perch',owner.detach_perch);button(row,'Return home',owner.reset_position);options.addLayout(row)
+        button(options,'Teleport now',owner.teleport_random)
         preview=QComboBox();preview.setAccessibleName('Preview a movement');preview.addItem('Preview a movement…',None)
         for label,name in [('Stand','idle'),('Look left','left'),('Look right','right'),('Sit','sit'),('Hop','hop'),('Dance','dance'),('Bright eyes','glow')]:preview.addItem(label,name)
         def perform(index):
             if preview.itemData(index):owner.perform(preview.itemData(index));preview.setCurrentIndex(0)
-        preview.activated.connect(perform);layout.addWidget(preview)
-        row=QHBoxLayout();button('Retry avatar',owner.retry,row);button('Quit Seneca',owner.request_quit,row);layout.addLayout(row)
-        button('Back to Seneca',self.close)
-        layout.addWidget(role(QLabel('IVORY / GOLD   ·   SENECA COMPANION'),'section'))
+        preview.activated.connect(perform);options.addWidget(preview);advanced.addWidget(self.movement_body);self.movement_body.setVisible(False);self.movement.toggled.connect(self.movement_body.setVisible);companion.addWidget(self.movement);companion.addStretch()
+        ai=self.page('AI && Voice');note=QLabel('Choose your tutor and voice connections here. Opening settings does not send a request or turn on the microphone.');note.setWordWrap(True);ai.addWidget(note)
+        button(ai,'AI tutor connection',lambda:owner.ensure_study().open_connections())
+        button(ai,'Microphone, transcription & speaker',lambda:owner.ensure_study().open_voice())
+        ai.addStretch()
+        privacy=self.page('Privacy && Data');note=QLabel('Your saved connections and study work stay on this PC. Review cloud-sharing choices and keep a backup here.');note.setWordWrap(True);privacy.addWidget(note)
+        button(privacy,'Privacy && cloud-sharing controls',owner.open_privacy)
+        button(privacy,'Backup && restore',owner.open_backup)
+        if owner.profile:
+            saved=QLabel(owner.profile.message);saved.setWordWrap(True);privacy.addWidget(saved);owner.profile.changed.connect(saved.setText)
+        privacy.addStretch()
+        row=QHBoxLayout();button(row,'Help && About',owner.open_about);button(row,'Back',self.close);layout.addLayout(row)
+        self.tabs.currentChanged.connect(self.remember)
+        if owner.profile:self.tabs.setCurrentIndex(max(0,min(2,owner.profile.data.get('settings_page',0))))
+    def page(self,title):
+        scroll=QScrollArea();scroll.setWidgetResizable(True);body=QWidget();body.setObjectName('settingsContent');scroll.setWidget(body);layout=QVBoxLayout(body);layout.setSpacing(12);layout.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize);self.tabs.addTab(scroll,title);return layout
+    def remember(self,index):
+        if self.owner.profile:self.owner.profile.put('settings_page',index)
+
+
+class AboutWindow(QDialog):
+    def __init__(self,owner):
+        super().__init__(owner,Qt.WindowType.Tool);self.setWindowTitle('Seneca · Help & About');self.resize(470,590);self.setMinimumSize(380,360);self.setStyleSheet(STYLE)
+        outer=QVBoxLayout(self);scroll=QScrollArea();scroll.setWidgetResizable(True);outer.addWidget(scroll);body=QWidget();scroll.setWidget(body);layout=QVBoxLayout(body)
+        from . import __version__
+        layout.addWidget(PanelHeader('Support and updates','Help & About','Seneca '+__version__))
+        note=QLabel('By Sebastian Canales, Seneca’s original artist and art rights holder.\n\nCtrl+K opens quick actions. F1 opens diagnostics.');note.setWordWrap(True);layout.addWidget(note)
+        for name,callback in [('Updates',owner.open_updates),('Report a problem',owner.open_reports),('Help && diagnostics',owner.open_health),('Setup guide',owner.open_setup),('Study tools && local security',lambda:owner.ensure_study().open_tools()),('Retry avatar',owner.retry)]:button(layout,name,callback)
+        layout.addStretch();button(layout,'Back',self.close)

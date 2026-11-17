@@ -23,7 +23,7 @@ class CompanionWindow(QWidget):
         self.last_interaction=time.monotonic()
         self.profile=profile;self.crash_recorder=crash_recorder;self.reports=None;self.privacy_panel=None;self.course_view=None;self.palette=None
         self.taskbar_perched=False;self.quiet=bool(profile and profile.data.get("quiet_study",False));self._quiet_sound=False
-        self.local_search=None;self.weekly=None;self.comfort=None
+        self.local_search=None;self.weekly=None;self.comfort=None;self.preferences=None;self.about=None
         from .perching import TaskbarReader
         self.taskbar_reader=TaskbarReader()
         self.today=None;self.syllabus=None;self.backups=None;self.global_help=None
@@ -116,7 +116,7 @@ class CompanionWindow(QWidget):
         self.load_timer=QTimer(self);self.load_timer.setSingleShot(True)
         self.load_timer.timeout.connect(lambda:self._failed('Avatar startup timed out.','startup_timeout'))
         self.shortcuts=[]
-        for keys,callback in [('Ctrl+K',self.open_palette),('F1',self.open_health),('Ctrl+,',self.open_controls),('Ctrl+Shift+P',lambda:self.set_paused(not self.user_paused)),('Ctrl+Shift+H',self.reset_position)]:
+        for keys,callback in [('Ctrl+K',self.open_palette),('F1',self.open_health),('Ctrl+,',self.open_preferences),('Ctrl+Shift+P',lambda:self.set_paused(not self.user_paused)),('Ctrl+Shift+H',self.reset_position)]:
             shortcut=QShortcut(QKeySequence(keys),self);shortcut.setContext(Qt.ShortcutContext.ApplicationShortcut);shortcut.activated.connect(callback);self.shortcuts.append(shortcut)
         from .updater import Updater
         self.updater=Updater(self,automatic=profile is not None)
@@ -178,16 +178,12 @@ class CompanionWindow(QWidget):
 
     def _create_menu(self):
         self.menu=QMenu(self)
-        self.menu.addAction('Settings…',self.open_controls)
-        self.menu.addAction('Quick chat…',self.open_quick_chat)
-        self.menu.addAction('Today…',self.open_today)
-        self.menu.addAction('Study workspace…',self.open_workspace)
-        self.menu.addAction('Study…',self.open_study)
-        self.menu.addAction('Teleport somewhere',self.teleport_random)
-        self.menu.addAction('Return home',self.reset_position)
-        self.menu.addAction('Help and diagnostics…',self.open_health)
-        self.menu.addAction('Updates…',self.open_updates)
+        self.menu.addAction('Continue studying',self.continue_studying)
+        self.menu.addAction('My courses',self.open_courses)
+        self.menu.addAction('Ask Seneca',self.open_quick_chat)
+        self.menu.addAction('Settings',self.open_preferences)
         self.menu.addSeparator()
+        self.menu.addAction('Help && About',self.open_about)
         self.hide_action=self.menu.addAction('Hide to tray',self.hide_companion)
         self.menu.addAction('Quit Seneca',self.request_quit)
         def toggle(text,callback,checked=False,enabled=True):
@@ -254,6 +250,25 @@ class CompanionWindow(QWidget):
     def save_workspace(self):
         if self.profile and self.workspace_model:self.profile.put('workspace',self.workspace_model.data)
 
+    def continue_studying(self):
+        data=self.profile.data if self.profile else {}
+        if data.get('last_study_place')=='courses' or ('last_study_place' not in data and data.get('active_course')):self.open_courses()
+        else:self.open_quick_chat()
+
+    def open_preferences(self):
+        from .controls import PreferencesWindow
+        if self.preferences is None:self.preferences=PreferencesWindow(self)
+        self.show_menu_panel(self.preferences)
+
+    def open_about(self):
+        from .controls import AboutWindow
+        if self.about is None:self.about=AboutWindow(self)
+        self.show_menu_panel(self.about)
+
+    def show_menu_panel(self,panel):
+        work=self._work_area();panel.resize(min(panel.width(),work.width-12),min(panel.height(),work.height-12))
+        panel.move(*clamp_position(self.x()-panel.width()-20,self.y(),panel.width(),panel.height(),work));panel.show();panel.raise_();panel.activateWindow()
+
     def open_palette(self):
         from .daily_extras import ActionPalette
         if self.palette is None:self.palette=ActionPalette(self)
@@ -275,8 +290,8 @@ class CompanionWindow(QWidget):
 
     def set_quiet(self,value):
         self.quiet=bool(value)
-        if self.controls and hasattr(self.controls,'quiet_box'):
-            self.controls.quiet_box.blockSignals(True);self.controls.quiet_box.setChecked(self.quiet);self.controls.quiet_box.blockSignals(False)
+        if self.preferences:
+            self.preferences.quiet_box.blockSignals(True);self.preferences.quiet_box.setChecked(self.quiet);self.preferences.quiet_box.blockSignals(False)
         if self.quiet:self.cancel_teleport();self.bridge.send('gaze',x=0,y=0)
         self.set_sound(self.sound_action.isChecked())
         if self.profile:self.profile.put('quiet_study',self.quiet)
@@ -299,6 +314,7 @@ class CompanionWindow(QWidget):
         self.workspace_view.refresh();self.workspace_view.show();self.workspace_view.raise_();self.workspace_view.activateWindow()
 
     def open_courses(self):
+        if self.profile:self.profile.put('last_study_place','courses')
         from .course_window import CourseWindow
         if self.course_view is None:self.course_view=CourseWindow(self)
         self.course_view.refresh();self.course_view.show();self.course_view.raise_();self.course_view.activateWindow()
@@ -314,6 +330,7 @@ class CompanionWindow(QWidget):
         self.setup.show();self.setup.raise_();self.setup.activateWindow()
 
     def open_quick_chat(self):
+        if self.profile:self.profile.put('last_study_place','conversation')
         from .quick_chat import QuickChat
         if self.quick is None:self.quick=QuickChat(self,self.ensure_study())
         self.quick.show();self.quick.raise_();self.quick.activateWindow()
@@ -485,6 +502,7 @@ class CompanionWindow(QWidget):
         return self.study
 
     def open_study(self):
+        if self.profile:self.profile.put('last_study_place','conversation')
         study=self.ensure_study();work=self._work_area()
         x=self.x()-study.width()-16
         if x<work.x:x=self.x()+self.width()+16
@@ -660,7 +678,7 @@ class CompanionWindow(QWidget):
         self.next_teleport=time.monotonic()+random.uniform(25,50)
         if (self.quiet or not self.roaming or not self.ready or self.user_paused or self.focused
                 or self.student_activity in {'thinking','listening','speaking'} or self.perch or self.perch_pending
-                or any(panel and panel.isVisible() for panel in (getattr(self,'today',None),getattr(self,'syllabus',None),getattr(self,'backups',None),getattr(self,'course_view',None),getattr(self,'palette',None),getattr(self,'local_search',None)))
+                or any(panel and panel.isVisible() for panel in (getattr(self,'today',None),getattr(self,'syllabus',None),getattr(self,'backups',None),getattr(self,'course_view',None),getattr(self,'palette',None),getattr(self,'local_search',None),getattr(self,'preferences',None),getattr(self,'about',None)))
                 or self.controls.isVisible() or (self.study and self.study.isVisible()) or (self.quick and self.quick.isVisible()) or (self.workspace_view and self.workspace_view.isVisible()) or (self.security and self.security.isVisible())
                 or self.menu.isVisible() or not self.isVisible()):return
         self.teleport_random()
@@ -738,7 +756,7 @@ class CompanionWindow(QWidget):
         self.save_all()
         self.updater.shutdown()
         if self.global_help:self.global_help.close()
-        for panel in (self.today,self.syllabus,self.backups,self.reports,self.privacy_panel,self.course_view,self.palette,self.local_search,self.weekly,self.comfort):
+        for panel in (self.today,self.syllabus,self.backups,self.reports,self.privacy_panel,self.course_view,self.palette,self.local_search,self.weekly,self.comfort,self.preferences,self.about):
             if panel:panel.close()
         self._quitting = True
         self.save_timer.stop();self.reminder_timer.stop()

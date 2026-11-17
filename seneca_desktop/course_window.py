@@ -2,7 +2,7 @@
 from datetime import datetime
 from copy import deepcopy
 from PySide6.QtCore import Qt,QDateTime
-from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QComboBox,QPushButton,QTabWidget,QWidget,QPlainTextEdit,QListWidget,QListWidgetItem,QInputDialog,QMessageBox,QFileDialog,QDateTimeEdit,QSpinBox,QFormLayout,QDialogButtonBox,QCheckBox,QScrollArea,QLayout)
+from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QComboBox,QPushButton,QTabWidget,QWidget,QPlainTextEdit,QListWidget,QListWidgetItem,QInputDialog,QMessageBox,QFileDialog,QDateTimeEdit,QSpinBox,QFormLayout,QDialogButtonBox,QCheckBox,QScrollArea,QLayout,QToolButton,QMenu)
 from .theme import STYLE,PanelHeader,role
 from .workspace_core import key,text
 from .course_core import LEVELS,APPROACHES,make_revision,study_pack
@@ -15,10 +15,13 @@ class CourseWindow(QDialog):
         layout=QVBoxLayout(self);layout.addWidget(PanelHeader('A place for your learning','Courses','Continue at your own pace.'))
         row=QHBoxLayout();self.courses=QComboBox();self.courses.setAccessibleName('Saved courses');self.courses.currentIndexChanged.connect(self.select_course);row.addWidget(self.courses,1)
         self.topics=QComboBox();self.topics.setAccessibleName('Course topic');self.topics.currentIndexChanged.connect(self.select_topic);row.addWidget(self.topics,1);layout.addLayout(row)
-        row=QHBoxLayout();self.button('Ask Seneca',lambda:self.template('Help me understand'),row);self.button('Continue studying',self.continue_study,row);self.button('Review',self.review,row);layout.addLayout(row)
+        row=QHBoxLayout();self.button('Today',owner.open_today,row);self.button('Ask Seneca',lambda:self.template('Help me understand'),row);self.button('Continue studying',self.continue_study,row);self.button('Review',self.review,row);layout.addLayout(row)
         self.tabs=QTabWidget();layout.addWidget(self.tabs,1)
         self.build_notes();self.build_videos();self.build_practice();self.build_plan();self.build_scratch();self.build_terms()
-        row=QHBoxLayout();self.button('Manage subjects / topics',owner.open_workspace,row);self.button('Export revision pack',self.export_revision,row);self.button('Share study pack',self.export_pack,row);layout.addLayout(row)
+        row=QHBoxLayout();self.button('Manage classes && study material',owner.open_workspace,row)
+        more=QToolButton();more.setText('Course actions');more.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup);menu=QMenu(more)
+        for name,callback in [('Import syllabus',owner.open_syllabus),('Export revision pack',self.export_revision),('Share study pack',self.export_pack)]:menu.addAction(name,callback)
+        more.setMenu(menu);row.addWidget(more);layout.addLayout(row)
         self.tabs.currentChanged.connect(self.remember_tab)
         self.status=role(QLabel('Your courses stay on this PC and resume when you return.'),'status');self.status.setWordWrap(True);self.status.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.status)
     def button(self,name,callback,layout):
