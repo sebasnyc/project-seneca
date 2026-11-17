@@ -720,8 +720,8 @@
       "sha256": "4b31813de728d042deee9e268165134007f9b630d32ee236603fd6298029ea56"
     },
     "tools/publish_private_release.py": {
-      "bytes": 3745,
-      "sha256": "30e8d4ec61286e957762a9295824830380311af5dab552119177d9dd72001935"
+      "bytes": 3804,
+      "sha256": "6d0a4e45f6a7a49d88ba547fc13ea9614eafcb510581f616065b2944cc2965d0"
     },
     "tools/test_windows_installer.ps1": {
       "bytes": 3190,

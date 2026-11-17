@@ -51,7 +51,9 @@ def files(tag, build):
     if set(expected) != {p.name for p in targets}:
         raise ValueError('Checksums must cover exactly the installer and portable ZIP.')
     for p in targets:
-        if hashlib.file_digest(p.open('rb'), 'sha256').hexdigest() != expected[p.name]:
+        with p.open('rb') as source:
+            digest = hashlib.file_digest(source, 'sha256').hexdigest()
+        if digest != expected[p.name]:
             raise ValueError('Artifact checksum mismatch.')
     return targets + [root / 'dist/SHA256SUMS.txt', root / 'dist/build-info.json']
 
