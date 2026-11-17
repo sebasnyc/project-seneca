@@ -17,6 +17,7 @@ on:
       - 'seneca_desktop/smoke.py'
       - 'seneca_desktop/update_window.py'
       - 'seneca_desktop/profile_smoke.py'
+      - 'seneca_desktop/workspace_smoke.py'
       - 'seneca_desktop/package_smoke.py'
       - 'tools/check_windows_package.ps1'
       - 'tools/test_windows_installer.ps1'
@@ -75,6 +76,7 @@ jobs:
           ./tools/check_windows_package.ps1 -Executable dist/Seneca/Seneca.exe -Output qa/windows-portable-package.json
           ./tools/check_windows_package.ps1 -Executable dist/Seneca/Seneca.exe -Output qa/windows-portable-student.json -Mode "--student-smoke"
           ./tools/check_windows_package.ps1 -Executable dist/Seneca/Seneca.exe -Output qa/windows-portable-voice.json -Mode "--voice-smoke"
+          ./tools/check_windows_package.ps1 -Executable dist/Seneca/Seneca.exe -Output qa/windows-workspace.json -Mode "--workspace-smoke"
           ./tools/check_windows_package.ps1 -Executable dist/Seneca/Seneca.exe -Output qa/windows-portable-native.json -Mode "--smoke-test"
       - name: Test native Windows taskbar eligibility
         run: |

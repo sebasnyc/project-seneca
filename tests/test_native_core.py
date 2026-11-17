@@ -58,3 +58,14 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(json.loads(sent[0]),{'type':'pose','value':'sit'})
 
 if __name__=='__main__':unittest.main()
+
+class ChatPlacementTests(unittest.TestCase):
+    def test_controls_and_reply_stay_visible_without_overlap_at_screen_edges(self):
+        from seneca_desktop.geometry import Rect,chat_positions
+        for work,anchor in [(Rect(0,0,800,800),Rect(530,480,250,320)),(Rect(-1280,0,1280,720),Rect(-300,400,250,320)),(Rect(0,0,1366,768),Rect(1100,448,250,320))]:
+            quick,bubble=chat_positions(anchor,work,(410,280),(420,310))
+            for point,size in [(quick,(410,280)),(bubble,(420,310))]:
+                self.assertGreaterEqual(point[0],work.x);self.assertGreaterEqual(point[1],work.y)
+                self.assertLessEqual(point[0]+size[0],work.x+work.width);self.assertLessEqual(point[1]+size[1],work.y+work.height)
+            intersection=max(0,min(quick[0]+410,bubble[0]+420)-max(quick[0],bubble[0]))*max(0,min(quick[1]+280,bubble[1]+310)-max(quick[1],bubble[1]))
+            self.assertEqual(intersection,0)

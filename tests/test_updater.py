@@ -82,3 +82,30 @@ print('Native updater verified redirects, hashes, bounds, cancellation and save-
 '''
         r=subprocess.run([sys.executable,'-c',textwrap.dedent(code)],env={**os.environ,'QT_QPA_PLATFORM':'offscreen'},capture_output=True,text=True,timeout=25)
         self.assertEqual(r.returncode,0,r.stdout+r.stderr)
+
+    def test_migration_and_install_checkpoint_show_saved_success_without_network(self):
+        code=r'''
+from types import SimpleNamespace
+from unittest.mock import patch
+from PySide6.QtWidgets import QApplication,QWidget
+from seneca_desktop.updater import Updater
+from seneca_desktop.update_window import UpdateWindow
+from seneca_desktop import __version__
+app=QApplication([])
+class Profile:
+    def __init__(self,data,schema=2):self.data=data;self.file=SimpleNamespace(loaded_schema=schema)
+    def put(self,key,value):self.data[key]=value
+    def flush(self):return True
+for data,schema in [({},1),({'app_version':'0.7.2'},2),({'updates':{'last_checked':'2026-11-16T12:00:00+00:00','pending_install':{'version':__version__,'from_version':'0.7.2'}}},2)]:
+    owner=QWidget();owner.profile=Profile(data,schema)
+    with patch('seneca_desktop.updater.QNetworkAccessManager.get',side_effect=AssertionError('Unexpected network')):
+        owner.updater=Updater(owner)
+        assert owner.updater.just_updated and owner.updater.last_installed==__version__
+        assert owner.profile.data['updates']['pending_install'] is None
+        panel=UpdateWindow(owner)
+        assert __version__ in panel.install_time.text() and 'saved data' in panel.status.text()
+        if 'last_checked' in data['updates']:assert 'Never' not in panel.check_time.text()
+        owner.updater.shutdown();panel.close()
+'''
+        r=subprocess.run([sys.executable,'-c',textwrap.dedent(code)],env={**os.environ,'QT_QPA_PLATFORM':'offscreen'},capture_output=True,text=True,timeout=15)
+        self.assertEqual(r.returncode,0,r.stdout+r.stderr)

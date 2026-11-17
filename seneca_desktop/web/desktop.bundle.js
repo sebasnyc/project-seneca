@@ -32140,9 +32140,10 @@ void main() {
     requestAnimationFrame(render);
     connect();
     setTimeout(statusTick, 250);
-    let down = null, moving = false;
+    let down = null, moving = false, clickTimer = null;
     canvas.addEventListener("pointerdown", (event) => {
       if (event.button === 0) {
+        clearTimeout(clickTimer);
         down = { x: event.clientX, y: event.clientY };
         moving = false;
       }
@@ -32154,15 +32155,23 @@ void main() {
       } else if (!host && avatar) avatar.setGaze(event.clientX / innerWidth * 2 - 1, 1 - event.clientY / innerHeight * 2);
     });
     canvas.addEventListener("pointerup", () => {
+      if (down && !moving) {
+        clearTimeout(clickTimer);
+        clickTimer = setTimeout(() => host?.openQuickChat(), 260);
+      }
       down = null;
       moving = false;
     });
     canvas.addEventListener("pointercancel", () => {
+      clearTimeout(clickTimer);
       down = null;
       moving = false;
     });
     canvas.style.transformOrigin = "50% 80%";
-    canvas.addEventListener("dblclick", () => host?.openSettings());
+    canvas.addEventListener("dblclick", () => {
+      clearTimeout(clickTimer);
+      host?.openSettings();
+    });
     addEventListener("contextmenu", (event) => {
       event.preventDefault();
       host?.openSettings();

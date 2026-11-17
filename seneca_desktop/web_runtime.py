@@ -90,6 +90,7 @@ class AvatarBridge(QObject):
     failure = Signal(str)
     drag = Signal()
     settings = Signal()
+    quickChat = Signal()
 
     @Slot(str)
     def ready(self, payload):
@@ -114,6 +115,10 @@ class AvatarBridge(QObject):
     @Slot()
     def openSettings(self):
         self.settings.emit()
+
+    @Slot()
+    def openQuickChat(self):
+        self.quickChat.emit()
 
     @staticmethod
     def _parse(payload):

@@ -3,7 +3,7 @@ from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QApplication, QDialog, QLabel, QMessageBox, QPushButton, QVBoxLayout,
-    QScrollArea, QWidget, QLayout, QSizePolicy, QCheckBox,
+    QScrollArea, QWidget, QLayout, QSizePolicy, QCheckBox, QProgressBar,
 )
 from . import __version__
 from .theme import STYLE, PanelHeader, role
@@ -43,6 +43,11 @@ class UpdateWindow(QDialog):
         self.automatic.setChecked(self.updater.enabled if self.updater else True)
         if self.updater:self.automatic.toggled.connect(self.updater.set_enabled)
         layout.addWidget(self.automatic)
+        self.check_time=QLabel('Last checked · Never');self.check_time.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.check_time)
+        self.install_time=QLabel('');self.install_time.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.install_time)
+        self.progress=QProgressBar();self.progress.setRange(0,100);self.progress.hide();layout.addWidget(self.progress)
+        self.status = QLabel('No update check has been made.');self.status.setTextFormat(Qt.TextFormat.PlainText);self.status.setWordWrap(True)
+        self.status.setAccessibleName('Update status');layout.addWidget(role(self.status,'status'))
         self.scan_button=QPushButton('Check for updates now')
         if self.updater:self.scan_button.clicked.connect(self.updater.check)
         layout.addWidget(self.scan_button)
@@ -62,13 +67,9 @@ class UpdateWindow(QDialog):
             '2. Your Windows-protected saved connections, settings, chat and drafts are kept outside the install folder. Quit Seneca before running a downloaded installer manually.\n\n'
             '3. Run the downloaded Setup.exe using the same install folder. You do not need to uninstall first. For a portable copy, extract the full new ZIP into a separate folder and run that copy.'
         )
-        steps.setWordWrap(True)
+        steps.setWordWrap(True);steps.hide()
+        manual=QPushButton('Manual installation instructions');manual.clicked.connect(lambda:steps.setVisible(not steps.isVisible()));layout.addWidget(manual)
         layout.addWidget(steps)
-        self.status = QLabel('No update check has been made.')
-        self.status.setTextFormat(Qt.TextFormat.PlainText)
-        self.status.setWordWrap(True)
-        self.status.setAccessibleName('Update status')
-        layout.addWidget(role(self.status, 'status'))
         self.copy_button = QPushButton('Copy download page link')
         self.copy_button.clicked.connect(self.copy_link)
         layout.addWidget(self.copy_button)
@@ -85,6 +86,12 @@ class UpdateWindow(QDialog):
     def refresh(self):
         service=self.updater
         self.status.setText(service.status)
+        from PySide6.QtCore import QDateTime,QLocale
+        when=QDateTime.fromString(service.last_checked,Qt.DateFormat.ISODate)
+        self.check_time.setText('Last checked · '+(QLocale().toString(when.toLocalTime(),QLocale.FormatType.ShortFormat) if when.isValid() else 'Never'))
+        self.install_time.setText('Last successful update · '+service.last_installed if service.last_installed else 'Installed version · '+__version__)
+        self.progress.setVisible(service.phase=='downloading')
+        self.progress.setValue(service.progress or 0)
         self.scan_button.setEnabled(service.reply is None and service.phase not in {'ready','installing'})
         self.cancel_button.setEnabled(service.phase in {'checking','downloading','ready'})
         self.install_button.setEnabled(service.phase in {'available','ready'} and service.install_directory() is not None)

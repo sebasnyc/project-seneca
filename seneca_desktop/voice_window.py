@@ -3,10 +3,11 @@ from .theme import PanelHeader
 from .conversation_view import spoken_response
 import uuid
 from PySide6.QtCore import Qt,QEvent,QMicrophonePermission,QByteArray,QBuffer,QIODevice,QUrl
-from PySide6.QtWidgets import (QApplication,QDialog,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,QCheckBox,QComboBox,QDialogButtonBox)
+from PySide6.QtWidgets import (QApplication,QDialog,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,QCheckBox,QComboBox,QDialogButtonBox,QScrollArea,QWidget,QLayout,QSizePolicy)
 from .study_window import ProviderDialog,STYLE
 from .voice_core import TranscriptionConfig
-from .voice_devices import Microphone,SystemSpeech
+from .voice_devices import Microphone
+from .speech_router import SpeechRouter as SystemSpeech
 from .voice_transport import TranscriptionTransport
 
 class VoiceProviderDialog(ProviderDialog):
@@ -54,14 +55,16 @@ class VoiceWindow(QDialog):
     draftReady=Signal(str)
     activity=Signal(str)
     def __init__(self,parent=None,profile=None):
-        super().__init__(parent,Qt.WindowType.Tool);self.setWindowTitle('Seneca · Voice');self.resize(580,660);self.setStyleSheet(STYLE)
-        self.profile=profile
+        super().__init__(parent,Qt.WindowType.Tool);self.setWindowTitle('Seneca · Voice');self.resize(620,730);self.setStyleSheet(STYLE)
+        self.profile=profile;self.quick_host=None;self.speech_review=None
         self.config=None;self.pending=None;self.review=None;self.queued_clip=None;self.held=False;self.epoch=0;self.tutor_busy=False;self.last_reply='';self.activity_state='idle';self.speech_voices=[]
         self.capture=Microphone(self);self.transport=TranscriptionTransport(self);self.speech=SystemSpeech(self)
         self.capture.started.connect(self.started);self.capture.elapsed.connect(self.elapsed);self.capture.finished.connect(self.review_clip);self.capture.failed.connect(self.fail)
         self.transport.succeeded.connect(self.transcribed);self.transport.failed.connect(self.failed);self.transport.cancelled.connect(self.cancelled)
         self.speech.active.connect(self.speaking);self.speech.failed.connect(self.speech_failed)
-        layout=QVBoxLayout(self)
+        outer=QVBoxLayout(self);scroll=QScrollArea();scroll.setWidgetResizable(True);outer.addWidget(scroll)
+        content=QWidget();content.setObjectName('settingsContent');scroll.setWidget(content)
+        layout=QVBoxLayout(content);layout.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
         layout.addWidget(PanelHeader('Audio controls','Voice','Speak when you choose. Listen when you ask.'))
         self.enabled=QCheckBox('Enable push-to-talk for this session');layout.addWidget(self.enabled);self.enabled.toggled.connect(self.enable_changed)
         connection=QHBoxLayout();self.connection=QLabel('No transcription provider configured');self.connection.setWordWrap(True);self.connection.setTextFormat(Qt.TextFormat.PlainText);connection.addWidget(self.connection,1)
@@ -71,20 +74,38 @@ class VoiceWindow(QDialog):
         self.record=QPushButton('Hold to talk · up to 20 seconds');self.record.setAutoDefault(False)
         self.record.pressed.connect(self.press);self.record.released.connect(self.release);layout.addWidget(self.record)
         self.indicator=QLabel('Microphone off');self.indicator.setAccessibleName('Recording indicator');self.indicator.setWordWrap(True);self.indicator.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.indicator)
-        self.spoken=QCheckBox('Read new tutor replies aloud · system voice');self.spoken.toggled.connect(self.speech_changed);layout.addWidget(self.spoken)
+        speech=QHBoxLayout();self.speech_mode=QComboBox();self.speech_mode.addItem('Installed system voice','system');self.speech_mode.addItem('Fish Audio · reviewed cloud speech','fish');speech.addWidget(self.speech_mode,1)
+        self.fish_button=QPushButton('Fish Audio settings…');self.fish_button.clicked.connect(self.configure_fish);speech.addWidget(self.fish_button);layout.addLayout(speech)
+        self.output=QComboBox();self.output.setAccessibleName('Speaker output');layout.addWidget(self.output)
+        self.refresh_outputs=QPushButton('Refresh speaker outputs');self.refresh_outputs.clicked.connect(self.load_outputs);layout.addWidget(self.refresh_outputs)
+        self.spoken=QCheckBox('Read new replies · Fish Audio asks for text review');self.spoken.toggled.connect(self.speech_changed);layout.addWidget(self.spoken)
         self.voices=QComboBox();self.voices.setAccessibleName('System voice');self.voices.addItem('Enable spoken replies to load installed voices');self.voices.currentIndexChanged.connect(self.select_voice);layout.addWidget(self.voices)
         playback=QHBoxLayout();self.read_last=QPushButton('Read last reply');self.read_last.clicked.connect(self.read_reply);playback.addWidget(self.read_last)
         self.stop=QPushButton('Stop voice / discard recording');self.stop.clicked.connect(self.cancel);playback.addWidget(self.stop);layout.addLayout(playback)
         self.status=QLabel('Voice starts off. Recordings are held only in memory. Review audio before upload, then review the transcript in Study before pressing Send. Closing this panel switches voice off.');self.status.setWordWrap(True);self.status.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.status)
-        note=QLabel('No wake word or background listening. Transcription and tutoring are separate requests. Playback uses the system default output. Stop cannot recall audio already sent to a provider.');note.setWordWrap(True);note.setStyleSheet('font-size:11px;color:#6b6659');layout.addWidget(note)
+        note=QLabel('No wake word or background listening. Transcription and tutoring are separate requests. Playback uses your selected speaker or the system default. Stop cannot recall text or audio already sent to a provider.');note.setWordWrap(True);note.setStyleSheet('font-size:11px;color:#6b6659');layout.addWidget(note)
         close=QPushButton('Close voice');close.clicked.connect(self.close);layout.addWidget(close);self.sync()
+        from .fish_audio import FishConfig
+        fish=self.profile.data.get('fish_audio') if self.profile else None
+        if isinstance(fish,dict):
+            try:self.speech.config=FishConfig(**fish).validated()
+            except (TypeError,ValueError):pass
+        preferred=self.profile.data.get('speech_provider','system') if self.profile else 'system'
+        self.speech_mode.setCurrentIndex(1 if preferred=='fish' else 0)
+        self.speech_mode.currentIndexChanged.connect(self.speech_mode_changed)
+        if hasattr(self.speech,'reviewRequested'):self.speech.reviewRequested.connect(self.review_speech)
+        if hasattr(self.speech,'generating'):self.speech.generating.connect(self.speech_generating)
+        self.load_outputs();self.output.currentIndexChanged.connect(self.output_changed)
+        if hasattr(self.speech,'set_mode'):self.speech.set_mode(self.speech_mode.currentData())
+        self.voices.setVisible(self.speech_mode.currentData()=='system')
+        for label in content.findChildren(QLabel):label.setSizePolicy(QSizePolicy.Policy.Preferred,QSizePolicy.Policy.Minimum)
         saved=self.profile.data.get('transcription') if self.profile else None
         if isinstance(saved,dict):
             try:self.set_config(TranscriptionConfig(**saved))
             except (TypeError,ValueError):self.status.setText('Saved transcription connection needs review.')
 
     @property
-    def busy(self):return bool(self.pending or self.review or self.queued_clip or self.capture.recording or self.held)
+    def busy(self):return bool(self.pending or self.speech_review or self.review or self.queued_clip or self.capture.recording or self.held)
     def set_activity(self,value):self.activity_state=value;self.activity.emit(value)
     def sync(self):
         active=self.enabled.isChecked() and not self.tutor_busy
@@ -93,13 +114,72 @@ class VoiceWindow(QDialog):
         self.stop.setEnabled(self.busy or self.speech.reading);self.read_last.setEnabled(self.spoken.isChecked() and bool(self.last_reply) and not self.busy and not self.tutor_busy)
         self.voices.setEnabled(self.spoken.isChecked() and not self.busy)
 
+    def capture_visible(self):return self.isVisible() or bool(self.quick_host and self.quick_host.isVisible())
+    def record_held(self):return self.record.isDown() or bool(self.quick_host and self.quick_host.mic.isDown())
+    def capture_active(self):return self.isActiveWindow() or bool(self.quick_host and self.quick_host.isActiveWindow())
+
+    def load_outputs(self):
+        from PySide6.QtMultimedia import QMediaDevices
+        stored=self.profile.data.get('speech_output') if self.profile else None
+        if self.output.count():
+            value=self.output.currentData();stored=value.hex() if isinstance(value,bytes) else None
+        identity=None
+        try:identity=bytes.fromhex(stored) if isinstance(stored,str) else None
+        except ValueError:pass
+        self.output.blockSignals(True);self.output.clear();self.output.addItem('Speakers · System default',None)
+        for device in QMediaDevices.audioOutputs():self.output.addItem(device.description(),bytes(device.id()))
+        if identity is not None:
+            index=self.output.findData(identity)
+            if index<0:self.output.addItem('Previously selected output · unavailable',identity);index=self.output.count()-1
+            self.output.setCurrentIndex(index)
+        self.output.blockSignals(False);self.output_changed()
+
+    def output_changed(self,*_):
+        identity=self.output.currentData()
+        if hasattr(self.speech,'set_output'):self.speech.set_output(identity)
+        if self.profile:self.profile.put('speech_output',identity.hex() if isinstance(identity,bytes) else None)
+
+    def speech_mode_changed(self,*_):
+        self.spoken.setChecked(False);self.speech.stop()
+        if hasattr(self.speech,'set_mode'):self.speech.set_mode(self.speech_mode.currentData())
+        self.voices.setVisible(self.speech_mode.currentData()=='system')
+        if self.profile:self.profile.put('speech_provider',self.speech_mode.currentData())
+        self.status.setText('Speech provider selected. Nothing was sent or played.');self.sync()
+
+    def configure_fish(self):
+        from .fish_window import FishDialog
+        dialog=FishDialog(getattr(self.speech,'config',None),self)
+        if dialog.exec()!=QDialog.DialogCode.Accepted:return
+        self.speech.stop();self.speech.config=dialog.config
+        if self.profile:
+            from dataclasses import asdict
+            self.profile.put('fish_audio',asdict(dialog.config));self.profile.flush()
+        self.status.setText('Fish Audio connection saved. Each speech request shows the exact text before sending.')
+
+    def review_speech(self,text):
+        from .fish_window import SpeechReview
+        config=getattr(self.speech,'config',None)
+        if config is None:self.configure_fish();return
+        parent=self if self.isVisible() else self.quick_host or self
+        epoch=self.epoch;dialog=SpeechReview(config,text,parent);self.speech_review=dialog;self.sync()
+        accepted=dialog.exec()==QDialog.DialogCode.Accepted;self.speech_review=None
+        if not accepted or epoch!=self.epoch or not self.capture_visible():
+            self.status.setText('Speech request cancelled. Nothing was sent.');self.sync();return
+        try:self.speech.send_fish(dialog.value)
+        except ValueError as error:self.status.setText(str(error))
+        self.sync()
+
+    def speech_generating(self,value):
+        self.set_activity('thinking' if value else 'idle')
+        self.status.setText('Generating approved Fish Audio speech…' if value else 'Speech generation finished.');self.sync()
+
     def enable_changed(self,value):
         if value:self.refresh_devices()
         else:self.cancel()
         self.sync()
     def refresh_devices(self):
         from PySide6.QtMultimedia import QMediaDevices
-        old=self.devices.currentData();self.devices.clear()
+        old=self.devices.currentData() or bytes(QMediaDevices.defaultAudioInput().id());self.devices.clear()
         for device in QMediaDevices.audioInputs():self.devices.addItem(device.description(),bytes(device.id()))
         if old is not None:
             index=self.devices.findData(old)
@@ -120,11 +200,11 @@ class VoiceWindow(QDialog):
     def request_permission(self,callback):QApplication.instance().requestPermission(QMicrophonePermission(),callback)
 
     def press(self):
-        if not self.record.isEnabled() or self.busy:return
+        if not self.record.isEnabled() or self.busy or not self.capture_visible():return
         self.speech.stop();self.held=True;self.epoch+=1;epoch=self.epoch
         status=self.permission_status()
         def begin(result=None):
-            if epoch!=self.epoch or not self.held or not self.enabled.isChecked() or not self.isVisible():return
+            if epoch!=self.epoch or not self.held or not self.enabled.isChecked() or not self.capture_visible():return
             if self.permission_status()!=Qt.PermissionStatus.Granted:
                 self.fail('Microphone permission was denied. Allow it in system privacy settings to use push-to-talk.');return
             try:self.capture.start(self.devices.currentData())
@@ -151,11 +231,11 @@ class VoiceWindow(QDialog):
     def review_clip(self,clip):
         self.mic_off();self.set_activity('idle')
         if self.config is None or not self.enabled.isChecked():self.sync();return
-        if self.record.isDown():
+        if self.record_held():
             self.queued_clip=clip;self.status.setText('Recording limit reached. Release the button to review, or Stop to discard.');self.sync();return
-        epoch=self.epoch;config=self.config;dialog=RecordingReview(config,clip,self);self.review=dialog;self.sync()
+        epoch=self.epoch;config=self.config;dialog=RecordingReview(config,clip,self if self.isVisible() else self.quick_host or self);self.review=dialog;self.sync()
         accepted=dialog.exec()==QDialog.DialogCode.Accepted;self.review=None
-        if not accepted or epoch!=self.epoch or not self.enabled.isChecked() or not self.isVisible():
+        if not accepted or epoch!=self.epoch or not self.enabled.isChecked() or not self.capture_visible():
             self.status.setText('Recording discarded. Nothing was sent.');self.sync();return
         self.pending=uuid.uuid4().hex;self.status.setText('Transcribing the approved recording…');self.set_activity('thinking');self.sync()
         try:self.transport.send(config,clip,self.pending)
@@ -173,20 +253,28 @@ class VoiceWindow(QDialog):
     def fail(self,message):
         self.held=False;self.mic_off();self.status.setText(message);self.set_activity('error');self.sync()
     def speaking(self,value):
+        self.status.setText('Reading through the selected speaker…' if value else 'Speech finished or stopped.')
         self.set_activity('speaking' if value else 'idle');self.sync()
     def speech_failed(self,message):
         self.spoken.setChecked(False);self.status.setText(message);self.set_activity('idle');self.sync()
     def speech_changed(self,value):
         if not value:self.speech.stop();self.sync();return
+        if self.speech_mode.currentData()=='fish':
+            if getattr(self.speech,'config',None) is None:self.spoken.setChecked(False);self.configure_fish()
+            self.sync();return
         voices=self.speech.voices()
         if not voices:self.spoken.setChecked(False);self.status.setText('No usable system voice is available. Install a system voice; text replies still work.');self.sync();return
         self.speech_voices=voices;self.voices.blockSignals(True);self.voices.clear()
         for voice in voices:self.voices.addItem(voice.name()+' · '+voice.locale().name())
-        self.voices.blockSignals(False);self.select_voice(0);self.sync()
-    def select_voice(self,index):self.speech.select(index)
+        preferred=self.profile.data.get('system_voice') if self.profile else None
+        selected=next((i for i,v in enumerate(voices) if v.name()==preferred),0)
+        self.voices.setCurrentIndex(selected);self.voices.blockSignals(False);self.select_voice(selected);self.sync()
+    def select_voice(self,index):
+        self.speech.select(index)
+        if self.profile and 0<=index<len(self.speech_voices):self.profile.put('system_voice',self.speech_voices[index].name())
     def reply(self,text):
         self.last_reply=spoken_response(text)
-        if self.spoken.isChecked() and self.isVisible() and not self.busy:self.speech.say(self.last_reply)
+        if self.spoken.isChecked() and self.capture_visible() and not self.busy:self.speech.say(self.last_reply)
         self.sync()
     def read_reply(self):
         if self.last_reply and self.spoken.isChecked() and not self.busy:self.speech.say(self.last_reply)
@@ -198,12 +286,13 @@ class VoiceWindow(QDialog):
         self.epoch+=1;self.held=False;self.pending=None;self.queued_clip=None
         self.capture.stop(True);self.transport.cancel();self.speech.stop()
         if self.review:self.review.reject()
+        if self.speech_review:self.speech_review.reject()
         self.mic_off();self.set_activity('idle');self.status.setText('Voice stopped. Unsent audio was discarded.');self.sync()
     def disable(self):self.cancel();self.enabled.setChecked(False);self.spoken.setChecked(False)
     def reject(self):self.disable();super().reject()
     def closeEvent(self,event):self.disable();event.accept()
     def hideEvent(self,event):self.disable();super().hideEvent(event)
     def changeEvent(self,event):
-        if event.type()==QEvent.Type.ActivationChange and not self.isActiveWindow() and (self.capture.recording or self.held or self.queued_clip is not None):self.cancel()
+        if event.type()==QEvent.Type.ActivationChange and not self.capture_active() and (self.capture.recording or self.held or self.queued_clip is not None):self.cancel()
         super().changeEvent(event)
     def shutdown(self):self.disable();self.transport.shutdown();self.close()

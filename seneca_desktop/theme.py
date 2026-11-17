@@ -5,6 +5,13 @@ from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QVBoxLayout, QLabel, QApplication
 
 STYLE = '''
+QTreeView,QListView {background:#fffdf6;color:#39372f;border:1px solid #cbb88e;selection-background-color:#dfd0aa;selection-color:#302e29;outline:0;}
+QTreeView::item,QListView::item {padding:5px;}
+QTreeView::item:selected,QListView::item:selected {background:#dfd0aa;color:#302e29;}
+QHeaderView::section {background:#ece5d5;color:#6a5126;border:0;border-bottom:1px solid #c5ae7b;padding:6px;}
+QProgressBar {background:#fffdf6;color:#5b4825;border:1px solid #cbb88e;border-radius:4px;text-align:center;min-height:20px;}
+QProgressBar::chunk {background:#d3b975;border-radius:3px;}
+
 QDialog {background:#f5f2e9;color:#302e29;}
 QLabel,QCheckBox,QGroupBox {color:#39372f;font-size:13px;font-weight:400;}
 QWidget#settingsContent {background:#f5f2e9;}

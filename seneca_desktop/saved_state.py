@@ -32,8 +32,18 @@ class SavedState(QObject):
             self.file.save(self.data)
             self.message = 'Saved on this PC · Windows-protected keys, connections, settings and chats.'
             ok = True
-        except (OSError, ValueError, ProfileError):
+        except ProfileError as error:
+            self.message=str(error);ok=False
+        except (OSError, ValueError):
             self.message = 'Could not save changes. Previous saved data is kept. Check your disk or Windows account before updating.'
             ok = False
         self.changed.emit(self.message)
         return ok
+
+    def forget_previous(self):
+        if not self.flush():return False
+        try:self.file.discard_previous()
+        except (OSError,ValueError,ProfileError):
+            self.message='The current save was updated, but the recovery copy could not be cleared. Check your disk before sharing or updating.'
+            self.changed.emit(self.message);return False
+        return True

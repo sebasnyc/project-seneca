@@ -95,6 +95,7 @@ class PreparedTurn:
     mode: str
     messages: tuple
     history_pairs: int
+    source_count: int = 0
 
     def payload(self, config):
         if config.free_only:
@@ -109,7 +110,7 @@ class Conversation:
         self.messages=[]
         self.pending=None
 
-    def prepare(self, text, mode):
+    def prepare(self, text, mode, source_context='', source_count=0):
         if self.pending is not None:
             raise ValueError('Wait for or stop the current request.')
         text=text.strip()
@@ -117,7 +118,8 @@ class Conversation:
             raise ValueError('Enter a question or problem of up to 8,000 characters.')
         if mode not in MODES:
             raise ValueError('Unknown tutoring mode.')
-        selected=[];size=len(text)+len(PERSONA)+len(MODES[mode])
+        if not isinstance(source_context,str) or len(source_context)>14000:raise ValueError('Choose fewer source excerpts.')
+        selected=[];size=len(text)+len(PERSONA)+len(MODES[mode])+len(source_context)
         # Preserve whole, recent exchanges; never silently slice a problem mid-step.
         for index in range(len(self.messages)-2,max(-1,len(self.messages)-14),-2):
             pair=self.messages[index:index+2]
@@ -125,8 +127,10 @@ class Conversation:
             if size+extra>24000:
                 break
             selected=pair+selected;size+=extra
-        messages=[{'role':'system','content':PERSONA+MODES[mode]}]+selected+[{'role':'user','content':text}]
-        turn=PreparedTurn(uuid.uuid4().hex,text,mode,tuple(dict(m) for m in messages),len(selected)//2)
+        messages=[{'role':'system','content':PERSONA+MODES[mode]}]+selected
+        if source_context:messages.append({'role':'user','content':source_context})
+        messages.append({'role':'user','content':text})
+        turn=PreparedTurn(uuid.uuid4().hex,text,mode,tuple(dict(m) for m in messages),len(selected)//2,source_count)
         return turn
 
     def begin(self, turn):

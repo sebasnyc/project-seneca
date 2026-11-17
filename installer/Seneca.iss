@@ -1,5 +1,5 @@
 #ifndef AppVersion
-  #define AppVersion "0.7.2"
+  #define AppVersion "0.8.0"
 #endif
 
 [Setup]
@@ -52,3 +52,6 @@ function IsSenecaUpdate(): Boolean;
 begin
   Result := ExpandConstant('{param:SENECAUPDATE|0}') = '1';
 end;
+
+[Registry]
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "Seneca"; ValueType: none; Flags: uninsdeletevalue

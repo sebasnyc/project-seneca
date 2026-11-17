@@ -1,4 +1,5 @@
 """Native public-release checks and hash-verified, idle-only installed-app updates."""
+from datetime import datetime,timezone
 import hashlib
 import json
 from pathlib import Path
@@ -23,6 +24,34 @@ class Updater(QObject):
         self.manager = QNetworkAccessManager(self)
         self.reply = None; self.update = None; self.phase = 'idle'
         self.status = 'No update check has been made.'
+        saved=owner.profile.data.get('updates',{}) if owner.profile else {}
+        saved=saved if isinstance(saved,dict) else {}
+        self.last_checked=saved.get('last_checked','');self.last_installed=saved.get('last_installed','')
+        self.progress=None;self.just_updated=False
+        pending=saved.get('pending_install')
+        if isinstance(pending,dict):
+            from .update_core import version
+            try:
+                if version(__version__)>=version(pending.get('version')) and pending.get('from_version')!=__version__:
+                    self.last_installed=__version__;self.just_updated=True
+                    self.status=f'Updated successfully to Seneca {__version__}. Your saved data is ready.'
+                    saved.update(last_installed=__version__,pending_install=None,last_result=self.status)
+                    owner.profile.put('updates',saved);owner.profile.flush()
+                else:self.status='The previous update has not completed. You can check again or use the release downloads.'
+            except (ValueError,TypeError):pass
+        if owner.profile:
+            previous=owner.profile.data.get('app_version')
+            from .update_core import version
+            try:
+                migrated=previous is None and getattr(owner.profile.file,'loaded_schema',None)==1
+                advanced=previous is not None and version(__version__)>version(previous)
+                if not self.just_updated and (migrated or advanced):
+                    self.just_updated=True;self.last_installed=__version__
+                    self.status=f'Seneca {__version__} is ready with your existing saved data.'
+                    saved.update(last_installed=__version__,last_result=self.status,pending_install=None)
+                    owner.profile.put('updates',saved)
+            except (ValueError,TypeError):pass
+            owner.profile.put('app_version',__version__)
         self.enabled = True
         if owner.profile:
             self.enabled = owner.profile.data.get('automatic_updates', True) is not False
@@ -37,6 +66,12 @@ class Updater(QObject):
         if automatic:
             self.periodic.start(); self.idle_timer.start()
             QTimer.singleShot(10000, self.auto_check)
+
+    def save_update_state(self,**values):
+        if self.owner.profile:
+            saved=self.owner.profile.data.get('updates',{})
+            saved=dict(saved) if isinstance(saved,dict) else {}
+            saved.update(values);self.owner.profile.put('updates',saved)
 
     def notify(self, status, phase=None):
         self.status = status
@@ -57,7 +92,9 @@ class Updater(QObject):
     def check(self):
         if self.reply is not None or self.phase == 'installing': return
         if self.phase == 'ready': return
-        self.update = None
+        self.update = None;self.progress=None
+        self.last_checked=datetime.now(timezone.utc).isoformat()
+        self.save_update_state(last_checked=self.last_checked)
         self.notify('Checking the official Seneca downloads…', 'checking')
         self.timeout.start(30000)
         self.request(API_URL, 'metadata')
@@ -86,6 +123,7 @@ class Updater(QObject):
                 if self.count > self.update.size or self.count > MAX_INSTALLER:
                     self.fail('Update download exceeded its expected size.'); return
                 self.stream.write(data); self.digest.update(data)
+                self.progress=self.count*100//self.update.size
                 self.notify(f'Downloading Seneca {self.update.version} · {self.count*100//self.update.size}%')
             except OSError: self.fail('Could not save the update download. Your installed app is unchanged.')
 
@@ -113,7 +151,7 @@ class Updater(QObject):
             except (ValueError, TypeError, KeyError):
                 self.fail('The release information could not be verified.'); return
             if self.update is None:
-                self.notify(f'Seneca {__version__} is up to date.', 'idle'); return
+                self.notify(f'Seneca {__version__} is up to date.', 'idle'); self.save_update_state(last_result=self.status); return
             self.notify(f'Seneca {self.update.version} is available.', 'available')
             if self.enabled and self.install_directory(): self.download()
         else:
@@ -141,13 +179,17 @@ class Updater(QObject):
             self.stream = self.installer.open('xb')
         except OSError:
             self.fail('Could not create the update download.'); return
-        self.count = 0; self.digest = hashlib.sha256()
+        self.count = 0; self.progress=0;self.digest = hashlib.sha256()
         self.notify(f'Downloading Seneca {self.update.version}…', 'downloading')
         self.timeout.start(15*60*1000)
         self.request(self.update.url, 'installer')
 
     def busy(self):
+        security=getattr(self.owner,'security',None)
+        if security and security.busy:return True
         study = self.owner.study
+        manager=getattr(study,'connection_manager',None) if study else None
+        if manager and manager.transport.reply is not None:return True
         return bool(study and (study.conversation.pending or study.focus.clock.started is not None
                     or (study.voice and (study.voice.busy or study.voice.speech.reading))
                     or (study.tools and study.tools.runner.busy)))
@@ -166,6 +208,9 @@ class Updater(QObject):
             self.notify('Finish your tutoring, focus, voice or file operation before installing.'); return
         if not self.owner.save_all():
             self.notify('Update paused because your latest data could not be saved.'); return
+        self.save_update_state(pending_install={'version':self.update.version,'from_version':__version__,'started':datetime.now(timezone.utc).isoformat()})
+        if self.owner.profile and not self.owner.profile.flush():
+            self.notify('Update paused because the restart checkpoint could not be saved.');return
         # Recheck the exact downloaded bytes immediately before launching them.
         try:
             with self.installer.open('rb') as source: actual = hashlib.file_digest(source, 'sha256').hexdigest()
@@ -190,7 +235,7 @@ class Updater(QObject):
         self.notify('Update cancelled. Your installed app is unchanged.', 'idle')
 
     def fail(self, message):
-        self.cancel(); self.notify(message, 'error')
+        self.cancel(); self.notify(message, 'error');self.save_update_state(last_result=message)
 
     def cleanup(self):
         if self.stream:

@@ -29,3 +29,12 @@ acceptance notes. Automated Windows Server checks do not certify real Windows
 
 License: PolyForm Noncommercial 1.0.0. See LICENSE.md, NOTICE.txt and
 THIRD_PARTY_LICENSES. Only download builds from the project or a trusted source.
+
+0.8: Single-click Seneca for quick text/held-mic controls and reply bubbles.
+Settings opens the student workspace: subjects/topics, selected reviewed
+PDF/PPTX/text snapshots, deadlines/plans and reviewed practice. Progress
+tracks activities and self-confidence, not automatic mastery. Fish Audio
+speech requires its own key and exact speech-text approval. Speaker choice
+is in Voice & speakers. The local security terminal runs fixed read-only
+checks. Sign-in startup is available only to installed copies.
+0.7.2 protected profiles migrate to schema 2; older apps cannot read it.

@@ -14,6 +14,7 @@ def main():
     info.add_argument('--diagnostics',action='store_true',help='Print sanitized package/runtime facts without starting the GUI')
     info.add_argument('--verify-package',action='store_true',help='Verify the downloaded source bundle against its unsigned manifest')
     checks=parser.add_mutually_exclusive_group()
+    checks.add_argument('--workspace-smoke',metavar='REPORT',help='Explicit local workspace/document/quick-chat fixtures; no provider calls')
     checks.add_argument('--update-smoke',metavar='REPORT',help='Explicit real public release download QA; never installs')
     checks.add_argument('--profile-smoke',metavar='REPORT',help='Disposable Windows encrypted-profile persistence QA')
     checks.add_argument('--package-smoke',metavar='REPORT',help='Packaged assets, fonts, typeset math and disconnected provider check')
@@ -25,7 +26,7 @@ def main():
     checks.add_argument('--soak-smoke',metavar='REPORT',help='Timed avatar-only endurance/performance check; no providers or tools')
     parser.add_argument('--soak-seconds',type=int,default=60,help='Endurance duration, 10–3600 seconds')
     args=parser.parse_args()
-    smoke=any((args.update_smoke,args.profile_smoke,args.package_smoke,args.smoke_test,args.student_smoke,args.voice_smoke,args.tools_smoke,args.health_smoke,args.soak_smoke))
+    smoke=any((args.workspace_smoke,args.update_smoke,args.profile_smoke,args.package_smoke,args.smoke_test,args.student_smoke,args.voice_smoke,args.tools_smoke,args.health_smoke,args.soak_smoke))
     if (args.safe_mode or args.diagnostics or args.verify_package) and smoke:parser.error('Choose recovery/diagnostics or a single native check, not both.')
     if not 10<=args.soak_seconds<=3600:parser.error('Soak duration must be 10–3600 seconds.')
     if args.diagnostics:
@@ -65,7 +66,10 @@ def main():
     window.show_companion()
     if args.safe_mode:window.enter_safe_mode()
     controller=None
-    if args.update_smoke:
+    if args.workspace_smoke:
+        from .workspace_smoke import WorkspaceSmoke
+        controller=WorkspaceSmoke(window,args.workspace_smoke)
+    elif args.update_smoke:
         from .update_smoke import UpdateSmoke
         controller=UpdateSmoke(window,args.update_smoke)
     elif args.profile_smoke:
@@ -99,4 +103,7 @@ def main():
     window.deleteLater();QCoreApplication.sendPostedEvents(None,QEvent.Type.DeferredDelete)
     return result
 
-if __name__=='__main__':raise SystemExit(main())
+if __name__=='__main__':
+    import multiprocessing
+    multiprocessing.freeze_support()
+    raise SystemExit(main())

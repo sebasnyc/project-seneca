@@ -8,6 +8,7 @@ import sys
 import tempfile
 
 MAX_BYTES = 16 * 1024 * 1024
+CURRENT_SCHEMA = 2
 
 
 class ProfileError(Exception):
@@ -50,6 +51,7 @@ class ProfileFile:
         self.protection = protection or WindowsProtection()
         self.blocked = False
         self.recovered = False
+        self.loaded_schema = None
 
     def _read(self, path):
         if path.is_symlink() or path.stat().st_size > MAX_BYTES + 65536:
@@ -57,8 +59,9 @@ class ProfileFile:
         raw = self.protection.decrypt(path.read_bytes())
         if len(raw) > MAX_BYTES: raise ProfileError('Saved profile is too large.')
         data = json.loads(raw)
-        if not isinstance(data, dict) or data.get('schema') != 1 or not isinstance(data.get('data'), dict):
+        if not isinstance(data, dict) or type(data.get('schema')) is not int or data.get('schema') not in (1,CURRENT_SCHEMA) or not isinstance(data.get('data'), dict):
             raise ProfileError('This profile needs a compatible Seneca version. The original file has been kept.')
+        self.loaded_schema=data['schema']
         return data['data']
 
     def load(self):
@@ -69,7 +72,7 @@ class ProfileFile:
             # Never downgrade a newer schema even when an older backup exists.
             try: metadata = json.loads(self.protection.decrypt(self.path.read_bytes()))
             except (OSError, ValueError, ProfileError): metadata = None
-            if isinstance(metadata, dict) and metadata.get('schema') != 1:
+            if isinstance(metadata, dict) and metadata.get('schema') not in (1,CURRENT_SCHEMA):
                 self.blocked = True
                 raise ProfileError('This profile needs a newer Seneca version. Nothing was overwritten.')
         try:
@@ -82,7 +85,7 @@ class ProfileFile:
 
     def save(self, data):
         if self.blocked: raise ProfileError('Saved data is protected from overwrite until it can be recovered.')
-        raw = json.dumps({'schema': 1, 'data': data}, ensure_ascii=False).encode('utf-8')
+        raw = json.dumps({'schema': CURRENT_SCHEMA, 'data': data}, ensure_ascii=False).encode('utf-8')
         if len(raw) > MAX_BYTES: raise ProfileError('Saved data exceeds 16 MB. The previous save was kept.')
         encrypted = self.protection.encrypt(raw)
         self.root.mkdir(parents=True, exist_ok=True)
@@ -93,6 +96,11 @@ class ProfileFile:
             self._replace(self.backup, self.path.read_bytes())
         self._replace(self.path, encrypted)
         self.recovered = False
+
+    def discard_previous(self):
+        if self.blocked:raise ProfileError('Saved data is protected from overwrite.')
+        self._read(self.path)
+        self._replace(self.backup,self.path.read_bytes())
 
     def _replace(self, path, value):
         fd, name = tempfile.mkstemp(prefix='.seneca-', dir=self.root)

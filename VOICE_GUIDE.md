@@ -31,3 +31,9 @@ The app uses installed system speech voices and does not upload reply text to a 
 Transcription/tutoring can be inaccurate. A real chat model, speech recognizer and actual Windows microphone/speaker path have not been evaluated here. The development tests use clearly labeled synthetic audio, microphone/speech adapters and a local protocol fixture; they never open a real microphone or claim recognized speech.
 
 If no microphone is listed, check the device connection, Windows Settings → Privacy & security → Microphone, and permission for desktop apps. If no system voice works, check installed Windows speech/language voices and default audio output. Seneca shows an error and keeps text tutoring usable. It does not change system permissions automatically.
+
+## 0.8 voice and output choices
+
+Single-click the avatar for Hold to talk; configure the independent transcription connection in Voice & speakers. Hold/release records only with visible active controls; review before upload, then edit the transcript and press Send separately. Choose system default or a listed speaker. Missing selected devices fail visibly without silent rerouting. Native system output routing uses Windows System.Speech; some installed voices work only through the default engine.
+
+Fish Audio is an optional separate speech provider at https://api.fish.audio/v1/tts. Save its key and optional voice/reference ID in the Fish settings; the model selector lists documented supported models. Review/edit exact speech text before every request. Saving does not send a request. Audio remains in memory, no voice cloning is included, and provider pricing/quotas may change. Speech starts off every launch. Automated tests use synthetic bytes and mocked devices, not real Fish accounts or audible playback.

@@ -26,3 +26,7 @@ Windows certification of the selected-window perch, taskbar anchors and per-pixe
 ## Evidence gate
 
 Exercise domain behavior, HTTP transport against an explicit local protocol fixture, cancellation/error handling, and native Qt UI. A protocol fixture does not prove real-model response quality. Do not report a connected AI or a Windows-tested build until those checks actually occur.
+
+## Authorized 0.8.0 student update
+
+The owner explicitly authorized the combined student workspace and existing polish release: native avatar quick text/held mic/reply bubbles, named conversations, reviewed selected PDF/PPTX/text snapshots and citations, assignments/daily plans/reminders, reviewed quizzes/flashcards/revisit misses, and optional per-topic activity/XP. Keep effort, confidence and answer-key matches separate. Also authorized: separate reviewed Fish Audio speech, speaker selection, fixed read-only local security status/connections/file hashes, current-user installed Windows startup, onboarding/connection controls and clearer updater status. Schema 2 reads schema 1; preserve encrypted user data across updates and never load real profiles in QA. Publishing tested binaries to the public downloads-only repo is authorized; source remains private.

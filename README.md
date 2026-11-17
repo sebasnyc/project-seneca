@@ -1,4 +1,4 @@
-# Project Seneca — Student Prototype 0.7.2
+# Project Seneca — Student Prototype 0.8.0
 
 An original student-first desktop companion.
 
@@ -10,7 +10,7 @@ His design combines an ancient-futuristic feel with restrained cyberpunk details
 
 The ivory-and-gold cyberpunk interface uses **Roguepunk** for headings and buttons, with **Minecraft** for chat, input and longer explanations. Solar seals, fine gold framing, muted cyan focus accents and a dark inset conversation panel preserve Seneca’s ancient-futuristic identity. Fonts load offline; notices and font provenance are in `THIRD_PARTY_LICENSES`.
 
-**Mainframe** is the Study workspace. Open it from Settings → **Open Mainframe · Study**. The character and workspace share the same white-and-gold palette, with darker mechanical details and small cyan accents.
+**Single-click Seneca** for compact text and hold-to-talk controls, with reply bubbles beside him. Right-click or double-click opens Settings. **Mainframe** is the full Study workspace. Open it from Settings → **Open Mainframe · Study**. The character and workspace share the same white-and-gold palette, with darker mechanical details and small cyan accents.
 
 <p><img src="docs/images/seneca-avatar.png" alt="Seneca ivory-and-gold cyberpunk avatar" width="250"> <img src="docs/images/mainframe.png" alt="Seneca mainframe with Minecraft body text" width="420"></p>
 
@@ -28,7 +28,7 @@ Installed Windows copies check for updates shortly after launch and every six ho
 
 ## Saved connections and data
 
-On Windows, Seneca saves AI/transcription connections, API keys, current chat, drafts, note-editor text, study mode/focus duration and companion preferences under `%LOCALAPPDATA%\Seneca`. Windows DPAPI encrypts the complete profile for your Windows account. A previous-save recovery copy is kept. The installer and uninstaller leave this folder alone, so replacing or updating the app retains your data. Restoring a connection never sends a request; voice starts off and interrupted questions return as unsent drafts. Focus time restores paused.
+On Windows, Seneca saves AI/transcription connections, API keys, named chats, drafts, subjects, topics, study documents, assignments, practice decks, note-editor text, study mode/focus duration and companion preferences under `%LOCALAPPDATA%\Seneca`. Windows DPAPI encrypts the complete profile for your Windows account. A previous-save recovery copy is kept. The installer and uninstaller leave this folder alone, so replacing or updating the app retains your data. Restoring a connection never sends a request; voice starts off and interrupted questions return as unsent drafts. Focus time restores paused.
 
 Version 0.7.1 and earlier did not save session data, so enter your connection once after installing 0.7.2. This cannot recover data that was already discarded by an older version. The avatar has a normal taskbar entry and stable Windows app identity; use its icon to restore it or pin it.
 
@@ -82,7 +82,7 @@ Other OpenAI-compatible local servers can be configured with their own loopback 
 - Each **Send** opens a native preview of the exact text request, model and destination. **Send to cloud** submits it; **Cancel** submits nothing.
 - Your API key is placed in the native authorization header, not in the preview, chat payload, renderer or a saved settings file. Provider usage may be billed by your provider.
 
-The endpoint must support POST `<base URL>/chat/completions` with a non-streaming OpenAI-compatible response. Redirects are not followed. TLS validation remains enabled. All settings and keys are kept only for the current app process; enter them again after quitting.
+The endpoint must support POST `<base URL>/chat/completions` with a non-streaming OpenAI-compatible response. Redirects are not followed. TLS validation remains enabled. Connections and keys are saved using Windows protection. The connection panel provides Test, Disconnect, Reconnect and Forget key controls. Testing sends only a short reviewed test prompt; it does not include your chat or documents.
 
 ## Student features
 
@@ -91,10 +91,33 @@ The endpoint must support POST `<base URL>/chat/completions` with a non-streamin
 - **Guide me:** focused hints/questions that develop your reasoning.
 - **Check my work:** inspect your argument or calculation and find unsupported steps.
 - **Stop:** abort an in-flight request. Cancellation cannot undo text already delivered to the selected provider.
-- **New chat:** clear the current session conversation. Failed/cancelled requests never become completed context for later sends.
+- **Named conversations:** keep separate chats by subject or project, rename them, switch between them, or delete a conversation. New chat keeps previous conversations in history. Failed/cancelled requests never become completed context for later sends.
 - **Focus:** a real monotonic-clock countdown with Start/Pause/Resume/Reset and a completion indication. It can continue while the study panel is closed. It does not control other applications.
 
 Responses are generated by your configured provider and can be wrong. Live-model tutoring quality still needs evaluation. Automated checks use labeled protocol fixtures to verify request handling; they do not evaluate an AI model.
+
+## My daily study workspace
+
+Open **Settings → Student workspace** (also available from quick chat). I can create subjects and individual topics, keep a named conversation for each topic, and use four connected tabs:
+
+- **Subjects / progress:** track Review, Practice and Explain activities per topic and across each subject. Confidence is my own rating. Optional XP and milestones reward distinct activities without repeated awards for toggling a checkbox. These measures do not claim academic mastery.
+- **Documents / citations:** choose a local text PDF, PowerPoint `.pptx`, Markdown or text file, review extracted text, then explicitly attach its snapshot to a chat. Each reply’s Sources view retains the actual excerpts supplied to the tutor, with stable source/page labels and warnings for missing or unsupported citations. Retrieval uses bounded text matching; a citation is a reference to inspect, not proof the answer is correct.
+- **Daily plan:** add assignments and deadlines, choose a time budget, and turn the plan into focus blocks. Completing a timer records time spent; marking an assignment done is my decision. Optional deadline reminders work while Seneca is running.
+- **Practice:** create or import quizzes and flashcards, review and edit generated items before adding them, and revisit misses. Answer-key matches, whether the key was reviewed, and self-reported flashcard recall stay separate from topic activity progress.
+
+Document reads are local and limited to a chosen range of at most 50 pages, slides or 80-line text sections. Files are limited to 32 MiB and extracted text to 500,000 characters. Scanned PDFs, images, slide graphics, embedded objects and OCR are not supported. No entire file is automatically uploaded: a tutor request shows the actual selected excerpts in the cloud preview. Removing a snapshot does not erase excerpts already retained in conversations. The protected profile has a 16 MiB limit; failed saves are reported and block update installation.
+
+Version 0.8 reads the 0.7.2 protected profile and migrates its chat into named history. Keys, drafts and preferences remain outside the application folder through installation. Older app versions cannot read the new schema; avoid opening an older version after migrating. Forgetting the tutor key also refreshes the recovery copy.
+
+## Voice, startup and local security
+
+Quick chat’s **Hold to talk** uses the same explicit recording and transcription review as the full Voice panel. Select **System default** or an available speaker in **Voice & speakers**. Speech starts off at launch. Native system voices are available offline; routing them to a selected output uses Windows System.Speech, so some installed voices may require another voice or the default output.
+
+Optional **Fish Audio** speech uses a separate saved Fish key, a documented model and an optional voice/reference ID. Review the exact speech text before each cloud request. This does not enable voice cloning. Provider charges, free quotas and availability depend on Fish Audio; the app does not guarantee free service. Tutor, transcription and Fish connections are independent. No microphone, voice or speaker data enters the avatar renderer.
+
+Installed Windows copies can **start at sign-in**, with a toggle in Settings and the first-run guide. Source and portable copies do not register startup. The setting uses only the current user’s Windows Run entry; uninstall removes Seneca’s entry and preserves saved data.
+
+The original **Local security terminal** supports only `help`, `hash`, `security`, `connections`, `clear` and `stop`. It reviews a selected file before computing SHA-256, reads Windows Defender/firewall status, or displays bounded local interface and established-connection information. These actions stay local and are read-only. The terminal is not a general shell and is never controlled by tutor responses.
 
 ## Seneca on his own
 
@@ -132,7 +155,7 @@ Tools do not invoke AI, upload files, execute model instructions, run shell comm
 
 ## Privacy and scope
 
-Chat, settings, keys and note-editor drafts are saved in a Windows-protected local profile; the tool activity log and audio remain session-only. Approved note exports are explicit file writes. No telemetry, automatic tutoring request, background microphone capture, screen capture, unrestricted file/app access or computer control is included. The three user-operated tools above are explicitly scoped and reviewed. Microphone capture and speech are available only through the explicit Voice opt-in controls. Audio stays in memory and is sent for transcription only after recording review; no audio or keys enter the avatar renderer. The renderer loads only packaged assets through a restricted local Qt scheme. Chat/transcription requests still require their respective Send/review action. The native updater separately checks the fixed public release channel and downloads verified installers. Closing an active study request cancels it; quitting closes the whole app.
+Chat, settings, keys and note-editor drafts are saved in a Windows-protected local profile; the tool activity log and audio remain session-only. Approved note exports are explicit file writes. No telemetry, automatic tutoring request, background microphone capture, screen capture, unrestricted file/app access or computer control is included. File tools and the fixed local security commands are explicitly scoped and reviewed. Microphone capture and speech are available only through the explicit Voice opt-in controls. Audio stays in memory and is sent for transcription only after recording review; no audio or keys enter the avatar renderer. The renderer loads only packaged assets through a restricted local Qt scheme. Chat/transcription requests still require their respective Send/review action. The native updater separately checks the fixed public release channel and downloads verified installers. Closing an active study request cancels it; quitting closes the whole app.
 
 ## Verification and development
 

@@ -22,6 +22,7 @@ class CompanionWindow(QWidget):
         super().__init__()
         self.last_interaction=time.monotonic()
         self.profile=profile
+        self.quick=None;self.workspace_view=None;self.workspace_model=None;self.security=None;self.setup=None;self.focus_task=None;self.setup_prompted=False
         self._restoring_profile=True
         self.ready = False
         self.started_at=time.monotonic() if started_at is None else started_at
@@ -79,6 +80,7 @@ class CompanionWindow(QWidget):
         self.bridge.failure.connect(self._failed)
         self.bridge.drag.connect(self._start_drag)
         self.bridge.settings.connect(self.open_controls)
+        self.bridge.quickChat.connect(self.toggle_quick_chat)
         self.page = configure_web(self.web, self.bridge)
         self.page.error.connect(self._failed)
         self.page.renderProcessTerminated.connect(lambda *_: self._failed('The avatar renderer stopped.', 'renderer_stopped'))
@@ -119,6 +121,11 @@ class CompanionWindow(QWidget):
             action.triggered.connect(self.persist_preferences)
         self.save_timer=QTimer(self);self.save_timer.setInterval(30000)
         self.save_timer.timeout.connect(self.save_all);self.save_timer.start()
+        self.reminder_timer=QTimer(self);self.reminder_timer.setInterval(60000);self.reminder_timer.timeout.connect(self.check_reminders)
+        if self.profile:
+            self.reminder_timer.start()
+            from .startup import supported
+            if supported():self.set_startup(self.profile.data.get('startup_enabled',True) is not False)
         self.page.setUrl(ORIGIN);self.load_timer.start(25000)
 
     def restore_preferences(self):
@@ -145,12 +152,15 @@ class CompanionWindow(QWidget):
 
     def save_all(self):
         self.persist_preferences()
+        self.save_workspace()
         if self.study:self.study.persist()
         return self.profile.flush() if self.profile else True
 
     def moveEvent(self,event):
         super().moveEvent(event)
-        if getattr(self,'ready',False):self.persist_preferences()
+        if getattr(self,'ready',False):
+            self.persist_preferences()
+            if self.quick:self.quick.reposition()
 
     def changeEvent(self,event):
         super().changeEvent(event)
@@ -161,6 +171,8 @@ class CompanionWindow(QWidget):
     def _create_menu(self):
         self.menu=QMenu(self)
         self.menu.addAction('Settings…',self.open_controls)
+        self.menu.addAction('Quick chat…',self.open_quick_chat)
+        self.menu.addAction('Study workspace…',self.open_workspace)
         self.menu.addAction('Study…',self.open_study)
         self.menu.addAction('Teleport somewhere',self.teleport_random)
         self.menu.addAction('Return home',self.reset_position)
@@ -179,7 +191,89 @@ class CompanionWindow(QWidget):
         self.attention_action=toggle('Follow pointer',self.set_attention,True)
         self.top_action=toggle('Always on top',self.set_on_top,True)
         self.battery_action=toggle('Battery saver · 30 FPS target',self.set_battery_saver)
+        from .startup import supported
+        self.startup_action=toggle('Launch Seneca when I sign in',self.set_startup,checked=self.profile.data.get('startup_enabled',True) is not False if self.profile else False,enabled=supported())
+        self.reminder_action=toggle('Assignment reminders',self.set_reminders,checked=self.profile.data.get('reminders_enabled',True) is not False if self.profile else True)
         self.pose_actions=[]
+
+    def set_startup(self,value):
+        from .startup import set_enabled
+        try:set_enabled(value)
+        except OSError:
+            self.startup_action.setChecked(False)
+            if self.profile:self.profile.changed.emit('Could not change Windows sign-in startup. Check Settings after installing the Windows app.')
+            return
+        self.startup_action.setChecked(bool(value))
+        if self.profile:self.profile.put('startup_enabled',bool(value))
+
+    def set_reminders(self,value):
+        if self.profile:self.profile.put('reminders_enabled',bool(value))
+
+    def workspace(self):
+        from .workspace_core import Workspace
+        if self.workspace_model is None:self.workspace_model=Workspace(self.profile.data.get('workspace',{}) if self.profile else {})
+        return self.workspace_model
+
+    def save_workspace(self):
+        if self.profile and self.workspace_model:self.profile.put('workspace',self.workspace_model.data)
+
+    def open_workspace(self):
+        from .workspace_window import WorkspaceWindow
+        if self.workspace_view is None:self.workspace_view=WorkspaceWindow(self)
+        self.workspace_view.refresh();self.workspace_view.show();self.workspace_view.raise_();self.workspace_view.activateWindow()
+
+    def open_security(self):
+        from .security_window import SecurityWindow
+        if self.security is None:self.security=SecurityWindow(self)
+        self.security.show();self.security.raise_();self.security.activateWindow()
+
+    def open_setup(self):
+        from .onboarding import SetupWindow
+        if self.setup is None:self.setup=SetupWindow(self)
+        self.setup.show();self.setup.raise_();self.setup.activateWindow()
+
+    def open_quick_chat(self):
+        from .quick_chat import QuickChat
+        if self.quick is None:self.quick=QuickChat(self,self.ensure_study())
+        self.quick.show();self.quick.raise_();self.quick.activateWindow()
+
+    def toggle_quick_chat(self):
+        if self.quick and self.quick.isVisible():self.quick.close()
+        else:self.open_quick_chat()
+
+    def notify_local(self,title,message):
+        if self.tray.isVisible():self.tray.showMessage(title,message,QSystemTrayIcon.MessageIcon.Information,7000)
+        else:
+            from PySide6.QtWidgets import QDialog,QPushButton
+            popup=QDialog(self,Qt.WindowType.Tool|Qt.WindowType.WindowStaysOnTopHint);popup.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+            popup.setWindowTitle(title);popup.resize(380,170)
+            from .theme import STYLE
+            popup.setStyleSheet(STYLE);layout=QVBoxLayout(popup);label=QLabel(message);label.setTextFormat(Qt.TextFormat.PlainText);label.setWordWrap(True);layout.addWidget(label)
+            close=QPushButton('Dismiss');close.clicked.connect(popup.close);layout.addWidget(close);self.notification=popup;popup.show()
+
+    def check_reminders(self):
+        if not self.profile or self.profile.data.get('reminders_enabled',True) is False:return
+        from datetime import datetime
+        due=[];now=datetime.now().astimezone()
+        for task in self.workspace().data['tasks']:
+            if task.get('done') or task.get('notified') or not task.get('remind',True):continue
+            try:seconds=(datetime.fromisoformat(task['due'])-now).total_seconds()
+            except (TypeError,ValueError):continue
+            if seconds<=900:task['notified']=True;due.append(task['name'])
+        if due:self.save_workspace();self.notify_local('Seneca · Assignment reminder','Due soon or overdue: '+', '.join(due[:3])+('…' if len(due)>3 else ''))
+
+    def record_focus(self):
+        if not self.focus_task:return
+        block=self.focus_task;self.focus_task=None
+        if not self.study or self.study.focus.clock.duration!=block['minutes']*60:return
+        model=self.workspace()
+        task=next((t for t in model.data['tasks'] if t['id']==block['task']),None)
+        if task:task['minutes']=max(0,task['minutes']-block['minutes'])
+        award='focus:'+block['id']
+        if award not in model.data['earned']:model.data['earned'].append(award)
+        self.save_workspace()
+        if self.workspace_view:self.workspace_view.refresh()
+        self.notify_local('Seneca · Focus complete',str(block['minutes'])+' minutes completed. Take a short break.')
 
     def open_controls(self):
         if self.controls is None:return
@@ -247,6 +341,10 @@ class CompanionWindow(QWidget):
         self.bridge.send('student_activity', value=self.student_activity)
         self.bridge.send('visible', value=self.isVisible())
         self.gaze_timer.start()
+        if self.profile and not self.setup_prompted:
+            self.setup_prompted=True
+            if self.updater.just_updated:self.notify_local('Seneca updated',self.updater.status)
+            if not self.profile.data.get('onboarding_complete',False):QTimer.singleShot(700,self.open_setup)
 
     def _updated(self, snapshot):
         self.snapshot = snapshot
@@ -283,22 +381,23 @@ class CompanionWindow(QWidget):
         self.recovery.move(*clamp_position(self.x(),self.y(),self.recovery.width(),self.recovery.height(),work))
         self.recovery.show() # WA_ShowWithoutActivating: native fallback without grabbing typing focus.
 
-    def open_study(self):
+    def ensure_study(self):
         if self.study is None:
             from .study_window import StudyWindow
-            self.study = StudyWindow(self,profile=self.profile)
+            self.study=StudyWindow(self,profile=self.profile)
             self.study.activity.connect(self.set_student_activity)
             self.study.focus.runningChanged.connect(self.set_focused)
-            self.study.input.textChanged.connect(lambda: self.bridge.send('attention'))
-            work = self._work_area()
-            x = self.x()-self.study.width()-16
-            if x < work.x:
-                x = self.x()+self.width()+16
-            y = self.y()+self.height()//2-self.study.height()//2
-            self.study.move(*clamp_position(x,y,self.study.width(),self.study.height(),work))
-        self.study.show()
-        self.study.raise_()
-        self.study.activateWindow()
+            self.study.focus.completed.connect(self.record_focus)
+            self.study.input.textChanged.connect(lambda:self.bridge.send('attention'))
+        return self.study
+
+    def open_study(self):
+        study=self.ensure_study();work=self._work_area()
+        x=self.x()-study.width()-16
+        if x<work.x:x=self.x()+self.width()+16
+        y=self.y()+self.height()//2-study.height()//2
+        study.move(*clamp_position(x,y,study.width(),study.height(),work))
+        study.show();study.raise_();study.activateWindow()
 
     def set_student_activity(self, value):
         if value not in {'idle','thinking','success','error','listening','speaking'}:
@@ -443,7 +542,7 @@ class CompanionWindow(QWidget):
         self.next_teleport=time.monotonic()+random.uniform(25,50)
         if (not self.roaming or not self.ready or self.user_paused or self.focused
                 or self.student_activity in {'thinking','listening','speaking'} or self.perch or self.perch_pending
-                or self.controls.isVisible() or (self.study and self.study.isVisible())
+                or self.controls.isVisible() or (self.study and self.study.isVisible()) or (self.quick and self.quick.isVisible()) or (self.workspace_view and self.workspace_view.isVisible()) or (self.security and self.security.isVisible())
                 or self.menu.isVisible() or not self.isVisible()):return
         self.teleport_random()
 
@@ -504,6 +603,7 @@ class CompanionWindow(QWidget):
         self.bridge.send('visible', value=False)
         self.gaze_timer.stop()
         self.cancel_teleport()
+        if self.quick:self.quick.hide()
         self.hide()
 
     def retry(self):
@@ -519,7 +619,11 @@ class CompanionWindow(QWidget):
         self.save_all()
         self.updater.shutdown()
         self._quitting = True
-        self.save_timer.stop()
+        self.save_timer.stop();self.reminder_timer.stop()
+        if self.quick:self.quick.close()
+        if self.workspace_view:self.workspace_view.close()
+        if self.security:self.security.close()
+        if self.setup:self.setup.close()
         self.load_timer.stop()
         if self.health:self.health.hide()
         if self.updates:self.updates.hide()

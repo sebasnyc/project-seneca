@@ -28,6 +28,7 @@ class ProfileSmoke(QObject):
             assert root.name.startswith('SenecaProfileQA-'),'QA requires a disposable profile directory.'
             phase=os.environ['SENECA_QA_PROFILE_PHASE'];assert phase in {'seed','verify'}
             self.window.profile=SavedState(root=root)
+            report['loaded_schema']=self.window.profile.file.loaded_schema
             self.window.restore_preferences()
             self.window.open_study();study=self.window.study
             if phase=='seed':
@@ -47,6 +48,9 @@ class ProfileSmoke(QObject):
                 report['checks'].append('separate EXE launch restored provider key, completed chat, draft, mode, focus duration and companion preferences')
             assert self.window.save_all(),'Encrypted save failed.'
             raw=(root/'profile.dat').read_bytes()
+            from .profile import CURRENT_SCHEMA
+            report['saved_schema']=json.loads(self.window.profile.file.protection.decrypt(raw))['schema']
+            assert report['saved_schema']==CURRENT_SCHEMA
             for plaintext in [b'PROFILE-QA-FIXTURE-KEY',b'PROFILE QA answer',b'unsent draft']:assert plaintext not in raw
             assert study.transport.reply is None and study.voice is None
             report['checks']+=['real Windows DPAPI protected profile outside install directory','no plaintext fixture key/chat/draft in saved bytes','no provider request, microphone or speech initialization']

@@ -112,3 +112,7 @@ Automated Windows Server 2022 checks passed for the actual normal qwindows HWND 
 - [ ] Enter a real provider key once, quit/relaunch and verify the connection restores without a request. Check restored chat, draft, note editor, preferences and paused focus time.
 - [ ] With a genuinely newer release, observe the complete automatic idle install/restart on Windows 11 and confirm saved data is retained. Test the disabled toggle, busy timer/voice/tool gates and a failed save.
 - [ ] Check no-network, GitHub rate limits, interrupted downloads and Windows reputation/security dialogs on the target account. Portable installs retain manual update behavior.
+
+## 0.8.0 manual follow-up
+
+Check single click versus double click/drag; quick controls and reply placement across mixed-DPI monitors; real held microphone/transcription; selected physical speakers and system voice compatibility; Fish key/model/voice quality; installed sign-in startup toggle and uninstall; Defender/interface permissions on the student's device; real scanned/text PDF and class slides; full interactive idle update/restart while preserving chats, source snapshots, keys and workspace data. CI fixtures do not certify these interactions.

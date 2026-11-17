@@ -64,7 +64,13 @@ class Microphone(QObject):
 class SystemSpeech(QObject):
     active=Signal(bool)
     failed=Signal(str)
-    def __init__(self,parent=None):super().__init__(parent);self.engine=None;self.reading=False
+    def __init__(self,parent=None):
+        super().__init__(parent);self.engine=None;self.reading=False;self.device_id=None;self.routing=False
+        from .audio_output import AudioPlayer
+        from .system_wave import WindowsWave
+        self.player=AudioPlayer(self);self.wave=WindowsWave(self)
+        self.player.active.connect(self.routed_state);self.player.failed.connect(self.routed_error)
+        self.wave.ready.connect(lambda data:self.player.play(data,'wav'));self.wave.failed.connect(self.routed_error)
 
     def ensure(self):
         if self.engine is not None:return True
@@ -82,12 +88,25 @@ class SystemSpeech(QObject):
     def select(self,index):
         if self.engine and 0<=index<len(self.engine.availableVoices()):self.engine.setVoice(self.engine.availableVoices()[index])
 
+    def set_output(self,identity):
+        self.stop();self.device_id=identity;self.player.set_output(identity)
+
+    def routed_state(self,value):
+        self.reading=value;self.active.emit(value)
+
+    def routed_error(self,message):
+        self.reading=False;self.active.emit(False);self.failed.emit(message)
+
     def say(self,text):
         self.stop()
         if not text.strip() or not self.ensure():return
-        self.reading=True;self.active.emit(True);self.engine.say(text)
+        self.routing=self.device_id is not None
+        self.reading=True
+        if self.routing:self.wave.say(text,self.engine.voice().name())
+        else:self.active.emit(True);self.engine.say(text)
 
     def state(self,value):
+        if self.routing:return
         from PySide6.QtTextToSpeech import QTextToSpeech
         if value==QTextToSpeech.State.Ready and self.reading:self.reading=False;self.active.emit(False)
         elif value==QTextToSpeech.State.Error:self.error()
@@ -97,7 +116,8 @@ class SystemSpeech(QObject):
         self.failed.emit('The system speech engine is unavailable. Check installed voices and audio output; text replies are still available.')
 
     def stop(self):
-        was=self.reading;self.reading=False
+        was=self.reading;self.reading=False;self.routing=False
+        self.wave.stop();self.player.stop()
         if self.engine:
             from PySide6.QtTextToSpeech import QTextToSpeech
             self.engine.stop(QTextToSpeech.BoundaryHint.Immediate)

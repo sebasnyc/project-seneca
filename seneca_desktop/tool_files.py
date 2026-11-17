@@ -15,12 +15,12 @@ def check_cancel(cancel):
 def identity(info):return (info.st_dev,info.st_ino,info.st_size,info.st_mtime_ns)
 def directory_identity(info):return (info.st_dev,info.st_ino)
 
-def selected_path(value):
+def selected_path(value,extensions=frozenset({'.txt','.md'}),allow_system=False):
     p=Path(value)
     if not p.is_absolute() or '..' in p.parts:raise ValueError('Choose an absolute local path without parent traversal.')
     if any(ord(c)<32 for c in str(p)):raise ValueError('Control characters are not allowed in file paths.')
     if str(p).startswith(('\\\\','//')):raise ValueError('Network and device paths are not supported by these local study tools.')
-    if p.suffix.lower() not in {'.txt','.md'}:raise ValueError('Choose a .txt or .md file.')
+    if extensions is not None and p.suffix.lower() not in extensions:raise ValueError('Choose a supported local document type.')
     name=p.name
     if any(c in name for c in '<>:"|?*') or name.endswith((' ','.')):raise ValueError('Choose a regular text filename without device or stream syntax.')
     if name.split('.')[0].upper() in {'CON','PRN','AUX','NUL',*(f'COM{i}' for i in range(1,10)),*(f'LPT{i}' for i in range(1,10))}:
@@ -33,7 +33,7 @@ def selected_path(value):
         drive=api.GetDriveTypeW(str(p.anchor))
         if drive not in {2,3,5,6}:raise ValueError('Choose a local drive; mapped network drives are not supported.')
         # These are study-file tools, not system configuration tools.
-        if len(p.parts)>1 and p.parts[1].casefold() in {'windows','program files','program files (x86)','programdata','$recycle.bin','system volume information'}:
+        if not allow_system and len(p.parts)>1 and p.parts[1].casefold() in {'windows','program files','program files (x86)','programdata','$recycle.bin','system volume information'}:
             raise ValueError('Choose a personal study folder rather than a system folder.')
     return p
 

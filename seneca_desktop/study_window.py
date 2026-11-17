@@ -5,7 +5,7 @@ from PySide6.QtCore import Qt,QTimer,Signal
 from PySide6.QtGui import QFont,QTextCursor,QPalette,QColor
 from PySide6.QtWidgets import (
     QComboBox,QDialog,QDialogButtonBox,QFormLayout,QHBoxLayout,QLabel,QLineEdit,
-    QMessageBox,QPlainTextEdit,QPushButton,QSpinBox,QVBoxLayout,QWidget,
+    QMessageBox,QInputDialog,QPlainTextEdit,QPushButton,QSpinBox,QVBoxLayout,QWidget,
 )
 from .tutor_core import Conversation,FocusClock,MODES,ProviderConfig,OPENROUTER_URL,OPENROUTER_FREE_MODEL
 from .tutor_transport import TutorTransport
@@ -70,7 +70,7 @@ class RequestPreview(QDialog):
         if config.free_only:
             policy=QLabel('OpenRouter free mode · zero-price limits · no paid fallback. OpenRouter selects the provider; free capacity and quotas apply. Your text is shared with OpenRouter and that provider only when you approve this request.')
             policy.setWordWrap(True);layout.addWidget(policy)
-        summary=QLabel(f'This request includes your question, Seneca’s tutoring instructions, and {turn.history_pairs} recent completed exchange(s). If configured, the API key is attached in an authorization header and is not part of this preview.');summary.setWordWrap(True);layout.addWidget(summary)
+        summary=QLabel(f'This request includes your question, {turn.source_count} selected source excerpt(s), Seneca’s tutoring instructions, and {turn.history_pairs} recent completed exchange(s). If configured, the API key is attached in an authorization header and is not part of this preview.');summary.setWordWrap(True);layout.addWidget(summary)
         preview=QPlainTextEdit();preview.setReadOnly(True);preview.setPlainText(json.dumps(turn.payload(config),indent=2,ensure_ascii=False));preview.setAccessibleName('Exact outgoing text context');layout.addWidget(preview,1)
         buttons=QDialogButtonBox();buttons.addButton('Cancel',QDialogButtonBox.ButtonRole.RejectRole);send=buttons.addButton('Send to cloud',QDialogButtonBox.ButtonRole.AcceptRole)
         send.setDefault(False);buttons.accepted.connect(self.accept);buttons.rejected.connect(self.reject);layout.addWidget(buttons)
@@ -111,25 +111,39 @@ class FocusPanel(QWidget):
 
 class StudyWindow(QDialog):
     activity=Signal(str)
+    messageAdded=Signal(str,str)
+    stateChanged=Signal(str)
+    busyChanged=Signal(bool)
+    historyChanged=Signal()
     def __init__(self,parent=None,profile=None):
         super().__init__(parent,Qt.WindowType.Tool)
         self.setWindowTitle('Seneca · Mainframe / Study');self.resize(760,820);self.setMinimumSize(530,640);self.setStyleSheet(STYLE)
         self.profile=profile;self.entries=[];self.restoring=False
+        from .chat_history import ChatLibrary
+        self.library=ChatLibrary(profile.data if profile else {})
+        self.saved_config=None;self.latest_sources=[];self.pending_sources=[];self.source_history={};self.source_ids=[];self.subject_id=None;self.topic_id=None
+        self.connection_manager=None
         self.voice=None;self.tools=None
         self.config=None;self.conversation=Conversation();self.transport=TutorTransport(self);self.closing=False
         self.transport.succeeded.connect(self.success);self.transport.failed.connect(self.failure);self.transport.cancelled.connect(self.cancelled)
         layout=QVBoxLayout(self);layout.setContentsMargins(20,18,20,18);layout.setSpacing(12)
         layout.addWidget(PanelHeader('Study workspace','Mainframe','A little company. One question at a time.'))
         header=QHBoxLayout();self.connection=QLabel('No AI provider configured');self.connection.setWordWrap(True);self.connection.setTextFormat(Qt.TextFormat.PlainText);header.addWidget(self.connection,1)
-        self.settings=QPushButton('AI connection');self.settings.clicked.connect(self.configure);header.addWidget(self.settings)
+        self.settings=QPushButton('AI connection');self.settings.clicked.connect(self.open_connections);header.addWidget(self.settings)
         self.voice_button=QPushButton('Voice…');self.voice_button.clicked.connect(self.open_voice);header.addWidget(self.voice_button)
         self.tools_button=QPushButton('Tools…');self.tools_button.clicked.connect(self.open_tools);header.addWidget(self.tools_button);layout.addLayout(header)
+        chats=QHBoxLayout();self.chat_list=QComboBox();self.chat_list.setAccessibleName('Saved conversations');chats.addWidget(self.chat_list,1)
+        self.rename_button=QPushButton('Rename');self.rename_button.clicked.connect(self.rename_chat);chats.addWidget(self.rename_button)
+        self.delete_button=QPushButton('Delete');self.delete_button.clicked.connect(self.delete_chat);chats.addWidget(self.delete_button);layout.addLayout(chats)
+        self.chat_list.activated.connect(lambda index:self.switch_chat(self.chat_list.itemData(index)))
+        self.refresh_history()
         self.focus=FocusPanel();layout.addWidget(self.focus);self.focus.completed.connect(self.focus_complete)
         self.transcript=ConversationView();self.transcript.setObjectName('conversation');palette=self.transcript.palette();palette.setColor(QPalette.ColorRole.PlaceholderText,QColor('#b8b3a3'));self.transcript.setPalette(palette);self.transcript.setReadOnly(True);self.transcript.setAccessibleName('Study conversation');self.transcript.setPlaceholderText('Your conversation will appear here. Configure a model, then send a question. No scripted AI answers are shown.');layout.addWidget(self.transcript,1)
         options=QHBoxLayout();options.addWidget(QLabel('How should Seneca help?'));self.mode=QComboBox();self.mode.addItems(list(MODES));options.addWidget(self.mode,1);layout.addLayout(options)
         self.input=QPlainTextEdit();self.input.setAccessibleName('Study question');self.input.setPlaceholderText('Ask a question, paste a problem, or share your reasoning…');self.input.setMaximumHeight(120);layout.addWidget(self.input)
         self.state=role(QLabel('Nothing is sent until you choose a provider and press Send.'),'status');self.state.setWordWrap(True);self.state.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.state)
         actions=QHBoxLayout();self.new=QPushButton('New chat');self.new.clicked.connect(self.new_chat);actions.addWidget(self.new);actions.addStretch()
+        self.sources_button=QPushButton('Sources');self.sources_button.clicked.connect(self.show_sources);actions.addWidget(self.sources_button)
         self.stop=QPushButton('Stop');self.stop.setEnabled(False);self.stop.clicked.connect(self.stop_all);actions.addWidget(self.stop)
         self.send=role(QPushButton('Send'),'primary');self.send.clicked.connect(self.send_message);actions.addWidget(self.send);layout.addLayout(actions)
         privacy=QLabel('Saved on this PC · Windows-protected keys and chat · voice is opt-in · file/app tools require review');privacy.setWordWrap(True);privacy.setStyleSheet('font-size:11px;color:#6b6659');layout.addWidget(privacy)
@@ -139,16 +153,41 @@ class StudyWindow(QDialog):
         self.focus.minutes.valueChanged.connect(self.persist)
         self.focus.runningChanged.connect(self.persist)
 
+    def set_status(self,text):
+        self.state.setText(text);self.stateChanged.emit(text)
+
+    def refresh_history(self):
+        self.chat_list.blockSignals(True);self.chat_list.clear()
+        for record in self.library.records:self.chat_list.addItem(record['title'],record['id'])
+        self.chat_list.setCurrentIndex(max(0,self.chat_list.findData(self.library.active)))
+        self.chat_list.blockSignals(False);self.historyChanged.emit()
+
     def restore_saved(self):
-        if self.profile is None:return
-        saved=self.profile.data.get('study',{})
-        if not isinstance(saved,dict):return
         self.restoring=True
         try:
-            config=saved.get('provider')
-            if isinstance(config,dict):
-                try:self.set_config(ProviderConfig(**config))
-                except (TypeError,ValueError):self.state.setText('Saved connection needs review. Open AI connection.')
+            legacy=self.profile.data.get('study',{}) if self.profile else {}
+            connection=self.profile.data.get('connection',{}) if self.profile else {}
+            raw=connection.get('provider',legacy.get('provider')) if isinstance(connection,dict) and isinstance(legacy,dict) else None
+            enabled=connection.get('enabled',True) if isinstance(connection,dict) else True
+            if isinstance(raw,dict):
+                try:
+                    config=ProviderConfig(**raw)
+                    if config.free_only and not config.api_key:
+                        from dataclasses import replace
+                        validated=replace(config,api_key='LOCAL-VALIDATION-ONLY').validated()
+                        self.saved_config=replace(validated,api_key='')
+                    else:self.saved_config=config.validated()
+                    if enabled and (not self.saved_config.free_only or self.saved_config.api_key):self.set_config(self.saved_config)
+                    else:self.connection.setText('Disconnected · '+self.saved_config.destination)
+                except (TypeError,ValueError,AttributeError):self.set_status('Saved connection needs review. Open AI connection.')
+            self.apply_chat(self.library.current['state'])
+        finally:self.restoring=False
+
+    def apply_chat(self,saved):
+        previous=self.restoring;self.restoring=True
+        try:
+            self.conversation.clear();self.entries=[];self.transcript.clear();self.input.clear();self.latest_sources=[];self.pending_sources=[];self.source_history={}
+            self.focus.clock.reset();self.focus.minutes.setValue(25);self.focus.refresh();self.mode.setCurrentText('Explain')
             messages=saved.get('messages',[])
             if isinstance(messages,list) and len(messages)%2==0 and all(isinstance(m,dict) and m.get('role')==('user' if i%2==0 else 'assistant') and isinstance(m.get('content'),str) for i,m in enumerate(messages)):
                 self.conversation.messages=[{'role':m['role'],'content':m['content']} for m in messages]
@@ -162,23 +201,102 @@ class StudyWindow(QDialog):
             minutes=saved.get('minutes',25)
             if type(minutes) is int and 1<=minutes<=120:self.focus.minutes.setValue(minutes)
             left=saved.get('focus_left')
-            if type(left) in (float,int) and 0<=left<=self.focus.clock.duration:
-                self.focus.clock.left=float(left);self.focus.refresh()
-        finally:self.restoring=False
+            if type(left) in (float,int) and 0<=left<=self.focus.clock.duration:self.focus.clock.left=float(left);self.focus.refresh()
+            self.source_ids=[v for v in saved.get('source_ids',[]) if isinstance(v,str)] if isinstance(saved.get('source_ids',[]),list) else []
+            self.subject_id=saved.get('subject_id');self.topic_id=saved.get('topic_id')
+            self.source_history=saved.get('source_history',{}) if isinstance(saved.get('source_history',{}),dict) else {}
+            from .document_core import Excerpt
+            for item in saved.get('last_sources',[]) if isinstance(saved.get('last_sources',[]),list) else []:
+                try:
+                    excerpt=Excerpt(**item)
+                    if all(isinstance(getattr(excerpt,k),str) for k in ('citation','document','name','label','text')) and type(excerpt.page) is int:self.latest_sources.append(excerpt)
+                except TypeError:pass
+        finally:self.restoring=previous
+        self.refresh_history()
 
-    def persist(self,*_):
-        if self.profile is None or self.restoring:return
-        from dataclasses import asdict
+    def snapshot(self):
         draft=self.input.toPlainText()
         if self.conversation.pending:
             prompt=self.conversation.pending.prompt
             if draft!=prompt:draft=prompt+('\n\n'+draft if draft else '')
+        return dict(messages=self.conversation.messages,entries=self.entries,draft=draft,mode=self.mode.currentText(),
+                    minutes=self.focus.minutes.value(),focus_left=self.focus.clock.remaining(),source_ids=self.source_ids,
+                    subject_id=self.subject_id,topic_id=self.topic_id,last_sources=[__import__('dataclasses').asdict(e) for e in self.latest_sources],source_history=self.source_history)
+
+    def persist(self,*_):
+        if self.restoring:return
+        saved=self.snapshot();self.library.save(saved)
+        if self.profile is None:return
+        from dataclasses import asdict
+        provider=asdict(self.saved_config) if self.saved_config else None
+        self.profile.put('connection',{'provider':provider,'enabled':self.config is not None})
         previous=self.profile.data.get('study',{})
-        saved=dict(previous) if isinstance(previous,dict) else {}
-        saved.update(provider=asdict(self.config) if self.config else None,messages=self.conversation.messages,
-                     entries=self.entries,draft=draft,mode=self.mode.currentText(),minutes=self.focus.minutes.value(),
-                     focus_left=self.focus.clock.remaining())
-        self.profile.put('study',saved)
+        previous=dict(previous) if isinstance(previous,dict) else {}
+        previous.update(saved,provider=provider)
+        self.profile.put('study',previous)
+        self.profile.put('chat_library',self.library.export())
+
+    def switch_chat(self,identity):
+        if identity==self.library.active:return
+        if self.conversation.pending is not None or self.focus.clock.started is not None:
+            self.set_status('Stop the current response or pause focus before switching conversations.');self.refresh_history();return
+        self.focus.clock.pause();self.persist()
+        if hasattr(self.parent(),'focus_task'):self.parent().focus_task=None
+        if self.voice:self.voice.cancel()
+        if self.tools:self.tools.cancel_work()
+        self.apply_chat(self.library.select(identity));self.persist();self.busy(False)
+        self.set_status('Conversation restored. Nothing has been sent.')
+
+    def rename_chat(self):
+        name,ok=QInputDialog.getText(self,'Name conversation','Conversation name',text=self.library.current['title'])
+        if ok:
+            try:self.library.rename(self.library.active,name)
+            except ValueError as error:self.set_status(str(error));return
+            self.refresh_history();self.persist()
+
+    def delete_chat(self):
+        if self.conversation.pending:return
+        if QMessageBox.question(self,'Delete conversation?','Delete this conversation and its draft from saved history?',QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.Cancel,QMessageBox.StandardButton.Cancel)!=QMessageBox.StandardButton.Yes:return
+        self.library.delete(self.library.active);self.apply_chat(self.library.current['state']);self.persist()
+        if self.profile:self.profile.forget_previous()
+        self.set_status('Conversation deleted.')
+
+    def open_connections(self):
+        from .connection_window import ConnectionWindow
+        if self.connection_manager is None:self.connection_manager=ConnectionWindow(self)
+        self.connection_manager.refresh();self.connection_manager.show();self.connection_manager.raise_();self.connection_manager.activateWindow()
+
+    def disconnect(self):
+        self.stop_all();self.config=None
+        self.connection.setText('Disconnected · saved connection retained' if self.saved_config else 'No AI provider configured')
+        self.persist()
+        if self.profile:self.profile.flush()
+        self.set_status('Disconnected. No requests will be sent until you reconnect.')
+
+    def forget_key(self):
+        self.stop_all()
+        from dataclasses import replace
+        self.saved_config=replace(self.saved_config,api_key='') if self.saved_config else None
+        self.config=None;self.connection.setText('Disconnected · saved tutor API key removed')
+        self.persist()
+        ok=self.profile.forget_previous() if self.profile else True
+        self.set_status('Tutor API key removed from the saved connection and recovery copy.' if ok else 'The key was cleared in memory, but disk cleanup failed. Check saved-data status.')
+        return ok
+
+    def show_sources(self):
+        from .document_window import SourceWindow
+        from .document_core import Excerpt
+        choices=[]
+        for index,message in enumerate(self.conversation.messages):
+            if message['role']!='assistant':continue
+            raw=self.source_history.get(str(index),[]);excerpts=[]
+            for item in raw if isinstance(raw,list) else []:
+                try:excerpts.append(Excerpt(**item))
+                except TypeError:pass
+            if index==len(self.conversation.messages)-1 and not excerpts:excerpts=self.latest_sources
+            choices.append((f'Reply {index//2+1}',excerpts,message['content']))
+        answer=next((m['content'] for m in reversed(self.conversation.messages) if m['role']=='assistant'),'')
+        self.source_window=SourceWindow(self.latest_sources,answer,self,choices);self.source_window.show()
 
     def open_tools(self):
         if self.tools is None:
@@ -189,14 +307,18 @@ class StudyWindow(QDialog):
     def append_tool_draft(self,text):
         existing=self.input.toPlainText().rstrip();combined=existing+('\n\n' if existing else '')+text
         if len(combined)>8000:raise ValueError('The combined draft would exceed 8,000 characters. Shorten it before adding this snapshot; nothing was truncated.')
-        self.input.setPlainText(combined);self.state.setText('Selected file text added to the draft. Review before Send.')
+        self.input.setPlainText(combined);self.set_status('Selected file text added to the draft. Review before Send.')
 
-    def open_voice(self):
+    def make_voice(self):
         if self.voice is None:
             from .voice_window import VoiceWindow
             self.voice=VoiceWindow(self,profile=self.profile)
             self.voice.draftReady.connect(self.add_voice_draft)
             self.voice.activity.connect(self.voice_activity)
+        return self.voice
+
+    def open_voice(self):
+        self.make_voice()
         self.voice.set_tutor_busy(self.conversation.pending is not None)
         self.voice.show();self.voice.raise_();self.voice.activateWindow()
 
@@ -204,7 +326,7 @@ class StudyWindow(QDialog):
         # Never replace a draft typed while transcription was in flight.
         existing=self.input.toPlainText().rstrip()
         self.input.setPlainText(existing+('\n' if existing else '')+text)
-        self.state.setText('Voice transcript added to your draft. Review it before pressing Send.')
+        self.set_status('Voice transcript added to your draft. Review it before pressing Send.')
 
     def voice_activity(self,value):
         self.activity.emit('thinking' if self.conversation.pending else value)
@@ -215,23 +337,25 @@ class StudyWindow(QDialog):
         self.transport.cancel()
 
     def configure(self):
-        dialog=ProviderDialog(self.config,self)
+        dialog=ProviderDialog(self.config or self.saved_config,self)
         if dialog.exec()==QDialog.DialogCode.Accepted:
             self.set_config(dialog.config)
 
     def set_config(self,config):
-        self.config=config.validated();self.connection.setText(self.config.destination)
+        self.config=config.validated();self.saved_config=self.config;self.connection.setText(self.config.destination)
         self.persist()
         if self.profile and not self.restoring:self.profile.flush()
-        self.state.setText('Connection configured. No request has been sent.' if not self.conversation.messages else 'Provider changed. Review the conversation context before your next send.')
+        self.set_status('Connection configured. No request has been sent.' if not self.conversation.messages else 'Provider changed. Review the conversation context before your next send.')
 
     def busy(self,value):
-        for widget in [self.settings,self.send,self.mode]:widget.setEnabled(not value)
+        self.busyChanged.emit(value)
+        for widget in [self.settings,self.send,self.mode,self.chat_list,self.delete_button]:widget.setEnabled(not value)
         self.stop.setEnabled(value)
         if self.voice:self.voice.set_tutor_busy(value)
 
     def append(self,label,text):
         self.entries.append([label,text])
+        if not self.restoring:self.messageAdded.emit(label,text)
         self.transcript.append_message(label,text,formatted=label=='SENECA')
         self.persist()
         self.transcript.moveCursor(QTextCursor.MoveOperation.End)
@@ -241,41 +365,56 @@ class StudyWindow(QDialog):
         if self.config is None:
             self.configure()
             if self.config is None:return
-        try:turn=self.conversation.prepare(self.input.toPlainText(),self.mode.currentText())
-        except ValueError as error:self.state.setText(str(error));return
+        try:
+            from .document_core import retrieve,context
+            workspace=self.parent().workspace() if hasattr(self.parent(),'workspace') else None
+            selected_sources=retrieve(workspace.data['documents'],self.source_ids,self.input.toPlainText()) if workspace else []
+            turn=self.conversation.prepare(self.input.toPlainText(),self.mode.currentText(),context(selected_sources),len(selected_sources))
+        except ValueError as error:self.set_status(str(error));return
         if self.config.kind=='cloud' and RequestPreview(self.config,turn,self).exec()!=QDialog.DialogCode.Accepted:
-            self.state.setText('Cloud request not sent.');return
+            self.set_status('Cloud request not sent.');return
+        self.pending_sources=selected_sources
         self.conversation.begin(turn);self.append('YOU · '+turn.mode,turn.prompt);self.input.clear();self.busy(True)
-        self.state.setText('Waiting for '+self.config.destination+'…');self.activity.emit('thinking')
+        self.set_status('Waiting for '+self.config.destination+'…');self.activity.emit('thinking')
         try:self.transport.send(self.config,turn)
         except ValueError as error:self.failure(turn.token,str(error))
 
     def success(self,token,answer):
         if not self.conversation.complete(token,answer):return
-        self.append('SENECA',answer);self.state.setText('Response received. Verify important reasoning and calculations.');self.busy(False);self.activity.emit('success')
+        self.latest_sources=self.pending_sources;self.pending_sources=[]
+        from dataclasses import asdict
+        self.source_history[str(len(self.conversation.messages)-1)]=[asdict(e) for e in self.latest_sources]
+        self.append('SENECA',answer);self.set_status('Response received. Verify important reasoning and calculations.');self.busy(False);self.activity.emit('success')
+        from .document_core import citation_check
+        if citation_check(answer,self.latest_sources)[1]:self.set_status('Some citations do not match the supplied excerpts. Open Sources to verify them.')
         if self.voice:self.voice.reply(answer)
 
     def failure(self,token,message):
         prompt=self.conversation.abandon(token)
         if prompt is None:return
+        self.pending_sources=[]
         if not self.input.toPlainText().strip():self.input.setPlainText(prompt)
-        self.append('REQUEST FAILED',message);self.state.setText(message);self.busy(False);self.activity.emit('error')
+        self.append('REQUEST FAILED',message);self.set_status(message);self.busy(False);self.activity.emit('error')
 
     def cancelled(self,token):
         prompt=self.conversation.abandon(token)
         if prompt is None:return
+        self.pending_sources=[]
         if not self.input.toPlainText().strip():self.input.setPlainText(prompt)
-        self.append('CANCELLED','No response was added. The provider may already have received the submitted text.');self.state.setText('Request cancelled.');self.busy(False);self.activity.emit('idle')
+        self.append('CANCELLED','No response was added. The provider may already have received the submitted text.');self.set_status('Request cancelled.');self.busy(False);self.activity.emit('idle')
 
     def new_chat(self):
+        if self.conversation.pending:self.stop_all()
         if self.tools:self.tools.cancel_work()
         if self.voice:self.voice.last_reply='';self.voice.cancel()
-        self.transport.cancel();self.conversation.clear();self.transcript.clear();self.input.clear();self.busy(False);self.activity.emit('idle')
-        self.entries.clear();self.persist()
-        self.state.setText('New chat. Previous exchanges have been cleared from saved history.')
+        self.focus.clock.pause();self.persist()
+        if hasattr(self.parent(),'focus_task'):self.parent().focus_task=None
+        self.library.create()
+        self.apply_chat({});self.persist();self.busy(False);self.activity.emit('idle')
+        self.set_status('New conversation. Previous conversations are available in saved history.')
 
     def focus_complete(self):
-        self.state.setText('Focus session complete. Still waiting for the provider.' if self.conversation.pending else 'Focus session complete. Take a short break.')
+        self.set_status('Focus session complete. Still waiting for the provider.' if self.conversation.pending else 'Focus session complete. Take a short break.')
         if self.conversation.pending is None and not (self.voice and (self.voice.busy or self.voice.speech.reading)):self.activity.emit('success')
 
     def shutdown(self):

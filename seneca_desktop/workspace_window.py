@@ -1,0 +1,320 @@
+"""Subject/topic study flow: sources, planning, reviewed practice and honest progress."""
+import json
+from datetime import datetime
+from PySide6.QtCore import Qt,QDateTime
+from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,QTabWidget,QWidget,
+    QTreeWidget,QTreeWidgetItem,QListWidget,QListWidgetItem,QInputDialog,QMessageBox,QCheckBox,QProgressBar,
+    QComboBox,QSpinBox,QDateTimeEdit,QDialogButtonBox,QFormLayout,QFileDialog,QPlainTextEdit,QRadioButton,QButtonGroup,QHeaderView)
+from .theme import STYLE,PanelHeader,role
+from .workspace_core import MISSIONS,parse_practice
+from .document_core import retrieve
+
+
+class PracticeSession(QDialog):
+    def __init__(self,model,deck,save,parent=None,indices=None):
+        super().__init__(parent);self.model=model;self.deck=deck;self.save=save;self.index=0;self.flipped=False;self.indices=indices if indices is not None else list(range(len(deck['items'])))
+        self.setWindowModality(Qt.WindowModality.ApplicationModal);self.setWindowTitle('Seneca · Practice');self.resize(580,570);self.setStyleSheet(STYLE)
+        layout=QVBoxLayout(self);self.heading=QLabel();self.heading.setWordWrap(True);layout.addWidget(self.heading)
+        from .conversation_view import ConversationView
+        self.card=ConversationView();self.card.setObjectName('conversation');layout.addWidget(self.card,1)
+        self.choices=QWidget();self.choice_layout=QVBoxLayout(self.choices);layout.addWidget(self.choices)
+        self.group=QButtonGroup(self);self.status=role(QLabel(),'status');self.status.setWordWrap(True);layout.addWidget(self.status)
+        self.check=QPushButton('Check answer');self.check.clicked.connect(self.respond);layout.addWidget(self.check)
+        row=QHBoxLayout();self.again=QPushButton('Again');self.again.clicked.connect(lambda:self.record(False));row.addWidget(self.again)
+        self.recall=QPushButton('I recalled it');self.recall.clicked.connect(lambda:self.record(True));row.addWidget(self.recall);layout.addLayout(row)
+        self.next=QPushButton('Next');self.next.clicked.connect(self.advance);layout.addWidget(self.next)
+        sources=QPushButton('View source excerpts');sources.clicked.connect(self.sources);sources.setEnabled(bool(deck.get('sources')));layout.addWidget(sources);self.render()
+    def render(self):
+        self.flipped=False;self.check.setEnabled(True);self.next.setEnabled(False)
+        item=self.deck['items'][self.indices[self.index]];kind=self.deck['kind']
+        self.heading.setText(self.deck['name']+f' · {self.index+1}/{len(self.indices)}\n'+('Answer key reviewed by you' if self.deck['key_reviewed'] else 'Generated/unreviewed answer key · verify against your material'))
+        self.card.clear();self.card.append_message('QUESTION' if kind=='quiz' else 'FRONT',item['question'] if kind=='quiz' else item['front'],formatted=True);self.status.setText('Answer-key matches and self-reported recall are practice signals, not proof of mastery.')
+        for button in self.group.buttons():self.group.removeButton(button);self.choice_layout.removeWidget(button);button.deleteLater()
+        if kind=='quiz':
+            for index,choice in enumerate(item['choices']):
+                from .response_format import spoken_response
+                button=QRadioButton(spoken_response(choice).replace('&','&&'));button.setAccessibleName('Answer '+str(index+1));self.group.addButton(button,index);self.choice_layout.addWidget(button)
+        self.check.setText('Check answer' if kind=='quiz' else 'Show answer');self.choices.setVisible(kind=='quiz');self.again.setVisible(False);self.recall.setVisible(False)
+    def respond(self):
+        item=self.deck['items'][self.indices[self.index]]
+        if self.deck['kind']=='flashcards':
+            self.flipped=True;self.card.append_message('BACK',item['back'],formatted=True);self.check.setEnabled(False);self.again.show();self.recall.show();return
+        index=self.group.checkedId()
+        if index<0:self.status.setText('Choose an answer first.');return
+        event=self.model.attempt(self.deck['id'],self.indices[self.index],index);self.save()
+        self.status.setText('Matches the saved answer key.' if event['match'] else 'Does not match the saved answer key.')
+        self.card.append_message('EXPLANATION',item['explanation'],formatted=True)
+        self.check.setEnabled(False);self.next.setEnabled(True)
+    def record(self,value):
+        if not self.flipped:return
+        self.model.attempt(self.deck['id'],self.indices[self.index],value);self.save();self.again.hide();self.recall.hide();self.next.setEnabled(True)
+        self.status.setText('Self-reported recall recorded.' if value else 'Marked for another review.')
+    def sources(self):
+        from .document_core import Excerpt
+        from .document_window import SourceWindow
+        excerpts=[]
+        for value in self.deck.get('sources',[]):
+            try:excerpts.append(Excerpt(**value))
+            except TypeError:pass
+        item=self.deck['items'][self.indices[self.index]];answer=item.get('explanation',item.get('back',''))
+        self.source_window=SourceWindow(excerpts,answer,self);self.source_window.show()
+    def advance(self):
+        if self.index+1>=len(self.indices):self.close();return
+        self.index+=1;self.render()
+
+
+class WorkspaceWindow(QDialog):
+    def __init__(self,owner):
+        super().__init__(owner,Qt.WindowType.Tool);self.owner=owner;self.model=owner.workspace();self.refreshing=False;self.request=None
+        self.setWindowTitle('Seneca · Study workspace');self.resize(900,760);self.setMinimumSize(650,500);self.setStyleSheet(STYLE)
+        layout=QVBoxLayout(self);layout.addWidget(PanelHeader('Your subjects, your pace','Workspace','Study. Practice. Come back a little stronger.'))
+        self.tabs=QTabWidget();layout.addWidget(self.tabs,1)
+        self.build_topics();self.build_documents();self.build_planner();self.build_practice()
+        self.status=role(QLabel('Everything stays local until you approve an AI request. Progress counts activities and practice signals, not automatic mastery.'),'status');self.status.setWordWrap(True);layout.addWidget(self.status)
+        self.refresh()
+    def save(self):
+        self.owner.save_workspace();self.refresh_summary();self.topic_changed()
+    def selected(self):
+        current=self.tree.currentItem();value=current.data(0,Qt.ItemDataRole.UserRole) if current else None
+        return tuple(value) if isinstance(value,(tuple,list)) and len(value)==2 else (None,None)
+    def selected_subject(self):
+        subject,topic=self.selected()
+        if subject:return subject
+        raise ValueError('Choose or add a subject first.')
+    def message(self,error):self.status.setText(str(error))
+    def button(self,text,callback,row):
+        button=QPushButton(text);button.clicked.connect(callback);row.addWidget(button);return button
+    def build_topics(self):
+        widget=QWidget();layout=QVBoxLayout(widget);self.tree=QTreeWidget();self.tree.setHeaderLabels(['Subject / topic','Study activities']);self.tree.setAccessibleName('Subjects and topics');self.tree.header().setSectionResizeMode(0,QHeaderView.ResizeMode.Stretch);self.tree.header().setSectionResizeMode(1,QHeaderView.ResizeMode.ResizeToContents);self.tree.currentItemChanged.connect(self.topic_changed);layout.addWidget(self.tree,1)
+        row=QHBoxLayout();self.button('Add subject',self.add_subject,row);self.button('Add topic',self.add_topic,row);self.button('Generate topic plan…',self.generate_topics,row);self.button('Rename',self.rename_topic,row);layout.addLayout(row)
+        self.subject_progress=QProgressBar();self.subject_progress.setFormat('Subject activity progress · %p%');layout.addWidget(self.subject_progress)
+        self.topic_progress=QProgressBar();self.topic_progress.setFormat('Topic activity progress · %p%');layout.addWidget(self.topic_progress)
+        self.missions=[]
+        for index,name in enumerate(MISSIONS):
+            box=QCheckBox(name);box.toggled.connect(lambda value,i=index:self.mission(i,value));self.missions.append(box);layout.addWidget(box)
+        row=QHBoxLayout();row.addWidget(QLabel('My confidence · 0 = not rated'));self.confidence=QSpinBox();self.confidence.setRange(0,5);self.confidence.valueChanged.connect(self.confidence_changed);row.addWidget(self.confidence);self.button('Study this topic',self.study_topic,row);layout.addLayout(row)
+        self.gamification=QCheckBox('Show study XP and activity milestones');self.gamification.setChecked(self.model.data['gamification']);self.gamification.toggled.connect(self.toggle_gamification);layout.addWidget(self.gamification)
+        self.evidence=QLabel();self.evidence.setWordWrap(True);layout.addWidget(self.evidence)
+        self.summary=QLabel();self.summary.setWordWrap(True);layout.addWidget(self.summary);self.tabs.addTab(widget,'Subjects / progress')
+    def build_documents(self):
+        widget=QWidget();layout=QVBoxLayout(widget);intro=QLabel('Import selected PDF pages, slide text, or UTF-8 notes. Check sources to attach to this conversation. Each cloud Send includes an exact preview; imports alone make no AI request.');intro.setWordWrap(True);layout.addWidget(intro)
+        self.documents=QListWidget();self.documents.setAccessibleName('Selected study sources');layout.addWidget(self.documents,1)
+        row=QHBoxLayout();self.button('Import document…',self.import_document,row);self.button('Preview snapshot',self.preview_document,row);self.button('Use checked sources in chat',self.attach_sources,row);self.button('Remove snapshot…',self.remove_document,row);layout.addLayout(row)
+        self.tabs.addTab(widget,'Documents / citations')
+    def build_planner(self):
+        widget=QWidget();layout=QVBoxLayout(widget);self.tasks=QListWidget();self.tasks.setAccessibleName('Assignments and deadlines');self.tasks.itemChanged.connect(self.task_changed);layout.addWidget(self.tasks,1)
+        row=QHBoxLayout();self.button('Add assignment',self.add_task,row);self.button('Remove selected…',self.remove_task,row);layout.addLayout(row)
+        row=QHBoxLayout();row.addWidget(QLabel('Available today'));self.budget=QSpinBox();self.budget.setRange(5,600);self.budget.setSingleStep(5);self.budget.setValue(90);self.budget.setSuffix(' min');row.addWidget(self.budget);self.button('Build today’s plan',self.plan,row);layout.addLayout(row)
+        self.blocks=QListWidget();self.blocks.setAccessibleName('Today study blocks');layout.addWidget(self.blocks,1)
+        self.button('Start selected focus block',self.start_block,layout);self.tabs.addTab(widget,'Daily plan')
+    def build_practice(self):
+        widget=QWidget();layout=QVBoxLayout(widget);intro=QLabel('Generate practice from the selected topic and checked source snapshots, then review the content and answer key before saving it. Recall and answer-key matches stay separate from activity progress.');intro.setWordWrap(True);layout.addWidget(intro)
+        self.decks=QListWidget();self.decks.setAccessibleName('Saved practice decks');layout.addWidget(self.decks,1)
+        row=QHBoxLayout();self.kind=QComboBox();self.kind.addItem('Multiple-choice quiz','quiz');self.kind.addItem('Flashcards','flashcards');row.addWidget(self.kind)
+        self.count=QSpinBox();self.count.setRange(1,20);self.count.setValue(5);row.addWidget(self.count);self.button('Generate practice…',self.generate_practice,row);layout.addLayout(row)
+        row=QHBoxLayout();self.button('Import/edit practice JSON…',self.import_practice,row);self.button('Start practice',self.start_practice,row);self.button('Review misses / Again',self.review_missed,row);self.button('Delete deck…',self.delete_deck,row);layout.addLayout(row);self.tabs.addTab(widget,'Practice')
+    def refresh(self):
+        previous=self.selected() if hasattr(self,'tree') else (None,None);self.refreshing=True
+        self.tree.clear();chosen=None
+        for subject in self.model.data['subjects']:
+            item=QTreeWidgetItem([subject['name'],str(self.model.progress(subject['id']))+'% activities']);item.setData(0,Qt.ItemDataRole.UserRole,(subject['id'],None));self.tree.addTopLevelItem(item)
+            if previous==(subject['id'],None):chosen=item
+            for topic in subject['topics']:
+                child=QTreeWidgetItem([topic['name'],f'{len(topic.get("done",[]))}/{len(MISSIONS)} activities']);child.setData(0,Qt.ItemDataRole.UserRole,(subject['id'],topic['id']));item.addChild(child)
+                if previous==(subject['id'],topic['id']):chosen=child
+            item.setExpanded(True)
+        if chosen:self.tree.setCurrentItem(chosen)
+        elif self.tree.topLevelItemCount():self.tree.setCurrentItem(self.tree.topLevelItem(0))
+        self.documents.clear();study=self.owner.ensure_study()
+        for document in self.model.data['documents']:
+            item=QListWidgetItem(document['name']+f' · {len(document["pages"])} section(s)');item.setData(Qt.ItemDataRole.UserRole,document['id']);item.setFlags(item.flags()|Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(Qt.CheckState.Checked if document['id'] in study.source_ids else Qt.CheckState.Unchecked);self.documents.addItem(item)
+        self.tasks.clear()
+        for task in self.model.data['tasks']:
+            item=QListWidgetItem(task['name']+f' · {task["minutes"]} min · '+datetime.fromisoformat(task['due']).astimezone().strftime('%b %d %H:%M'));item.setData(Qt.ItemDataRole.UserRole,task['id']);item.setFlags(item.flags()|Qt.ItemFlag.ItemIsUserCheckable);item.setCheckState(Qt.CheckState.Checked if task.get('done') else Qt.CheckState.Unchecked);self.tasks.addItem(item)
+        self.decks.clear()
+        for deck in self.model.data['decks']:
+            item=QListWidgetItem(deck['name']+f' · {len(deck["items"])} '+deck['kind']);item.setData(Qt.ItemDataRole.UserRole,deck['id']);self.decks.addItem(item)
+        self.refreshing=False;self.topic_changed();self.refresh_summary()
+    def refresh_summary(self):
+        attempts=self.model.data['attempts'];matches=sum(bool(a.get('match')) for a in attempts if a.get('kind')=='quiz')
+        quizzes=sum(a.get('kind')=='quiz' for a in attempts)
+        prefix=f'{self.model.xp} XP · earned once per activity/card/focus block, not a grade. ' if self.model.data['gamification'] else ''
+        cycles=sum(len(set(t.get('done',[])))==len(MISSIONS) for s in self.model.data['subjects'] for t in s.get('topics',[]))
+        badges=(' Activity milestones: '+('First step' if self.model.xp else 'Not started')+(' · '+str(cycles)+' topic activity cycle(s)' if cycles else '')) if self.model.data['gamification'] else ''
+        self.summary.setText(prefix+'Confidence is self-rated. Activity progress is separate from mastery.'+badges)
+    def topic_changed(self,*_):
+        subject,topic=self.selected();previous=self.refreshing;self.refreshing=True
+        self.subject_progress.setValue(self.model.progress(subject) if subject else 0)
+        record=self.model.topic(subject,topic) if subject and topic else None
+        for index,box in enumerate(self.missions):box.setEnabled(record is not None);box.setChecked(bool(record and index in record.get('done',[])))
+        self.topic_progress.setValue(round(100*len(record.get('done',[]))/len(MISSIONS)) if record else 0)
+        attempts=[a for a in self.model.data['attempts'] if a.get('topic')==topic and topic and a.get('kind')=='quiz']
+        reviewed=[a for a in attempts if a.get('key_reviewed')]
+        self.evidence.setText(f'Topic practice · reviewed-key matches {sum(bool(a.get("match")) for a in reviewed)}/{len(reviewed)} · unreviewed-key attempts {len(attempts)-len(reviewed)}')
+        self.confidence.setEnabled(record is not None);self.confidence.setValue(record.get('confidence',0) if record else 0);self.refreshing=previous
+    def toggle_gamification(self,value):self.model.data['gamification']=bool(value);self.save()
+    def rename_topic(self):
+        subject,topic=self.selected()
+        if not subject:return
+        item=self.model.topic(subject,topic) if topic else self.model.subject(subject)
+        value,ok=QInputDialog.getText(self,'Rename topic' if topic else 'Rename subject','Name',text=item['name'])
+        if ok:
+            from .workspace_core import text
+            try:item['name']=text(value,120 if topic else 80);self.save();self.refresh()
+            except ValueError as error:self.message(error)
+
+    def add_subject(self):
+        value,ok=QInputDialog.getText(self,'Add subject','Subject or project name')
+        if ok:
+            try:self.model.add_subject(value);self.save();self.refresh()
+            except ValueError as error:self.message(error)
+    def add_topic(self):
+        try:subject=self.selected_subject()
+        except ValueError as error:self.message(error);return
+        value,ok=QInputDialog.getText(self,'Add topic','Topic name')
+        if ok:
+            try:self.model.add_topic(subject,value);self.save();self.refresh()
+            except ValueError as error:self.message(error)
+    def mission(self,index,value):
+        if self.refreshing:return
+        subject,topic=self.selected()
+        if subject and topic:self.model.mission(subject,topic,index,value);self.save();self.topic_changed()
+    def confidence_changed(self,value):
+        if self.refreshing:return
+        subject,topic=self.selected()
+        if subject and topic:self.model.topic(subject,topic)['confidence']=value;self.save()
+    def study_topic(self):
+        subject,topic=self.selected()
+        if not subject:self.message('Choose a subject or topic first.');return
+        study=self.owner.ensure_study()
+        if study.conversation.pending or study.focus.clock.started is not None:self.message('Stop the response or pause focus before changing study topics.');return
+        match=next((r for r in study.library.records if r['state'].get('subject_id')==subject and r['state'].get('topic_id')==topic),None)
+        name=self.model.topic(subject,topic)['name'] if topic else self.model.subject(subject)['name']
+        if match:study.switch_chat(match['id'])
+        else:
+            study.new_chat();study.library.rename(study.library.active,name[:80]);study.refresh_history()
+            study.subject_id=subject;study.topic_id=topic;study.source_ids=[d['id'] for d in self.model.data['documents'] if d['id'] in self.selected_sources() and d.get('subject') in (None,subject)]
+        if not study.input.toPlainText().strip():study.input.setPlainText('Help me understand '+name+'. Start by checking what I already know.')
+        study.persist();self.owner.open_quick_chat()
+    def selected_sources(self):return [self.documents.item(i).data(Qt.ItemDataRole.UserRole) for i in range(self.documents.count()) if self.documents.item(i).checkState()==Qt.CheckState.Checked]
+    def excerpts(self,query):return retrieve(self.model.data['documents'],self.selected_sources(),query)
+    def import_document(self):
+        path,_=QFileDialog.getOpenFileName(self,'Choose local study material','','Study documents (*.pdf *.pptx *.txt *.md)')
+        if not path:return
+        from .document_window import DocumentImport
+        try:dialog=DocumentImport(path,self)
+        except (OSError,ValueError) as error:self.message(error);return
+        if dialog.exec()!=QDialog.DialogCode.Accepted or dialog.document is None:return
+        subject,topic=self.selected();dialog.document['subject']=subject;dialog.document['topic']=topic
+        self.model.add_document(dialog.document);self.save();self.refresh();self.status.setText('Reviewed source snapshot added locally. Check it and choose Use checked sources before asking about it.')
+    def preview_document(self):
+        item=self.documents.currentItem()
+        if item is None:return
+        document=next(d for d in self.model.data['documents'] if d['id']==item.data(Qt.ItemDataRole.UserRole))
+        dialog=QDialog(self);dialog.setWindowTitle(document['name']);dialog.resize(650,650);layout=QVBoxLayout(dialog);preview=QPlainTextEdit();preview.setReadOnly(True);preview.setPlainText('Source S'+str(document.get('citation_id','?'))+' · '+document['name']+'\nSnapshot imported: '+str(document.get('imported_at','unknown'))+'\nOriginal SHA-256: '+document['sha256']+'\n\n'+'\n\n'.join('['+p['label']+']\n'+p['text'] for p in document['pages']));layout.addWidget(preview);close=QPushButton('Back');close.clicked.connect(dialog.accept);layout.addWidget(close);dialog.exec()
+    def attach_sources(self):
+        study=self.owner.ensure_study();study.source_ids=self.selected_sources();study.persist();self.status.setText(f'{len(study.source_ids)} source(s) attached to this conversation. Exact excerpts are visible in cloud request review.');self.owner.open_quick_chat()
+    def remove_document(self):
+        item=self.documents.currentItem()
+        if item is None:return
+        if QMessageBox.question(self,'Remove snapshot?','Remove this workspace snapshot? The original file is unchanged. Excerpts already quoted in saved conversations may remain there.',QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.Cancel,QMessageBox.StandardButton.Cancel)!=QMessageBox.StandardButton.Yes:return
+        self.model.data['documents']=[d for d in self.model.data['documents'] if d['id']!=item.data(Qt.ItemDataRole.UserRole)];self.save();self.refresh()
+    def add_task(self):
+        dialog=QDialog(self);dialog.setWindowTitle('Add assignment');form=QFormLayout(dialog)
+        from PySide6.QtWidgets import QLineEdit
+        name=QLineEdit();form.addRow('Assignment',name);due=QDateTimeEdit(QDateTime.currentDateTime().addDays(1));due.setCalendarPopup(True);form.addRow('Due',due)
+        minutes=QSpinBox();minutes.setRange(5,600);minutes.setValue(60);minutes.setSuffix(' min');form.addRow('Estimated remaining work',minutes)
+        buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Save|QDialogButtonBox.StandardButton.Cancel);buttons.accepted.connect(dialog.accept);buttons.rejected.connect(dialog.reject);form.addRow(buttons)
+        if dialog.exec()!=QDialog.DialogCode.Accepted:return
+        subject,topic=self.selected()
+        try:self.model.add_task(name.text(),due.dateTime().toPython().astimezone().isoformat(),minutes.value(),subject,topic);self.save();self.refresh()
+        except ValueError as error:self.message(error)
+    def task_changed(self,item):
+        if self.refreshing:return
+        task=next(t for t in self.model.data['tasks'] if t['id']==item.data(Qt.ItemDataRole.UserRole));task['done']=item.checkState()==Qt.CheckState.Checked;self.save()
+    def remove_task(self):
+        item=self.tasks.currentItem()
+        if item is None:return
+        if QMessageBox.question(self,'Remove assignment?','Remove this assignment from your local plan?',QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.Cancel,QMessageBox.StandardButton.Cancel)!=QMessageBox.StandardButton.Yes:return
+        self.model.data['tasks']=[t for t in self.model.data['tasks'] if t['id']!=item.data(Qt.ItemDataRole.UserRole)];self.save();self.refresh()
+    def plan(self):
+        self.blocks.clear()
+        for block in self.model.daily_plan(self.budget.value()):
+            item=QListWidgetItem(block['name']+f' · {block["minutes"]} min');item.setData(Qt.ItemDataRole.UserRole,block);self.blocks.addItem(item)
+        self.status.setText('Plan built by deadline and available time. Estimates and completed activities do not prove mastery.')
+    def start_block(self):
+        item=self.blocks.currentItem()
+        if item is None:self.message('Build a plan and choose a block first.');return
+        study=self.owner.ensure_study()
+        if study.focus.clock.started is not None:self.message('Pause or finish your current focus session before starting another.');return
+        block=item.data(Qt.ItemDataRole.UserRole)
+        task=next((t for t in self.model.data['tasks'] if t['id']==block['task']),None)
+        if task is None or task.get('done'):self.message('This assignment changed. Rebuild today’s plan first.');return
+        study.focus.minutes.setValue(block['minutes']);study.focus.reset_clock();study.focus.toggle()
+        from .workspace_core import key
+        self.owner.focus_task={**block,'id':key()};study.set_status('Focus · '+block['name']+f' · {block["minutes"]} minutes');self.status.setText('Focus block started. It is recorded only when the timer completes.');self.owner.open_quick_chat()
+    def generate_topics(self):
+        try:subject=self.selected_subject()
+        except ValueError as error:self.message(error);return
+        name=self.model.subject(subject)['name'];prompt='Create a concise topic outline for '+name+'. Use the selected sources if supplied. Return only JSON: {"topics":["topic name", "another topic"]}. At most 40 topics. Do not claim this covers an official syllabus unless supplied.'
+        def review(raw):
+            value=raw.strip()
+            if value.startswith('```'):value=value[value.find('\n')+1:];value=value.rsplit('```',1)[0]
+            try:topics=json.loads(value)['topics']
+            except (ValueError,KeyError,TypeError):raise ValueError('Use JSON with a topics list.') from None
+            if not isinstance(topics,list) or not 1<=len(topics)<=40 or any(not isinstance(t,str) or not t.strip() or len(t)>120 for t in topics):raise ValueError('Use 1–40 topic names, each up to 120 characters.')
+            dialog=QDialog(self);dialog.setWindowTitle('Review generated topics');dialog.resize(520,530);layout=QVBoxLayout(dialog);label=QLabel('Add these topics to '+name+'? Review coverage and wording first.');label.setWordWrap(True);layout.addWidget(label);listing=QListWidget();listing.addItems(topics);layout.addWidget(listing)
+            buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Save|QDialogButtonBox.StandardButton.Cancel);buttons.accepted.connect(dialog.accept);buttons.rejected.connect(dialog.reject);layout.addWidget(buttons)
+            if dialog.exec()==QDialog.DialogCode.Accepted:
+                for topic in topics:self.model.add_topic(subject,topic)
+                self.save();self.refresh();self.status.setText('Reviewed topics added. No activity or mastery was marked complete.')
+        from .study_request import StudyRequest
+        self.request=StudyRequest(self.owner.ensure_study(),prompt,self.excerpts(name),review,self);self.request.show()
+    def generate_practice(self):
+        subject,topic=self.selected();name=self.model.topic(subject,topic)['name'] if subject and topic else self.model.subject(subject)['name'] if subject else 'my selected study material'
+        kind=self.kind.currentData();format='{"kind":"quiz","items":[{"question":"...","choices":["...","..."],"answer":0,"explanation":"..."}]}' if kind=='quiz' else '{"kind":"flashcards","items":[{"front":"...","back":"..."}]}'
+        prompt=f'Create {self.count.value()} {kind} for {name}. Base them on the supplied study excerpts when present, cite source/page markers in explanations or backs, and avoid unsupported claims. Return only JSON in this shape: '+format+' The quiz answer is a zero-based choice index. This is draft practice; the student will review its answer key.'
+        from .study_request import StudyRequest
+        excerpts=self.excerpts(name)
+        self.request=StudyRequest(self.owner.ensure_study(),prompt,excerpts,lambda raw:self.review_practice(raw,subject,topic,excerpts),self);self.request.show()
+    def import_practice(self):
+        raw,ok=QInputDialog.getMultiLineText(self,'Import/edit practice JSON','Paste reviewed quiz or flashcard JSON')
+        if ok:
+            try:self.review_practice(raw,*self.selected())
+            except ValueError as error:self.message(error)
+    def review_practice(self,raw,subject=None,topic=None,excerpts=None):
+        kind,items=parse_practice(raw)
+        dialog=QDialog(self);dialog.setWindowTitle('Review practice and answer key');dialog.resize(630,650);layout=QVBoxLayout(dialog)
+        preview=QPlainTextEdit();preview.setReadOnly(True);preview.setPlainText(json.dumps({'kind':kind,'items':items},indent=2,ensure_ascii=False));layout.addWidget(preview,1)
+        reviewed=QCheckBox('I checked these answers against my material');layout.addWidget(reviewed)
+        note=QLabel('Unchecked answer keys remain labeled unreviewed. Matches and recall never automatically mark a topic mastered.');note.setWordWrap(True);layout.addWidget(note)
+        buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Save|QDialogButtonBox.StandardButton.Cancel);buttons.accepted.connect(dialog.accept);buttons.rejected.connect(dialog.reject);layout.addWidget(buttons)
+        if dialog.exec()!=QDialog.DialogCode.Accepted:return
+        name,ok=QInputDialog.getText(self,'Name practice deck','Deck name',text=('Quiz' if kind=='quiz' else 'Flashcards'))
+        if ok:
+            from dataclasses import asdict
+            self.model.add_deck(name,kind,items,subject,topic,reviewed.isChecked(),[asdict(e) for e in excerpts or []]);self.save();self.refresh()
+    def start_practice(self):
+        item=self.decks.currentItem()
+        if item is None:self.message('Choose a saved practice deck.');return
+        deck=next(d for d in self.model.data['decks'] if d['id']==item.data(Qt.ItemDataRole.UserRole));self.practice=PracticeSession(self.model,deck,self.save,self);self.practice.show()
+    def review_missed(self):
+        item=self.decks.currentItem()
+        if item is None:self.message('Choose a saved deck first.');return
+        identity=item.data(Qt.ItemDataRole.UserRole);deck=next(d for d in self.model.data['decks'] if d['id']==identity)
+        latest={}
+        for attempt in self.model.data['attempts']:
+            if attempt.get('deck')==identity:latest[attempt['item']]=attempt.get('match')
+        indices=[i for i in range(len(deck['items'])) if latest.get(i) is False]
+        if not indices:self.message('No recorded mismatches or Again cards remain for this deck.');return
+        self.practice=PracticeSession(self.model,deck,self.save,self,indices);self.practice.show()
+
+    def delete_deck(self):
+        item=self.decks.currentItem()
+        if item is None:return
+        if QMessageBox.question(self,'Delete practice deck?','Delete this deck? Past practice records remain as activity history.',QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.Cancel,QMessageBox.StandardButton.Cancel)!=QMessageBox.StandardButton.Yes:return
+        self.model.data['decks']=[d for d in self.model.data['decks'] if d['id']!=item.data(Qt.ItemDataRole.UserRole)];self.save();self.refresh()
+    def closeEvent(self,event):
+        if self.request:self.request.cancel()
+        self.save();event.accept()
