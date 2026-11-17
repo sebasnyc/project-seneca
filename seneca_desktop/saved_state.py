@@ -1,0 +1,39 @@
+"""Native autosave controller. QA explicitly opts into disposable profiles only."""
+from pathlib import Path
+from PySide6.QtCore import QObject, QTimer, QStandardPaths, Signal
+from .profile import ProfileFile, ProfileError
+
+
+class SavedState(QObject):
+    changed = Signal(str)
+
+    def __init__(self, parent=None, root=None, protection=None):
+        super().__init__(parent)
+        if root is None:
+            root = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.GenericDataLocation)) / 'Seneca'
+        self.file = ProfileFile(root, protection)
+        self.message = 'Settings, connections and chats are saved on this PC.'
+        try:
+            self.data = self.file.load()
+            if self.file.recovered: self.message = 'Recovered the previous save. New changes will be saved normally.'
+        except (OSError, ValueError, ProfileError):
+            self.file.blocked = True
+            self.data = {}; self.message = 'Saved data could not be unlocked. Previous files are kept and will not be overwritten.'
+        self.timer = QTimer(self); self.timer.setSingleShot(True); self.timer.setInterval(600)
+        self.timer.timeout.connect(self.flush)
+
+    def put(self, key, value):
+        self.data[key] = value
+        self.timer.start()
+
+    def flush(self):
+        self.timer.stop()
+        try:
+            self.file.save(self.data)
+            self.message = 'Saved on this PC · Windows-protected keys, connections, settings and chats.'
+            ok = True
+        except (OSError, ValueError, ProfileError):
+            self.message = 'Could not save changes. Previous saved data is kept. Check your disk or Windows account before updating.'
+            ok = False
+        self.changed.emit(self.message)
+        return ok

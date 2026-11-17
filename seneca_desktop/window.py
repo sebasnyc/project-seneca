@@ -18,8 +18,11 @@ ASSETS = Path(__file__).resolve().parent / 'assets'
 
 
 class CompanionWindow(QWidget):
-    def __init__(self,started_at=None):
+    def __init__(self,started_at=None,profile=None):
         super().__init__()
+        self.last_interaction=time.monotonic()
+        self.profile=profile
+        self._restoring_profile=True
         self.ready = False
         self.started_at=time.monotonic() if started_at is None else started_at
         self.startup_seconds=None
@@ -54,7 +57,7 @@ class CompanionWindow(QWidget):
         self._screen_connections = set()
         self.setWindowTitle('Seneca Desktop Companion')
         self.setWindowIcon(QIcon(str(ASSETS / 'seneca.png')))
-        self.setWindowFlags(Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint
+        self.setWindowFlags(Qt.WindowType.Window | Qt.WindowType.FramelessWindowHint
                             | Qt.WindowType.WindowStaysOnTopHint)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
@@ -108,7 +111,52 @@ class CompanionWindow(QWidget):
         self.shortcuts=[]
         for keys,callback in [('F1',self.open_health),('Ctrl+,',self.open_controls),('Ctrl+Shift+P',lambda:self.set_paused(not self.user_paused)),('Ctrl+Shift+H',self.reset_position)]:
             shortcut=QShortcut(QKeySequence(keys),self);shortcut.setContext(Qt.ShortcutContext.ApplicationShortcut);shortcut.activated.connect(callback);self.shortcuts.append(shortcut)
+        from .updater import Updater
+        self.updater=Updater(self,automatic=profile is not None)
+        self.restore_preferences()
+        self._restoring_profile=False
+        for action in [self.auto_action,self.roam_action,self.attention_action,self.top_action,self.sound_action,self.pause_action,self.battery_action]:
+            action.triggered.connect(self.persist_preferences)
+        self.save_timer=QTimer(self);self.save_timer.setInterval(30000)
+        self.save_timer.timeout.connect(self.save_all);self.save_timer.start()
         self.page.setUrl(ORIGIN);self.load_timer.start(25000)
+
+    def restore_preferences(self):
+        if self.profile is None:return
+        values=self.profile.data.get('companion',{})
+        if not isinstance(values,dict):return
+        for key,action,callback in [('automatic',self.auto_action,self.set_automatic),('roaming',self.roam_action,self.set_roaming),('attention',self.attention_action,self.set_attention),('on_top',self.top_action,self.set_on_top),('battery',self.battery_action,self.set_battery_saver)]:
+            value=values.get(key)
+            if type(value) is bool:action.setChecked(value);callback(value)
+        self._saved_pause=values.get('paused',False) is True
+        self._saved_sound=values.get('sound',False) is True
+        position=values.get('position')
+        if isinstance(position,list) and len(position)==2 and all(type(v) is int and abs(v)<100000 for v in position):
+            self.move(*position);self.clamp_to_screen()
+
+    def persist_preferences(self,*_):
+        if self.profile is None or self._restoring_profile or self.safe_mode:return
+        previous=self.profile.data.get('companion',{})
+        values=dict(previous) if isinstance(previous,dict) else {}
+        values.update(automatic=self.automatic,roaming=self.roaming,attention=self.follow_cursor,
+                      on_top=self.top_action.isChecked(),battery=self.battery_saver,paused=self.user_paused,
+                      sound=self.sound_action.isChecked(),position=[self.x(),self.y()])
+        self.profile.put('companion',values)
+
+    def save_all(self):
+        self.persist_preferences()
+        if self.study:self.study.persist()
+        return self.profile.flush() if self.profile else True
+
+    def moveEvent(self,event):
+        super().moveEvent(event)
+        if getattr(self,'ready',False):self.persist_preferences()
+
+    def changeEvent(self,event):
+        super().changeEvent(event)
+        if event.type()==QEvent.Type.WindowStateChange and getattr(self,'ready',False):
+            self.bridge.send('visible',value=not self.isMinimized())
+            self.bridge.send('pause',value=self.user_paused or self.isMinimized())
 
     def _create_menu(self):
         self.menu=QMenu(self)
@@ -186,13 +234,14 @@ class CompanionWindow(QWidget):
         if self.startup_seconds is None:self.startup_seconds=time.monotonic()-self.started_at
         if self.recovery:self.recovery.hide()
         self.snapshot = snapshot
-        self.user_paused = self.safe_mode or bool(snapshot.get('paused', False))
+        self.user_paused = self.safe_mode or getattr(self,'_saved_pause',False) or bool(snapshot.get('paused', False))
         for action in self.pose_actions + [self.pause_action, self.sound_action]:
             action.setEnabled(True)
         self._updated(snapshot)
         self.bridge.send('pause',value=self.user_paused)
         self.bridge.send('battery',value=self.battery_saver)
-        if self.safe_mode:self.bridge.send('sound',value=False)
+        self.sound_action.setChecked(False if self.safe_mode else getattr(self,'_saved_sound',False))
+        self.bridge.send('sound',value=self.sound_action.isChecked())
         self.bridge.send('automatic', value=self.automatic)
         self.bridge.send('focused', value=self.focused)
         self.bridge.send('student_activity', value=self.student_activity)
@@ -237,7 +286,7 @@ class CompanionWindow(QWidget):
     def open_study(self):
         if self.study is None:
             from .study_window import StudyWindow
-            self.study = StudyWindow(self)
+            self.study = StudyWindow(self,profile=self.profile)
             self.study.activity.connect(self.set_student_activity)
             self.study.focus.runningChanged.connect(self.set_focused)
             self.study.input.textChanged.connect(lambda: self.bridge.send('attention'))
@@ -440,7 +489,7 @@ class CompanionWindow(QWidget):
             self.show()
 
     def show_companion(self):
-        self.show()
+        self.showNormal()
         self.clamp_to_screen()
         if self.ready:
             self.bridge.send('visible', value=True)
@@ -467,7 +516,10 @@ class CompanionWindow(QWidget):
     def request_quit(self,exit_code=0):
         if self._quitting:
             return
+        self.save_all()
+        self.updater.shutdown()
         self._quitting = True
+        self.save_timer.stop()
         self.load_timer.stop()
         if self.health:self.health.hide()
         if self.updates:self.updates.hide()

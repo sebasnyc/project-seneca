@@ -1,4 +1,4 @@
-# Project Seneca — Student Prototype 0.7.1
+# Project Seneca — Student Prototype 0.7.2
 
 An original student-first desktop companion.
 
@@ -22,9 +22,15 @@ The app icon uses the friendly tilted-head mark in ivory, gold and charcoal.
 
 ## Updating Seneca
 
-I keep downloads private on GitHub. In **Settings → Updates**, choose **Check for updates on GitHub** and sign in in your browser. Compare the latest release version with the version shown in Seneca, then download the newer **Setup.exe** under **Assets**. Quit Seneca, then run the newer installer in the same folder; there is no need to uninstall first. Chats and drafts are session-only, so save anything you need before quitting. Portable users should extract the complete newer portable ZIP into a separate folder.
+I keep Seneca’s source private and publish installers in [project-seneca-downloads](https://github.com/sebasnyc/project-seneca-downloads/releases/latest). Your team can download and test it without access to the source repo.
 
-The app does not check in the background, store GitHub credentials or automatically compare private build versions. This is a browser-assisted updater using my existing private downloads.
+Installed Windows copies check for updates shortly after launch and every six hours. They download a newer stable release, verify its GitHub SHA-256 digest, and install after at least two minutes of inactivity, once tutoring, focus, voice and file operations have finished. Seneca saves your data before installation and restarts afterward. **Settings → Updates** lets you check immediately, install a verified download, or switch automatic updates off. Portable copies use the manual download path.
+
+## Saved connections and data
+
+On Windows, Seneca saves AI/transcription connections, API keys, current chat, drafts, note-editor text, study mode/focus duration and companion preferences under `%LOCALAPPDATA%\Seneca`. Windows DPAPI encrypts the complete profile for your Windows account. A previous-save recovery copy is kept. The installer and uninstaller leave this folder alone, so replacing or updating the app retains your data. Restoring a connection never sends a request; voice starts off and interrupted questions return as unsent drafts. Focus time restores paused.
+
+Version 0.7.1 and earlier did not save session data, so enter your connection once after installing 0.7.2. This cannot recover data that was already discarded by an older version. The avatar has a normal taskbar entry and stable Windows app identity; use its icon to restore it or pin it.
 
 ## Run from source on Windows
 
@@ -40,7 +46,7 @@ Node.js is not needed merely to run this build. If rendering fails, use `diagnos
 
 Press **F1** for a separate native Help/diagnostics window, **Ctrl+,** for Settings, **Ctrl+Shift+P** to pause/resume, or **Ctrl+Shift+H** to return home. Shortcuts work while a Seneca window has focus. Settings scrolls on smaller displays. **Battery saver** targets 30 FPS; normal motion targets 60 FPS. Paused or hidden animation does not accumulate catch-up time.
 
-If the renderer fails, a native recovery window offers Retry, Safe mode/Settings, Help and Quit. **safe-mode-windows.cmd** starts a quiet software-rendered session. It pauses/mutes the avatar and disables automatic movement; pending study, voice and tool work is cancelled. Drafts stay in memory. A running session can enter quiet mode, but changing graphics requires quitting and launching again.
+If the renderer fails, a native recovery window offers Retry, Safe mode/Settings, Help and Quit. **safe-mode-windows.cmd** starts a quiet software-rendered session. It pauses/mutes the avatar and disables automatic movement; pending study, voice and tool work is cancelled. Drafts are retained in the Windows-protected profile. A running session can enter quiet mode, but changing graphics requires quitting and launching again.
 
 **check-release-windows.cmd** checks the unsigned source-package manifest and prints basic diagnostics without starting the GUI. Diagnostics are allowlisted and stay local; copying a report is an explicit action. See **BETA_READINESS.md** for metrics, limitations and later acceptance work. Unsigned executable packaging is verified on Windows Server 2022; manual Windows 11 acceptance remains in progress.
 
@@ -58,7 +64,7 @@ Seneca starts **disconnected**. The avatar and focus timer work without an AI se
 
 The default router chooses an available free model. You can instead enter a currently listed `provider/model:free` ID. This preset rejects paid model IDs and requests zero prompt/completion/request prices without a paid fallback. Free capacity and usage quotas are controlled by OpenRouter; requests can be limited or unavailable. The generic Custom Cloud option remains separate and may use paid models.
 
-Your questions go to OpenRouter and its selected provider after approval. Seneca keeps your key in memory for this session and does not save it. OpenRouter does not configure voice transcription. See [OPENROUTER_GUIDE.md](OPENROUTER_GUIDE.md) for setup, limits, privacy and troubleshooting.
+Your questions go to OpenRouter and its selected provider after approval. Seneca saves your connection and key in your Windows-protected profile. OpenRouter does not configure voice transcription. See [OPENROUTER_GUIDE.md](OPENROUTER_GUIDE.md) for setup, limits, privacy and troubleshooting.
 
 ### Local Ollama or compatible server
 
@@ -126,7 +132,7 @@ Tools do not invoke AI, upload files, execute model instructions, run shell comm
 
 ## Privacy and scope
 
-Chat, settings, keys, unsaved note-editor text and the tool activity log stay in memory. Approved note saves are explicit disk writes. No transcript/preferences database, telemetry, automatic cloud connection, background microphone capture, screen capture, unrestricted file/app access or computer control is included. The three user-operated tools above are explicitly scoped and reviewed. Microphone capture and speech are available only through the explicit Voice opt-in controls. Audio stays in memory and is sent for transcription only after recording review; no audio or keys enter the avatar renderer. The renderer loads only packaged assets through a restricted local Qt scheme. Only explicit native chat/transcription clients can make configured requests after their respective Send/review action. Closing an active study request cancels it; quitting closes the whole app.
+Chat, settings, keys and note-editor drafts are saved in a Windows-protected local profile; the tool activity log and audio remain session-only. Approved note exports are explicit file writes. No telemetry, automatic tutoring request, background microphone capture, screen capture, unrestricted file/app access or computer control is included. The three user-operated tools above are explicitly scoped and reviewed. Microphone capture and speech are available only through the explicit Voice opt-in controls. Audio stays in memory and is sent for transcription only after recording review; no audio or keys enter the avatar renderer. The renderer loads only packaged assets through a restricted local Qt scheme. Chat/transcription requests still require their respective Send/review action. The native updater separately checks the fixed public release channel and downloads verified installers. Closing an active study request cancels it; quitting closes the whole app.
 
 ## Verification and development
 

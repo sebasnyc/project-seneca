@@ -11,7 +11,7 @@ The user requested fresh Seneca code after static analysis of Capri Desktop and 
 - Real text tutoring through a user-configured local or cloud OpenAI-compatible endpoint. No connection on launch; no canned AI replies.
 - Explain / Guide me / Check my work modes, cancellation and truthful provider errors.
 - Cloud requests show their exact text context and destination before sending. API keys stay in native-process memory and never enter the renderer or saved logs.
-- Conversation is in memory only. New chat clears it. No transcript or preferences are saved by default.
+- Windows-protected local connections, keys, active chat/drafts and preferences persist across launches and updates. New chat clears active history. Restoring does not send requests.
 - Opt-in hold-to-talk, reviewed native transcription, editable draft, installed-system-voice replies and explicit interruption; starts off.
 - User-operated selected-text read/import, reviewed new-note creation and fixed Windows Calculator launch request, with one-use approvals, cancellation and session-only activity.
 - A local focus timer with actual pause/resume/reset/completion.
@@ -21,7 +21,7 @@ The user requested fresh Seneca code after static analysis of Capri Desktop and 
 
 ## Deferred, with no claims of implementation
 
-Windows certification of the selected-window perch, taskbar anchors and per-pixel click-through; continuous hands-free voice; screen capture; additional app/file tools or model-driven tool invocation; long-term memory; automatic updates; physical robot; gamers expansion; production animation export. Windows-native acceptance remains required. Earlier HTML/motion and native-shell baselines stay preserved in their separate folders.
+Windows certification of the selected-window perch, taskbar anchors and per-pixel click-through; continuous hands-free voice; screen capture; additional app/file tools or model-driven tool invocation; model-managed long-term memory; physical robot; gamers expansion; production animation export. Windows-native acceptance remains required. Earlier HTML/motion and native-shell baselines stay preserved in their separate folders.
 
 ## Evidence gate
 

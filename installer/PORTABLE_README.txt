@@ -9,13 +9,15 @@ starting another copy restores the existing session.
 
 Right-click or double-click Seneca for Settings. Open Mainframe / Study to
 configure OpenRouter or another model. Your own API key is required, and free
-providers have usage limits. Settings and keys are not saved between sessions.
+providers have usage limits. Settings, keys, chat and drafts are saved for your Windows account under
+LocalAppData/Seneca using Windows protection, outside this app folder.
 Voice starts off and needs separate opt-in/configuration.
 
-To update, open Settings > Updates. Check private GitHub releases in your browser,
+To update, open Settings > Updates. Check the public Seneca downloads in your browser,
 then quit Seneca and run the newer installer in the same folder. For portable
-updates, extract the complete newer ZIP into a separate folder. Unsaved chats
-and drafts are lost when quitting. No background update check is performed.
+updates, extract the complete newer ZIP into a separate folder. Connections, keys, chat and drafts are saved before quitting. Installed copies
+can check and install verified updates automatically while idle. Portable
+copies use manual installation.
 
 For graphics recovery, run Seneca.exe --safe-mode.
 F1 opens native Help and diagnostics. To quit, use Settings > Quit Seneca.

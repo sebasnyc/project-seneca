@@ -42,18 +42,18 @@ class ProviderDialog(QDialog):
         if previous!=index:
             self.key.clear();self.error.clear()
         self.url.setReadOnly(index==2);self.links.setVisible(index==2)
-        self.key.setPlaceholderText('Your OpenRouter API key · this session only' if index==2 else 'Optional for local servers' if index==0 else 'Your provider API key')
+        self.key.setPlaceholderText('Your OpenRouter API key' if index==2 else 'Optional for local servers' if index==0 else 'Your provider API key')
         self.model.setPlaceholderText('openrouter/free or an available provider/model:free ID' if index==2 else 'Exact model name installed or enabled at your provider')
         if index==2:
             self.url.setText(OPENROUTER_URL)
             if previous!=2 or not self.model.text().strip():self.model.setText(OPENROUTER_FREE_MODEL)
-            self.note.setText('Free cloud tutoring through OpenRouter. An account and API key are required. The default router selects an available free model; you can also enter a listed model ID ending in :free. This preset blocks paid models and does not fall back to them. Free capacity and usage quotas apply. Before sending, review the exact text shared with OpenRouter and its selected provider. Seneca does not save your key or chat; provider privacy policies apply. Voice transcription is configured separately.')
+            self.note.setText('Free cloud tutoring through OpenRouter. An account and API key are required. The default router selects an available free model; you can also enter a listed model ID ending in :free. This preset blocks paid models and does not fall back to them. Free capacity and usage quotas apply. Before sending, review the exact text shared with OpenRouter and its selected provider. Windows protects your saved connection, key and chat on this PC; provider privacy policies apply. Voice transcription is configured separately.')
             return
         defaults={'','http://127.0.0.1:11434/v1','https://api.openai.com/v1',OPENROUTER_URL}
         if previous==2 or self.url.text().strip() in defaults:
             self.url.setText('http://127.0.0.1:11434/v1' if index==0 else 'https://api.openai.com/v1')
         if previous==2:self.model.clear()
-        self.note.setText('Local mode accepts loopback only. Start your model server separately. Model downloads are not automatic. Settings and the API key stay in memory for this app session.' if index==0 else 'Cloud mode requires HTTPS. Custom models may be paid. Before each send, you will see the destination and exact text context for approval. The API key stays in native-process memory; it is not displayed in the request preview or saved.')
+        self.note.setText('Local mode accepts loopback only. Start your model server separately. Model downloads are not automatic. Windows protects saved connection settings and keys on this PC.' if index==0 else 'Cloud mode requires HTTPS. Custom models may be paid. Before each send, you will see the destination and exact text context for approval. The API key stays in native-process memory; it is not displayed in the request preview. Windows protects it in your saved profile.')
 
     def save(self):
         try:
@@ -111,9 +111,10 @@ class FocusPanel(QWidget):
 
 class StudyWindow(QDialog):
     activity=Signal(str)
-    def __init__(self,parent=None):
+    def __init__(self,parent=None,profile=None):
         super().__init__(parent,Qt.WindowType.Tool)
         self.setWindowTitle('Seneca · Mainframe / Study');self.resize(760,820);self.setMinimumSize(530,640);self.setStyleSheet(STYLE)
+        self.profile=profile;self.entries=[];self.restoring=False
         self.voice=None;self.tools=None
         self.config=None;self.conversation=Conversation();self.transport=TutorTransport(self);self.closing=False
         self.transport.succeeded.connect(self.success);self.transport.failed.connect(self.failure);self.transport.cancelled.connect(self.cancelled)
@@ -131,7 +132,53 @@ class StudyWindow(QDialog):
         actions=QHBoxLayout();self.new=QPushButton('New chat');self.new.clicked.connect(self.new_chat);actions.addWidget(self.new);actions.addStretch()
         self.stop=QPushButton('Stop');self.stop.setEnabled(False);self.stop.clicked.connect(self.stop_all);actions.addWidget(self.stop)
         self.send=role(QPushButton('Send'),'primary');self.send.clicked.connect(self.send_message);actions.addWidget(self.send);layout.addLayout(actions)
-        privacy=QLabel('Session only · no saved chat or keys · voice is opt-in · file/app tools require review · no screen capture');privacy.setWordWrap(True);privacy.setStyleSheet('font-size:11px;color:#6b6659');layout.addWidget(privacy)
+        privacy=QLabel('Saved on this PC · Windows-protected keys and chat · voice is opt-in · file/app tools require review');privacy.setWordWrap(True);privacy.setStyleSheet('font-size:11px;color:#6b6659');layout.addWidget(privacy)
+        self.restore_saved()
+        self.input.textChanged.connect(self.persist)
+        self.mode.currentTextChanged.connect(self.persist)
+        self.focus.minutes.valueChanged.connect(self.persist)
+        self.focus.runningChanged.connect(self.persist)
+
+    def restore_saved(self):
+        if self.profile is None:return
+        saved=self.profile.data.get('study',{})
+        if not isinstance(saved,dict):return
+        self.restoring=True
+        try:
+            config=saved.get('provider')
+            if isinstance(config,dict):
+                try:self.set_config(ProviderConfig(**config))
+                except (TypeError,ValueError):self.state.setText('Saved connection needs review. Open AI connection.')
+            messages=saved.get('messages',[])
+            if isinstance(messages,list) and len(messages)%2==0 and all(isinstance(m,dict) and m.get('role')==('user' if i%2==0 else 'assistant') and isinstance(m.get('content'),str) for i,m in enumerate(messages)):
+                self.conversation.messages=[{'role':m['role'],'content':m['content']} for m in messages]
+            entries=saved.get('entries',[])
+            if isinstance(entries,list):
+                for item in entries:
+                    if isinstance(item,list) and len(item)==2 and all(isinstance(v,str) for v in item):self.append(*item)
+            draft=saved.get('draft','')
+            if isinstance(draft,str):self.input.setPlainText(draft)
+            if saved.get('mode') in MODES:self.mode.setCurrentText(saved['mode'])
+            minutes=saved.get('minutes',25)
+            if type(minutes) is int and 1<=minutes<=120:self.focus.minutes.setValue(minutes)
+            left=saved.get('focus_left')
+            if type(left) in (float,int) and 0<=left<=self.focus.clock.duration:
+                self.focus.clock.left=float(left);self.focus.refresh()
+        finally:self.restoring=False
+
+    def persist(self,*_):
+        if self.profile is None or self.restoring:return
+        from dataclasses import asdict
+        draft=self.input.toPlainText()
+        if self.conversation.pending:
+            prompt=self.conversation.pending.prompt
+            if draft!=prompt:draft=prompt+('\n\n'+draft if draft else '')
+        previous=self.profile.data.get('study',{})
+        saved=dict(previous) if isinstance(previous,dict) else {}
+        saved.update(provider=asdict(self.config) if self.config else None,messages=self.conversation.messages,
+                     entries=self.entries,draft=draft,mode=self.mode.currentText(),minutes=self.focus.minutes.value(),
+                     focus_left=self.focus.clock.remaining())
+        self.profile.put('study',saved)
 
     def open_tools(self):
         if self.tools is None:
@@ -147,7 +194,7 @@ class StudyWindow(QDialog):
     def open_voice(self):
         if self.voice is None:
             from .voice_window import VoiceWindow
-            self.voice=VoiceWindow(self)
+            self.voice=VoiceWindow(self,profile=self.profile)
             self.voice.draftReady.connect(self.add_voice_draft)
             self.voice.activity.connect(self.voice_activity)
         self.voice.set_tutor_busy(self.conversation.pending is not None)
@@ -174,6 +221,8 @@ class StudyWindow(QDialog):
 
     def set_config(self,config):
         self.config=config.validated();self.connection.setText(self.config.destination)
+        self.persist()
+        if self.profile and not self.restoring:self.profile.flush()
         self.state.setText('Connection configured. No request has been sent.' if not self.conversation.messages else 'Provider changed. Review the conversation context before your next send.')
 
     def busy(self,value):
@@ -182,7 +231,9 @@ class StudyWindow(QDialog):
         if self.voice:self.voice.set_tutor_busy(value)
 
     def append(self,label,text):
+        self.entries.append([label,text])
         self.transcript.append_message(label,text,formatted=label=='SENECA')
+        self.persist()
         self.transcript.moveCursor(QTextCursor.MoveOperation.End)
 
     def send_message(self):
@@ -220,24 +271,31 @@ class StudyWindow(QDialog):
         if self.tools:self.tools.cancel_work()
         if self.voice:self.voice.last_reply='';self.voice.cancel()
         self.transport.cancel();self.conversation.clear();self.transcript.clear();self.input.clear();self.busy(False);self.activity.emit('idle')
-        self.state.setText('New chat. Previous exchanges have been cleared from this session.')
+        self.entries.clear();self.persist()
+        self.state.setText('New chat. Previous exchanges have been cleared from saved history.')
 
     def focus_complete(self):
         self.state.setText('Focus session complete. Still waiting for the provider.' if self.conversation.pending else 'Focus session complete. Take a short break.')
         if self.conversation.pending is None and not (self.voice and (self.voice.busy or self.voice.speech.reading)):self.activity.emit('success')
 
     def shutdown(self):
+        self.persist()
+        if self.profile:self.profile.flush()
         self.closing=True
         if self.tools:self.tools.shutdown()
         if self.voice:self.voice.shutdown()
         self.transport.shutdown();self.focus.timer.stop()
 
     def reject(self):
+        self.persist()
+        if self.profile:self.profile.flush()
         if self.tools:self.tools.shutdown()
         if self.voice:self.voice.shutdown()
         self.transport.cancel();super().reject()
 
     def closeEvent(self,event):
+        self.persist()
+        if self.profile:self.profile.flush()
         if self.tools:self.tools.shutdown()
         if self.voice:self.voice.shutdown()
         self.transport.cancel();event.accept()

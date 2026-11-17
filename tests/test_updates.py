@@ -27,7 +27,7 @@ with patch('PySide6.QtNetwork.QNetworkAccessManager.get', side_effect=AssertionE
     panel.check_button.click()
     browser.assert_called_once()
     assert browser.call_args.args[0].toString() == BUILDS_URL
-    assert 'No version comparison' in panel.status.text()
+    assert 'public release downloads' in panel.status.text()
     browser.return_value = False
     panel.check_button.click()
     assert 'Could not open' in panel.status.text()

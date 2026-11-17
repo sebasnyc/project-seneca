@@ -41,6 +41,10 @@ class ToolsWindow(QDialog):
         self.tabs.addTab(sources,'Study file')
         notes=QWidget();note=QVBoxLayout(notes);self.use_reply=QPushButton('Use the latest tutor reply');self.use_reply.clicked.connect(self.use_latest);note.addWidget(self.use_reply)
         self.notes=QPlainTextEdit();self.notes.setAccessibleName('Study note to save');self.notes.setPlaceholderText('Write or paste notes here, or use the latest reply. You will review the exact contents and choose a new .txt/.md filename.');note.addWidget(self.notes,1)
+        if study.profile:
+            draft=study.profile.data.get('note_draft','')
+            if isinstance(draft,str):self.notes.setPlainText(draft)
+            self.notes.textChanged.connect(lambda:study.profile.put('note_draft',self.notes.toPlainText()))
         self.save=QPushButton('Save as a new note…');self.save.clicked.connect(self.choose_save);note.addWidget(self.save);self.tabs.addTab(notes,'Notes')
         apps=QWidget();app=QVBoxLayout(apps);explain=QLabel('Windows Calculator is the only allowed app in this prototype. There are no arbitrary app paths, arguments, shell commands or voice-triggered actions.');explain.setWordWrap(True);app.addWidget(explain)
         self.calculator=QPushButton('Review Windows Calculator launch…');self.calculator.clicked.connect(self.open_calculator);self.calculator.setEnabled(sys.platform=='win32');app.addWidget(self.calculator)

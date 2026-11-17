@@ -1,0 +1,199 @@
+"""Native public-release checks and hash-verified, idle-only installed-app updates."""
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import sys
+import tempfile
+import time
+from PySide6.QtCore import QObject, QTimer, QUrl, Signal, QProcess, Qt
+from PySide6.QtNetwork import QNetworkAccessManager, QNetworkRequest, QNetworkReply
+from PySide6.QtWidgets import QApplication
+from . import __version__
+from .windows_identity import idle_seconds
+from .update_core import API_URL, latest_update, download_url_allowed, MAX_INSTALLER
+
+
+class Updater(QObject):
+    changed = Signal()
+
+    def __init__(self, owner, automatic=False):
+        super().__init__(owner)
+        self.owner = owner
+        self.manager = QNetworkAccessManager(self)
+        self.reply = None; self.update = None; self.phase = 'idle'
+        self.status = 'No update check has been made.'
+        self.enabled = True
+        if owner.profile:
+            self.enabled = owner.profile.data.get('automatic_updates', True) is not False
+        self.directory = None; self.installer = None; self.stream = None
+        self.count = 0; self.digest = None; self.body = bytearray()
+        self.timeout = QTimer(self); self.timeout.setSingleShot(True)
+        self.timeout.timeout.connect(lambda: self.fail('Update request timed out. Try checking again later.'))
+        self.periodic = QTimer(self); self.periodic.setInterval(6*60*60*1000)
+        self.periodic.timeout.connect(self.auto_check)
+        self.idle_timer = QTimer(self); self.idle_timer.setInterval(10000)
+        self.idle_timer.timeout.connect(self.auto_install)
+        if automatic:
+            self.periodic.start(); self.idle_timer.start()
+            QTimer.singleShot(10000, self.auto_check)
+
+    def notify(self, status, phase=None):
+        self.status = status
+        if phase: self.phase = phase
+        self.changed.emit()
+
+    def set_enabled(self, value):
+        self.enabled = bool(value)
+        if self.owner.profile:
+            self.owner.profile.put('automatic_updates', self.enabled); self.owner.profile.flush()
+        if not self.enabled and self.reply is not None: self.cancel()
+        self.changed.emit()
+        if self.enabled: self.auto_check()
+
+    def auto_check(self):
+        if self.enabled and self.reply is None and self.phase not in {'ready', 'installing'}: self.check()
+
+    def check(self):
+        if self.reply is not None or self.phase == 'installing': return
+        if self.phase == 'ready': return
+        self.update = None
+        self.notify('Checking the official Seneca downloads…', 'checking')
+        self.timeout.start(30000)
+        self.request(API_URL, 'metadata')
+
+    def request(self, url, kind, redirects=0):
+        request = QNetworkRequest(QUrl(url))
+        request.setAttribute(QNetworkRequest.Attribute.RedirectPolicyAttribute, QNetworkRequest.RedirectPolicy.ManualRedirectPolicy)
+        request.setTransferTimeout(30000)
+        request.setRawHeader(b'User-Agent', b'Seneca-Updater')
+        request.setRawHeader(b'Accept', b'application/vnd.github+json' if kind=='metadata' else b'application/octet-stream')
+        self.body = bytearray()
+        reply = self.manager.get(request); self.reply = reply
+        reply.readyRead.connect(lambda: self.read(reply, kind))
+        reply.finished.connect(lambda: self.finished(reply, kind, redirects))
+
+    def read(self, reply, kind):
+        if reply is not self.reply: return
+        data = bytes(reply.readAll())
+        if reply.attribute(QNetworkRequest.Attribute.HttpStatusCodeAttribute) != 200: return
+        if kind == 'metadata':
+            self.body.extend(data)
+            if len(self.body) > 1024*1024: self.fail('Update information was too large.')
+        elif data:
+            try:
+                self.count += len(data)
+                if self.count > self.update.size or self.count > MAX_INSTALLER:
+                    self.fail('Update download exceeded its expected size.'); return
+                self.stream.write(data); self.digest.update(data)
+                self.notify(f'Downloading Seneca {self.update.version} · {self.count*100//self.update.size}%')
+            except OSError: self.fail('Could not save the update download. Your installed app is unchanged.')
+
+    def finished(self, reply, kind, redirects):
+        if reply is not self.reply:
+            reply.deleteLater(); return
+        self.read(reply, kind)
+        if reply is not self.reply: return
+        redirect = reply.attribute(QNetworkRequest.Attribute.RedirectionTargetAttribute)
+        status = reply.attribute(QNetworkRequest.Attribute.HttpStatusCodeAttribute)
+        error = reply.error()
+        self.reply = None; reply.deleteLater()
+        if redirect:
+            target = reply.url().resolved(redirect).toString()
+            if kind != 'installer' or redirects >= 5 or not download_url_allowed(target):
+                self.fail('Update download redirected outside the trusted release hosts.'); return
+            self.request(target, kind, redirects+1); return
+        if kind == 'metadata' and status == 404:
+            self.timeout.stop(); self.notify('No published update is available yet.', 'idle'); return
+        if error != QNetworkReply.NetworkError.NoError or status != 200:
+            self.fail('Could not reach Seneca updates. Your current app and saved data are unchanged.'); return
+        if kind == 'metadata':
+            self.timeout.stop()
+            try: self.update = latest_update(json.loads(self.body), __version__)
+            except (ValueError, TypeError, KeyError):
+                self.fail('The release information could not be verified.'); return
+            if self.update is None:
+                self.notify(f'Seneca {__version__} is up to date.', 'idle'); return
+            self.notify(f'Seneca {self.update.version} is available.', 'available')
+            if self.enabled and self.install_directory(): self.download()
+        else:
+            self.timeout.stop(); self.stream.close(); self.stream = None
+            if self.count != self.update.size or self.digest.hexdigest() != self.update.sha256:
+                self.fail('The update checksum did not match. The download was discarded.'); return
+            self.notify(f'Seneca {self.update.version} is verified and ready. Automatic installation waits until you are idle.', 'ready')
+            self.auto_install()
+
+    def install_directory(self):
+        if sys.platform != 'win32' or not getattr(sys, 'frozen', False): return None
+        directory = Path(sys.executable).resolve().parent
+        return directory if (directory/'unins000.exe').is_file() else None
+
+    def download(self):
+        if self.update is None or self.reply is not None or self.phase == 'ready': return
+        self.cleanup()
+        try:
+            self.directory = Path(tempfile.mkdtemp(prefix='seneca-update-'))
+            self.installer = self.directory/'Seneca-Setup.exe'
+            self.stream = self.installer.open('xb')
+        except OSError:
+            self.fail('Could not create the update download.'); return
+        self.count = 0; self.digest = hashlib.sha256()
+        self.notify(f'Downloading Seneca {self.update.version}…', 'downloading')
+        self.timeout.start(15*60*1000)
+        self.request(self.update.url, 'installer')
+
+    def busy(self):
+        study = self.owner.study
+        return bool(study and (study.conversation.pending or study.focus.clock.started is not None
+                    or (study.voice and (study.voice.busy or study.voice.speech.reading))
+                    or (study.tools and study.tools.runner.busy)))
+
+    def auto_install(self):
+        if (self.enabled and self.phase == 'ready' and not self.busy()
+                and QApplication.activeModalWidget() is None
+                and QApplication.mouseButtons() == Qt.MouseButton.NoButton
+                and idle_seconds() >= 120 and time.monotonic()-self.owner.last_interaction >= 120):
+            self.install()
+
+    def install(self):
+        directory = self.install_directory()
+        if self.phase != 'ready' or directory is None: return
+        if self.busy() or QApplication.activeModalWidget() is not None:
+            self.notify('Finish your tutoring, focus, voice or file operation before installing.'); return
+        if not self.owner.save_all():
+            self.notify('Update paused because your latest data could not be saved.'); return
+        # Recheck the exact downloaded bytes immediately before launching them.
+        try:
+            with self.installer.open('rb') as source: actual = hashlib.file_digest(source, 'sha256').hexdigest()
+            if actual != self.update.sha256: raise ValueError()
+            import ctypes
+            ctypes.windll.kernel32.SetDllDirectoryW(None)
+            try:
+                started, _ = QProcess.startDetached(str(self.installer), ['/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',f'/DIR={directory}','/SENECAUPDATE=1'])
+            finally:
+                ctypes.windll.kernel32.SetDllDirectoryW(getattr(sys, '_MEIPASS', None))
+            if not started: raise OSError()
+        except (OSError, ValueError):
+            self.fail('Windows could not launch the verified installer. Your current app is unchanged.'); return
+        self.notify('Installing the update. Seneca will restart with your saved data.', 'installing')
+        self.owner.request_quit()
+
+    def cancel(self):
+        self.timeout.stop()
+        reply = self.reply; self.reply = None
+        if reply is not None: reply.abort(); reply.deleteLater()
+        self.cleanup()
+        self.notify('Update cancelled. Your installed app is unchanged.', 'idle')
+
+    def fail(self, message):
+        self.cancel(); self.notify(message, 'error')
+
+    def cleanup(self):
+        if self.stream: self.stream.close(); self.stream = None
+        if self.directory:
+            shutil.rmtree(self.directory, ignore_errors=True)
+        self.directory = None; self.installer = None
+
+    def shutdown(self):
+        self.periodic.stop(); self.idle_timer.stop(); self.timeout.stop()
+        if self.phase != 'installing': self.cancel()

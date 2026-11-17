@@ -20,7 +20,7 @@ class VoiceProviderDialog(ProviderDialog):
     def kind_changed(self,index):
         defaults={'','http://127.0.0.1:8000/v1','https://api.openai.com/v1'}
         if self.url.text().strip() in defaults:self.url.setText('http://127.0.0.1:8000/v1' if index==0 else 'https://api.openai.com/v1')
-        self.note.setText('Configure a separate OpenAI-compatible /audio/transcriptions service. Ollama chat alone does not provide this route. Local accepts loopback only; Cloud requires HTTPS. Saving makes no request. Recording uploads require review each time. No settings or keys are saved.')
+        self.note.setText('Configure a separate OpenAI-compatible /audio/transcriptions service. Ollama chat alone does not provide this route. Local accepts loopback only; Cloud requires HTTPS. Saving makes no request. Recording uploads require review each time. Connection settings and keys are protected by Windows and saved on this PC. Microphone and speech start off.')
 
 class RecordingReview(QDialog):
     def __init__(self,config,clip,parent=None):
@@ -53,8 +53,9 @@ class VoiceWindow(QDialog):
     from PySide6.QtCore import Signal
     draftReady=Signal(str)
     activity=Signal(str)
-    def __init__(self,parent=None):
+    def __init__(self,parent=None,profile=None):
         super().__init__(parent,Qt.WindowType.Tool);self.setWindowTitle('Seneca · Voice');self.resize(580,660);self.setStyleSheet(STYLE)
+        self.profile=profile
         self.config=None;self.pending=None;self.review=None;self.queued_clip=None;self.held=False;self.epoch=0;self.tutor_busy=False;self.last_reply='';self.activity_state='idle';self.speech_voices=[]
         self.capture=Microphone(self);self.transport=TranscriptionTransport(self);self.speech=SystemSpeech(self)
         self.capture.started.connect(self.started);self.capture.elapsed.connect(self.elapsed);self.capture.finished.connect(self.review_clip);self.capture.failed.connect(self.fail)
@@ -77,6 +78,10 @@ class VoiceWindow(QDialog):
         self.status=QLabel('Voice starts off. Recordings are held only in memory. Review audio before upload, then review the transcript in Study before pressing Send. Closing this panel switches voice off.');self.status.setWordWrap(True);self.status.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.status)
         note=QLabel('No wake word or background listening. Transcription and tutoring are separate requests. Playback uses the system default output. Stop cannot recall audio already sent to a provider.');note.setWordWrap(True);note.setStyleSheet('font-size:11px;color:#6b6659');layout.addWidget(note)
         close=QPushButton('Close voice');close.clicked.connect(self.close);layout.addWidget(close);self.sync()
+        saved=self.profile.data.get('transcription') if self.profile else None
+        if isinstance(saved,dict):
+            try:self.set_config(TranscriptionConfig(**saved))
+            except (TypeError,ValueError):self.status.setText('Saved transcription connection needs review.')
 
     @property
     def busy(self):return bool(self.pending or self.review or self.queued_clip or self.capture.recording or self.held)
@@ -106,6 +111,9 @@ class VoiceWindow(QDialog):
         if dialog.exec()==QDialog.DialogCode.Accepted:self.set_config(dialog.config)
     def set_config(self,value):
         self.config=TranscriptionConfig(value.kind,value.base_url,value.model,value.api_key).validated()
+        if self.profile:
+            from dataclasses import asdict
+            self.profile.put('transcription',asdict(self.config));self.profile.flush()
         self.connection.setText(('Local' if self.config.kind=='local' else 'Cloud')+' · '+self.config.base_url+' · '+self.config.model);self.status.setText('Transcription configured. Nothing has been recorded or sent.');self.sync()
 
     def permission_status(self):return QApplication.instance().checkPermission(QMicrophonePermission())

@@ -39,6 +39,27 @@ class PackageSmoke(QObject):
             assert (root/'web/models/seneca.glb').is_file(),'Packaged avatar missing.'
             assert self.window.snapshot['maxFootError']<1e-6 and self.window.snapshot['maxLinkError']<1e-6
             self.mark('application-local GLB, renderer bridge and rigid-link metrics loaded')
+            from PySide6.QtCore import Qt
+            assert self.window.windowType()==Qt.WindowType.Window,'Taskbar requires a normal top-level window.'
+            if sys.platform=='win32' and app.platformName()=='windows':
+                import ctypes
+                from ctypes import wintypes
+                from .windows_identity import APP_ID
+                user=ctypes.windll.user32
+                getter=user.GetWindowLongPtrW;getter.argtypes=[wintypes.HWND,ctypes.c_int];getter.restype=ctypes.c_ssize_t
+                hwnd=int(self.window.winId());style=getter(hwnd,-20)
+                assert not style & 0x80,'Native HWND still has WS_EX_TOOLWINDOW.'
+                name=ctypes.c_wchar_p()
+                shell=ctypes.windll.shell32
+                shell.GetCurrentProcessExplicitAppUserModelID.argtypes=[ctypes.POINTER(ctypes.c_wchar_p)]
+                shell.GetCurrentProcessExplicitAppUserModelID.restype=ctypes.c_long
+                assert shell.GetCurrentProcessExplicitAppUserModelID(ctypes.byref(name))==0
+                try:assert name.value==APP_ID
+                finally:
+                    ctypes.windll.ole32.CoTaskMemFree.argtypes=[ctypes.c_void_p]
+                    ctypes.windll.ole32.CoTaskMemFree(name)
+                self.mark('actual Windows HWND has no tool-window exclusion and uses stable taskbar AppUserModelID')
+            else:self.mark('Qt top-level window type permits taskbar presence; native Windows HWND check requires qwindows')
             assert QFontInfo(app.font()).family()=='Minecraft','Minecraft body font did not resolve.'
             assert app.property('senecaDisplayFont')=='Roguepunk','Roguepunk display font did not resolve.'
             assert not QIcon(str(root/'assets/seneca.png')).isNull(),'App logo PNG did not load.'
@@ -51,7 +72,7 @@ class PackageSmoke(QObject):
             self.output.parent.mkdir(parents=True,exist_ok=True)
             assert updates.grab().save(str(self.output.parent/(self.output.stem+'-updates.png')))
             updates.close()
-            self.mark('private update panel opens disconnected with the actual installed version')
+            self.mark('public update panel opens without making a check during QA and shows the installed version')
             self.window.open_study();study=self.window.study
             assert study.config is None and study.voice is None and study.transport.reply is None
             text=r'**PACKAGING EXAMPLE — not an AI response.** Plain x^2 and $\frac{1}{2x}$ with $\sqrt{x+1}$.'

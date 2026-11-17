@@ -1,10 +1,11 @@
 #ifndef AppVersion
-  #define AppVersion "0.7.1"
+  #define AppVersion "0.7.2"
 #endif
 
 [Setup]
 AppId={{89A3D183-F635-46AE-9B56-7C997DC53CB0}
 AppName=Seneca
+AppUserModelID=SebastianCanales.Seneca.Desktop
 AppVersion={#AppVersion}
 AppPublisher=Sebastian Canales
 AppPublisherURL=https://github.com/sebasnyc/project-seneca
@@ -35,12 +36,20 @@ Name: desktopicon; Description: "Create a desktop shortcut"; GroupDescription: "
 Source: "..\dist\Seneca\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\Seneca\Seneca"; Filename: "{app}\Seneca.exe"
+Name: "{autoprograms}\Seneca\Seneca"; Filename: "{app}\Seneca.exe"; AppUserModelID: "SebastianCanales.Seneca.Desktop"
 Name: "{autoprograms}\Seneca\Seneca - Safe mode"; Filename: "{app}\Seneca.exe"; Parameters: "--safe-mode"
-Name: "{autodesktop}\Seneca"; Filename: "{app}\Seneca.exe"; Tasks: desktopicon
+Name: "{autodesktop}\Seneca"; Filename: "{app}\Seneca.exe"; Tasks: desktopicon; AppUserModelID: "SebastianCanales.Seneca.Desktop"
 
 [Run]
 Filename: "{app}\Seneca.exe"; Description: "Launch Seneca"; Flags: nowait postinstall skipifsilent unchecked
 
+Filename: "{app}\Seneca.exe"; Flags: nowait; Check: IsSenecaUpdate
+
 ; Inno's normal uninstall removes installed files only. No wildcard deletion:
 ; user-created notes placed in the app directory must be left alone.
+
+[Code]
+function IsSenecaUpdate(): Boolean;
+begin
+  Result := ExpandConstant('{param:SENECAUPDATE|0}') = '1';
+end;
