@@ -11,6 +11,7 @@ class TodayWindow(QDialog):
         super().__init__(owner,Qt.WindowType.Tool);self.owner=owner;self.setWindowTitle('Seneca · Today');self.resize(650,760);self.setMinimumSize(430,360);self.setStyleSheet(STYLE)
         outer=QVBoxLayout(self);scroll=QScrollArea();scroll.setWidgetResizable(True);outer.addWidget(scroll);body=QWidget();body.setObjectName('settingsContent');scroll.setWidget(body);layout=QVBoxLayout(body);layout.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
         layout.addWidget(PanelHeader('One step at a time','Today','A clear place to begin.'))
+        row=QHBoxLayout();self.button('Courses',owner.open_courses,row);self.button('Weekly summary',owner.open_weekly,row);self.button('Search',owner.open_search,row);layout.addLayout(row)
         self.summary=role(QLabel(),'status');self.summary.setWordWrap(True);layout.addWidget(self.summary)
         self.resume=QPushButton('Resume conversation');self.resume.clicked.connect(self.resume_chat);layout.addWidget(self.resume)
         row=QHBoxLayout();self.button('Workspace',self.owner.open_workspace,row);self.button('Syllabus to plan…',self.owner.open_syllabus,row);self.button('Backup / restore…',self.owner.open_backup,row);layout.addLayout(row)

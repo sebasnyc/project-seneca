@@ -62,6 +62,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Web build failed." }
           git diff --exit-code -- seneca_desktop/web/desktop.bundle.js
           if ($LASTEXITCODE -ne 0) { throw "Web bundle is stale." }
+      - name: Probe optional free public YouTube search
+        run: python -m tools.probe_youtube qa/windows-youtube.json
       - name: Build standalone app
         run: |
           python -m PyInstaller --noconfirm --clean Seneca.spec
@@ -78,6 +80,7 @@ jobs:
           ./tools/check_windows_package.ps1 -Executable dist/Seneca/Seneca.exe -Output qa/windows-portable-voice.json -Mode "--voice-smoke"
           ./tools/check_windows_package.ps1 -Executable dist/Seneca/Seneca.exe -Output qa/windows-workspace.json -Mode "--workspace-smoke"
           ./tools/check_windows_package.ps1 -Executable dist/Seneca/Seneca.exe -Output qa/windows-portable-native.json -Mode "--smoke-test"
+          ./tools/check_windows_package.ps1 -Executable dist/Seneca/Seneca.exe -Output qa/windows-support.json -Mode "--support-smoke"
       - name: Test native Windows taskbar eligibility
         run: |
           $env:QT_QPA_PLATFORM = "windows"

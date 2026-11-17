@@ -16,8 +16,11 @@ class VoiceProviderDialog(ProviderDialog):
         self.intro.setText('Choose where recorded audio goes for transcription. Saving makes no connection.')
         self.kind.setItemText(0,'Local · compatible transcription server')
         self.kind.setItemText(1,'Cloud · compatible transcription provider')
-        self.url.setPlaceholderText('http://127.0.0.1:8000/v1')
-        self.model.setPlaceholderText('Transcription model ID, e.g. whisper-1 for a compatible cloud provider')
+        self.url.setPlaceholderText('https://api.groq.com/openai/v1')
+        if current is None:
+            self.kind.setCurrentIndex(1);self.url.setText('https://api.groq.com/openai/v1');self.model.setText('whisper-large-v3-turbo')
+        self.intro.setText('Suggested: Groq free tier, with its own Groq key. Free quotas apply. Saving does not record or upload anything.')
+        self.model.setPlaceholderText('whisper-large-v3-turbo for Groq')
     def kind_changed(self,index):
         defaults={'','http://127.0.0.1:8000/v1','https://api.openai.com/v1'}
         if self.url.text().strip() in defaults:self.url.setText('http://127.0.0.1:8000/v1' if index==0 else 'https://api.openai.com/v1')
@@ -68,7 +71,8 @@ class VoiceWindow(QDialog):
         layout.addWidget(PanelHeader('Audio controls','Voice','Speak when you choose. Listen when you ask.'))
         self.enabled=QCheckBox('Enable push-to-talk for this session');layout.addWidget(self.enabled);self.enabled.toggled.connect(self.enable_changed)
         connection=QHBoxLayout();self.connection=QLabel('No transcription provider configured');self.connection.setWordWrap(True);self.connection.setTextFormat(Qt.TextFormat.PlainText);connection.addWidget(self.connection,1)
-        self.settings=QPushButton('Connection');self.settings.clicked.connect(self.configure);connection.addWidget(self.settings);layout.addLayout(connection)
+        self.settings=QPushButton('Set up transcription');self.settings.clicked.connect(self.configure);connection.addWidget(self.settings);layout.addLayout(connection)
+        reuse=QPushButton('Use compatible saved tutor connection…');reuse.clicked.connect(self.reuse_tutor);layout.addWidget(reuse)
         inputs=QHBoxLayout();self.devices=QComboBox();self.devices.setAccessibleName('Microphone input');inputs.addWidget(self.devices,1)
         self.refresh=QPushButton('Refresh inputs');self.refresh.clicked.connect(self.refresh_devices);inputs.addWidget(self.refresh);layout.addLayout(inputs)
         self.record=QPushButton('Hold to talk · up to 20 seconds');self.record.setAutoDefault(False)
@@ -82,7 +86,7 @@ class VoiceWindow(QDialog):
         self.voices=QComboBox();self.voices.setAccessibleName('System voice');self.voices.addItem('Enable spoken replies to load installed voices');self.voices.currentIndexChanged.connect(self.select_voice);layout.addWidget(self.voices)
         playback=QHBoxLayout();self.read_last=QPushButton('Read last reply');self.read_last.clicked.connect(self.read_reply);playback.addWidget(self.read_last)
         self.stop=QPushButton('Stop voice / discard recording');self.stop.clicked.connect(self.cancel);playback.addWidget(self.stop);layout.addLayout(playback)
-        self.status=QLabel('Voice starts off. Recordings are held only in memory. Review audio before upload, then review the transcript in Study before pressing Send. Closing this panel switches voice off.');self.status.setWordWrap(True);self.status.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.status)
+        self.status=QLabel('Cloud microphone uploads are off by default; enable reviewed uploads in Settings → Privacy for Groq. Voice starts off. Recordings are held only in memory. Review audio before upload, then review the transcript in Study before pressing Send. Closing this panel switches voice off.');self.status.setWordWrap(True);self.status.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.status)
         note=QLabel('No wake word or background listening. Transcription and tutoring are separate requests. Playback uses your selected speaker or the system default. Stop cannot recall text or audio already sent to a provider.');note.setWordWrap(True);note.setStyleSheet('font-size:11px;color:#6b6659');layout.addWidget(note)
         close=QPushButton('Close voice');close.clicked.connect(self.close);layout.addWidget(close);self.sync()
         from .fish_audio import FishConfig
@@ -161,6 +165,9 @@ class VoiceWindow(QDialog):
         config=getattr(self.speech,'config',None)
         if config is None:self.configure_fish();return
         parent=self if self.isVisible() else self.quick_host or self
+        from .privacy import cloud_text
+        try:text,_=cloud_text(text,self)
+        except ValueError as error:self.status.setText(str(error));return
         epoch=self.epoch;dialog=SpeechReview(config,text,parent);self.speech_review=dialog;self.sync()
         accepted=dialog.exec()==QDialog.DialogCode.Accepted;self.speech_review=None
         if not accepted or epoch!=self.epoch or not self.capture_visible():
@@ -186,6 +193,16 @@ class VoiceWindow(QDialog):
             if index>=0:self.devices.setCurrentIndex(index)
         if self.devices.count()==0:self.status.setText('No microphone input found. Connect one, check Windows microphone privacy settings, then refresh inputs.')
         self.sync()
+    def reuse_tutor(self):
+        tutor=getattr(self.parent(),'saved_config',None)
+        if tutor is None:self.status.setText('Configure a tutor first, or use the suggested Groq transcription setup with a separate Groq key.');return
+        self.cancel();dialog=VoiceProviderDialog(None,self)
+        dialog.kind.setCurrentIndex(0 if tutor.kind=='local' else 1);dialog.url.setText(tutor.base_url);dialog.key.setText(tutor.api_key)
+        from .tutor_core import OPENROUTER_URL
+        dialog.model.setText('openai/whisper-large-v3' if tutor.base_url==OPENROUTER_URL else 'whisper-1' if tutor.base_url=='https://api.openai.com/v1' else '')
+        dialog.intro.setText('Copy the saved tutor endpoint and key into a separate transcription connection. Choose a speech-to-text model supported there. OpenRouter Whisper is paid; Groq uses its own key. Changing the tutor later does not change this saved transcription connection.')
+        if dialog.exec()==QDialog.DialogCode.Accepted:self.set_config(dialog.config)
+
     def configure(self):
         self.cancel();dialog=VoiceProviderDialog(self.config,self)
         if dialog.exec()==QDialog.DialogCode.Accepted:self.set_config(dialog.config)

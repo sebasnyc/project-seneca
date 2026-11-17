@@ -40,7 +40,7 @@ class HealthSmoke(QObject):
                 assert w.user_paused and not w.roaming and not w.follow_cursor and not w.automatic and w.battery_saver
                 assert w.study.transport.reply is None and w.study.conversation.messages==[] and w.controls.isVisible()
                 self.mark('safe mode cancels fixture request, preserves no fake turn, pauses/mutes and disables roaming/attention')
-                assert len(w.shortcuts)==4
+                assert len(w.shortcuts)==5
                 w._failed('PRIVATE_RAW_ERROR_FIXTURE','renderer_stopped')
                 assert not w.ready and w.recovery.isVisible()
                 data=health_report(w,ProcessSample());assert data['renderer']['failure_code']=='renderer_stopped'

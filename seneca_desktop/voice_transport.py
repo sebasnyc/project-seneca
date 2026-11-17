@@ -18,7 +18,10 @@ class TranscriptionTransport(QObject):
 
     def send(self,config,clip,token):
         if self.reply is not None:raise ValueError('Wait for or cancel the transcription.')
-        config=config.validated();wav=clip.wav()
+        config=config.validated()
+        from .privacy import enforce_audio
+        enforce_audio(config,self)
+        wav=clip.wav()
         request=QNetworkRequest(QUrl(config.endpoint));request.setRawHeader(b'Accept',b'application/json')
         request.setTransferTimeout(60000)
         request.setAttribute(QNetworkRequest.Attribute.RedirectPolicyAttribute,QNetworkRequest.RedirectPolicy.ManualRedirectPolicy)

@@ -81,7 +81,10 @@ def clean_workspace(raw):
         w.data['subjects'].append(record)
     for task in items(raw.get('tasks',[]),2000):
         r={'id':unique(task.get('id')),'name':name(task.get('name'),160),'due':date(task.get('due')),'minutes':number(task.get('minutes'),0,600),**refs(task)}
-        r.update(done=boolean(task.get('done',False)),remind=boolean(task.get('remind',True)),notified=boolean(task.get('notified',False)));w.data['tasks'].append(r)
+        r.update(done=boolean(task.get('done',False)),remind=boolean(task.get('remind',True)),notified=boolean(task.get('notified',False)))
+        if 'completed_at' in task:r['completed_at']=date(task['completed_at'])
+        if 'exam' in task:r['exam']=ident(task['exam'])
+        w.data['tasks'].append(r)
     labels=set()
     for d in items(raw.get('documents',[]),100):
         did=unique(d.get('id'));docs.add(did);citation=number(d.get('citation_id'),1)
@@ -113,6 +116,19 @@ def clean_workspace(raw):
         from .daily_core import seed_reviews
         w.data.pop('reviews',None);seed_reviews(w.data)
     w.data['next_source']=max(labels,default=0)+1
+    for raw_s,clean_s in zip(raw.get('subjects',[]),w.data['subjects']):
+        for original,clean in [(raw_s,clean_s)]+list(zip(raw_s.get('topics',[]),clean_s['topics'])):
+            for field,limit in [('notes',20000),('checkpoint',1000),('scratchpad',20000),('level',80),('approach',80)]:
+                if field in original:clean[field]=string(original[field],limit)
+            if 'drawing' in original:
+                from .scratch_canvas import clean_strokes
+                clean['drawing']=clean_strokes(original['drawing'])
+            for field in ('glossary','rubrics','exams','bookmarks'):
+                if field in original:clean[field]=clean_extra(original[field],field)
+    for field in ('sessions','resources'):
+        if field in raw:
+            w.data[field]=clean_extra(raw[field],field)
+            for record in w.data[field]:unique(record['id']);record.update(refs(record))
     return w.data
 
 
@@ -151,6 +167,24 @@ def clean_chats(raw):
     active=raw.get('active')
     if active is not None and active not in seen:raise ValueError('Invalid active conversation.')
     return {'active':active,'records':records}
+
+
+def clean_extra(values,field):
+    values=items(values,5000 if field=='sessions' else 500)
+    clean=[]
+    for v in values:
+        if not isinstance(v,dict):raise ValueError('Invalid course record.')
+        if field=='sessions':clean.append({'id':ident(v.get('id')),'when':date(v.get('when')),'minutes':number(v.get('minutes'),1,120),'subject':v.get('subject'),'topic':v.get('topic')})
+        elif field=='resources':
+            from .video_core import video_id
+            clean.append({'id':ident(v.get('id')),'video':video_id(v.get('video')),'title':string(v.get('title'),300),'channel':string(v.get('channel',''),200),'subject':v.get('subject'),'topic':v.get('topic')})
+            clean[-1]['watched']=boolean(v.get('watched',False))
+            if clean[-1]['watched'] and 'watched_at' in v:clean[-1]['watched_at']=date(v['watched_at'])
+        elif field=='exams':clean.append({'id':ident(v.get('id')),'name':name(v.get('name'),160),'due':date(v.get('due')),'minutes':number(v.get('minutes'),5,600)})
+        elif field=='rubrics':clean.append({'id':ident(v.get('id')),'text':string(v.get('text'),500),'done':boolean(v.get('done',False))})
+        elif field=='glossary':clean.append({'id':ident(v.get('id')),'term':name(v.get('term'),120),'definition':string(v.get('definition'),2000)})
+        elif field=='bookmarks':clean.append({'id':ident(v.get('id')),'title':name(v.get('title'),120),'text':string(v.get('text'),20000)})
+    return clean
 
 
 def clean_data(raw):
@@ -201,12 +235,13 @@ def merge(existing,imported):
             return {(remap.get(k[:32],k[:32])+k[32:] if field=='reviews' else k):convert(v,k) for k,v in value.items()}
         if isinstance(value,list):return [convert(v,field) for v in value]
         if isinstance(value,str):
-            if field in {'id','document','deck','subject','topic','subject_id','topic_id','source_ids','active'}:return remap.get(value,value)
+            if field in {'id','document','deck','subject','topic','subject_id','topic_id','source_ids','active','exam'}:return remap.get(value,value)
             if field=='earned':return re.sub(r'[0-9a-f]{32}',lambda m:remap.get(m[0],m[0]),value)
             return value
         return value
     source=convert(source);chats=convert(imported['chat_library'])
-    for field in ('subjects','tasks','documents','decks','attempts','earned'):target.data[field].extend(source[field])
+    for field in ('subjects','tasks','documents','decks','attempts','earned','sessions','resources'):
+        target.data.setdefault(field,[]);target.data[field].extend(source.get(field,[]))
     from .daily_core import seed_reviews
     seed_reviews(target.data);target.data['reviews'].update(source['reviews']);result['workspace']=target.data
     library=ChatLibrary(result);library.records.extend(chats['records'])
@@ -219,19 +254,25 @@ def merge(existing,imported):
     return result
 
 
-def read_backup(value):
+def read_backup(value,password=None):
     path=selected_path(value,extensions=frozenset({'.json','.seneca-backup'}))
     with parent_guard(path) as parent:
         with os.fdopen(parent.read_fd(path.name),'rb') as f:
             before=os.fstat(f.fileno());regular(before)
-            if before.st_size>MAX_BYTES:raise ValueError('Backup exceeds 16 MiB.')
-            raw=f.read(MAX_BYTES+1)
+            from .backup_crypto import MAX_ENCRYPTED
+            if before.st_size>MAX_ENCRYPTED:raise ValueError('Backup exceeds 24 MiB.')
+            raw=f.read(MAX_ENCRYPTED+1)
             if identity(os.fstat(f.fileno()))!=identity(before):raise ValueError('Backup changed while reading.')
+    from .backup_crypto import is_encrypted,decrypt
+    if is_encrypted(raw):
+        if password is None:raise ValueError('This backup requires its password.')
+        raw=decrypt(raw,password)
     return decode(raw)
 
 
 def write_backup(value,raw):
-    if len(raw)>MAX_BYTES:raise ValueError('Backup exceeds 16 MiB.')
+    from .backup_crypto import MAX_ENCRYPTED
+    if len(raw)>MAX_ENCRYPTED:raise ValueError('Backup exceeds 24 MiB.')
     path=selected_path(value,extensions=frozenset({'.json','.seneca-backup'}));temp='.seneca-backup-'+uuid.uuid4().hex+'.tmp'
     with parent_guard(path) as parent:
         if parent.exists(path.name):raise ValueError('Choose a new filename. Existing backups are never overwritten.')

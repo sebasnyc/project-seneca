@@ -5,7 +5,7 @@ import shutil,sys,json
 
 PACKAGES=['PySide6','PySide6-Essentials','PySide6-Addons','shiboken6','matplotlib',
           'mistune','pylatexenc','numpy','pillow','contourpy','cycler','fonttools',
-          'kiwisolver','packaging','pyparsing','python-dateutil','six','tzdata','pypdf','defusedxml']
+          'kiwisolver','packaging','pyparsing','python-dateutil','six','tzdata','pypdf','defusedxml','cryptography','cffi','pycparser']
 
 def collect(target):
     target=Path(target);target.mkdir(parents=True,exist_ok=True);records=[]

@@ -121,3 +121,38 @@ class WindowsSurfaceReader:
         bounds=box(rect)
         if min(bounds.width,bounds.height)<100:return None
         return WindowSurface(int(handle),pid.value,bounds,box(monitor.rcMonitor),monitor.szDevice)
+
+
+class TaskbarReader(WindowsSurfaceReader):
+    """Read only fixed Windows shell taskbar classes; no hooks or window contents."""
+    def __init__(self):
+        super().__init__()
+        if not self.supported:return
+        c,w=self.c,self.w
+        self.user.FindWindowW.argtypes=[w.LPCWSTR,w.LPCWSTR];self.user.FindWindowW.restype=w.HWND
+        self.user.FindWindowExW.argtypes=[w.HWND,w.HWND,w.LPCWSTR,w.LPCWSTR];self.user.FindWindowExW.restype=w.HWND
+    def bars(self):
+        if not self.supported:return []
+        handles=[];primary=self.user.FindWindowW('Shell_TrayWnd',None)
+        if primary:handles.append(primary)
+        previous=None
+        for _ in range(16):
+            handle=self.user.FindWindowExW(None,previous,'Shell_SecondaryTrayWnd',None)
+            if not handle:break
+            handles.append(handle);previous=handle
+        return [surface for h in handles if (surface:=self.read(h)) is not None]
+    def read(self,handle,process=None):
+        if not self.supported or not handle:return None
+        c,w,u=self.c,self.w,self.user
+        name=c.create_unicode_buffer(100);u.GetClassNameW(handle,name,100)
+        if name.value not in {'Shell_TrayWnd','Shell_SecondaryTrayWnd'}:return None
+        pid=w.DWORD();u.GetWindowThreadProcessId(handle,c.byref(pid))
+        if process is not None and pid.value!=process:return None
+        r=w.RECT();m=self.monitor_type();m.cbSize=c.sizeof(m)
+        if not u.IsWindowVisible(handle) or not u.GetWindowRect(handle,c.byref(r)) or not u.GetMonitorInfoW(u.MonitorFromWindow(handle,2),c.byref(m)):
+            self.last_error='Windows taskbar geometry is unavailable.';return None
+        top=max(r.top,m.rcMonitor.top);bottom=min(r.bottom,m.rcMonitor.bottom)
+        if r.right-r.left<=bottom-top or abs(bottom-m.rcMonitor.bottom)>3 or bottom-top<4:
+            self.last_error='Use a visible bottom taskbar. Auto-hide and side/top taskbars are not supported for this perch.';return None
+        box=lambda q:Rect(q.left,q.top,q.right-q.left,q.bottom-q.top)
+        return WindowSurface(int(handle),pid.value,Rect(max(r.left,m.rcMonitor.left),top,min(r.right,m.rcMonitor.right)-max(r.left,m.rcMonitor.left),bottom-top),box(m.rcMonitor),m.szDevice)

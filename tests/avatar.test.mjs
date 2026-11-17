@@ -65,7 +65,7 @@ test('automatic expressions need no pose selection and preserve seated support, 
 test('teleport has an invisible midpoint, settles at normal proportions, and obeys pause/cancel',async()=>{
  const {Teleport}=await import('../websrc/teleport.js');const t=new Teleport();t.start('out',0);
  assert.equal(t.sample(0).opacity,1);assert.ok(t.sample(.12).x<1);
- assert.deepEqual(t.sample(.25),{phase:'out-done',opacity:0,x:.025000000000000022,y:1});
+ assert.deepEqual(t.sample(.25),{phase:'out-done',opacity:0,x:.88,y:1});
  t.start('in',1);assert.equal(t.sample(1).opacity,0);assert.equal(t.sample(1.5).opacity,1);assert.equal(t.sample(1.5).x,1);
  const a=await avatar();a.startTeleport('out');advance(a,.1);a.setPaused(true);const before=a.teleport.sample(a.time);advance(a,2);assert.deepEqual(a.teleport.sample(a.time),before);
  a.startTeleport('cancel');assert.equal(a.teleport.sample(a.time).opacity,1);a.dispose();

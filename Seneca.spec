@@ -11,7 +11,7 @@ a = Analysis(
            (str(base / 'LICENSE.md'), '.'),(str(base / 'NOTICE.txt'), '.'),
            (str(base / 'THIRD_PARTY_LICENSES'), 'THIRD_PARTY_LICENSES')] +
           copy_metadata('PySide6') + copy_metadata('matplotlib') +
-          copy_metadata('mistune') + copy_metadata('pylatexenc') + copy_metadata('pypdf') + copy_metadata('defusedxml'),
+          copy_metadata('mistune') + copy_metadata('pylatexenc') + copy_metadata('pypdf') + copy_metadata('defusedxml') + copy_metadata('cryptography') + copy_metadata('cffi') + copy_metadata('pycparser'),
     hiddenimports=[], hookspath=[], hooksconfig={"matplotlib": {"backends": ["Agg"]}}, runtime_hooks=[],
     excludes=[], noarchive=False,
 )

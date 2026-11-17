@@ -66,7 +66,7 @@ class PracticeSession(QDialog):
 
 class WorkspaceWindow(QDialog):
     def __init__(self,owner):
-        super().__init__(owner,Qt.WindowType.Tool);self.owner=owner;self.model=owner.workspace();self.refreshing=False;self.request=None
+        super().__init__(owner,Qt.WindowType.Tool);self.owner=owner;self.model=owner.workspace();self.refreshing=False;self.request=None;self.undo_operation=None;self.undo_chats=[]
         self.setWindowTitle('Seneca · Study workspace');self.resize(900,760);self.setMinimumSize(650,500);self.setStyleSheet(STYLE)
         layout=QVBoxLayout(self);layout.addWidget(PanelHeader('Your subjects, your pace','Workspace','Study. Practice. Come back a little stronger.'))
         self.tabs=QTabWidget();layout.addWidget(self.tabs,1)
@@ -93,6 +93,7 @@ class WorkspaceWindow(QDialog):
     def build_topics(self):
         widget=QWidget();layout=QVBoxLayout(widget);self.tree=QTreeWidget();self.tree.setHeaderLabels(['Subject / topic','Study activities']);self.tree.setAccessibleName('Subjects and topics');self.tree.header().setSectionResizeMode(0,QHeaderView.ResizeMode.Stretch);self.tree.header().setSectionResizeMode(1,QHeaderView.ResizeMode.ResizeToContents);self.tree.currentItemChanged.connect(self.topic_changed);layout.addWidget(self.tree,1)
         row=QHBoxLayout();self.button('Add subject',self.add_subject,row);self.button('Add topic',self.add_topic,row);self.button('Generate topic plan…',self.generate_topics,row);self.button('Rename',self.rename_topic,row);layout.addLayout(row)
+        row=QHBoxLayout();self.button('Delete subject / topic…',self.delete_selected,row);self.undo_button=self.button('Undo last deletion',self.undo_delete,row);self.undo_button.setEnabled(False);self.button('Course notes and videos',self.owner.open_courses,row);layout.addLayout(row)
         self.subject_progress=QProgressBar();self.subject_progress.setFormat('Subject activity progress · %p%');layout.addWidget(self.subject_progress)
         self.topic_progress=QProgressBar();self.topic_progress.setFormat('Topic activity progress · %p%');layout.addWidget(self.topic_progress)
         self.missions=[]
@@ -177,6 +178,39 @@ class WorkspaceWindow(QDialog):
             try:item['name']=text(value,120 if topic else 80);self.save();self.refresh()
             except ValueError as error:self.message(error)
 
+    def delete_selected(self):
+        subject,topic=self.selected()
+        if not subject:return
+        study=self.owner.ensure_study()
+        if study.conversation.pending or study.focus.clock.started is not None:self.message('Stop the response or pause focus before deleting a study topic.');return
+        item=self.model.topic(subject,topic) if topic else self.model.subject(subject)
+        if QMessageBox.question(self,'Delete '+('topic' if topic else 'subject')+'?',item['name']+'\nThe selected notes and topics will be removed. Assignments, source snapshots, practice, videos and conversations are retained without this association. Undo is available until the next deletion or exit.',QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.Cancel,QMessageBox.StandardButton.Cancel)!=QMessageBox.StandardButton.Yes:return
+        from .course_core import delete_scope
+        study.persist();self.undo_chats=[]
+        for record in study.library.records:
+            state=record['state']
+            if state.get('subject_id')==subject and (not topic or state.get('topic_id')==topic):
+                self.undo_chats.append((record['id'],state.get('subject_id'),state.get('topic_id')))
+                if not topic:state['subject_id']=None
+                state['topic_id']=None
+        self.undo_operation=delete_scope(self.model,subject,topic)
+        if study.subject_id==subject and (not topic or study.topic_id==topic):
+            if not topic:study.subject_id=None
+            study.topic_id=None
+        study.persist();self.undo_button.setEnabled(True);self.owner.save_workspace();self.refresh()
+        if self.owner.course_view:self.owner.course_view.refresh()
+    def undo_delete(self):
+        if not self.undo_operation:return
+        from .course_core import undo_delete
+        try:undo_delete(self.model,self.undo_operation)
+        except ValueError as error:self.message(error);return
+        study=self.owner.ensure_study()
+        for identity,subject,topic in self.undo_chats:
+            record=next((r for r in study.library.records if r['id']==identity),None)
+            if record and record['state'].get('topic_id') is None and record['state'].get('subject_id') in (None,subject):
+                record['state'].update(subject_id=subject,topic_id=topic)
+                if study.library.active==identity:study.subject_id=subject;study.topic_id=topic
+        study.persist();self.undo_operation=None;self.undo_chats=[];self.undo_button.setEnabled(False);self.save();self.refresh()
     def add_subject(self):
         value,ok=QInputDialog.getText(self,'Add subject','Subject or project name')
         if ok:
@@ -209,11 +243,11 @@ class WorkspaceWindow(QDialog):
             study.new_chat();study.library.rename(study.library.active,name[:80]);study.refresh_history()
             study.subject_id=subject;study.topic_id=topic;study.source_ids=[d['id'] for d in self.model.data['documents'] if d['id'] in self.selected_sources() and d.get('subject') in (None,subject)]
         if not study.input.toPlainText().strip():study.input.setPlainText('Help me understand '+name+'. Start by checking what I already know.')
-        study.persist();self.owner.open_quick_chat()
+        study.persist();self.owner.open_quick_chat();return True
     def selected_sources(self):return [self.documents.item(i).data(Qt.ItemDataRole.UserRole) for i in range(self.documents.count()) if self.documents.item(i).checkState()==Qt.CheckState.Checked]
     def excerpts(self,query):return retrieve(self.model.data['documents'],self.selected_sources(),query)
-    def import_document(self):
-        path,_=QFileDialog.getOpenFileName(self,'Choose local study material','','Study documents (*.pdf *.pptx *.txt *.md)')
+    def import_document(self,path=None):
+        if not isinstance(path,str):path,_=QFileDialog.getOpenFileName(self,'Choose local study material','','Study documents (*.pdf *.pptx *.txt *.md)')
         if not path:return
         from .document_window import DocumentImport
         try:dialog=DocumentImport(path,self)
@@ -259,7 +293,10 @@ class WorkspaceWindow(QDialog):
 
     def task_changed(self,item):
         if self.refreshing:return
-        task=next(t for t in self.model.data['tasks'] if t['id']==item.data(Qt.ItemDataRole.UserRole));task['done']=item.checkState()==Qt.CheckState.Checked;self.save()
+        task=next(t for t in self.model.data['tasks'] if t['id']==item.data(Qt.ItemDataRole.UserRole));task['done']=item.checkState()==Qt.CheckState.Checked
+        if task['done']:task.setdefault('completed_at',datetime.now().astimezone().isoformat())
+        else:task.pop('completed_at',None)
+        self.save()
     def remove_task(self):
         item=self.tasks.currentItem()
         if item is None:return

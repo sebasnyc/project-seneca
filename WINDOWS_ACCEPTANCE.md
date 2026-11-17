@@ -120,3 +120,11 @@ Check single click versus double click/drag; quick controls and reply placement 
 ## 0.9.0 follow-up
 
 Check Ctrl+Alt+S from other applications, conflict handling and disabling/re-enabling, tray-hidden recovery, and cleanup on Quit. Verify Today on a smaller/mixed-DPI display; syllabus dates against real class calendars; review queues across local midnight/timezone changes; backup transfer to another Windows account/device with connections excluded. CI scheduling/backup fixtures do not evaluate real model syllabus accuracy or physical keypress delivery.
+
+## 0.10.0 hands-on checks
+
+- Windows 11 taskbar perch on bottom, auto-hidden, secondary-display and mixed-DPI taskbars; verify click access and recovery after taskbar changes. Side/top taskbars are not supported.
+- Readable Oxanium buttons, text scaling, scrolling, new smaller avatar and solar teleport with reduced motion.
+- Groq free-tier live transcription, device playback and Fish Audio quality after explicit privacy/voice opt-ins.
+- Live YouTube search/page compatibility and official embedded playback; browser/manual fallback when blocked or embedding unavailable. Link availability and educational accuracy remain separate.
+- Cross-app physical hotkey delivery and automatic idle updater restart; frozen/installer fixtures do not replace these physical checks.

@@ -61,6 +61,7 @@ class PackageSmoke(QObject):
                 self.mark('actual Windows HWND has no tool-window exclusion and uses stable taskbar AppUserModelID')
             else:self.mark('Qt top-level window type permits taskbar presence; native Windows HWND check requires qwindows')
             assert QFontInfo(app.font()).family()=='Minecraft','Minecraft body font did not resolve.'
+            assert app.property('senecaButtonFont')=='Oxanium','Oxanium button font did not resolve.'
             assert app.property('senecaDisplayFont')=='Roguepunk','Roguepunk display font did not resolve.'
             assert not QIcon(str(root/'assets/seneca.png')).isNull(),'App logo PNG did not load.'
             assert not QIcon(str(root/'assets/seneca.ico')).isNull(),'Windows icon did not load.'

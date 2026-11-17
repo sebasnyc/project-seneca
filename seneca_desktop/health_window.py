@@ -16,6 +16,7 @@ class HealthWindow(QDialog):
         for text,callback in [('Refresh report',self.refresh),('Copy report',self.copy_report),('Safe mode',owner.enter_safe_mode)]:
             button=QPushButton(text);button.clicked.connect(callback);row.addWidget(button)
         layout.addLayout(row)
+        reports=QPushButton('Review / send a problem report');reports.clicked.connect(owner.open_reports);layout.addWidget(reports)
         row=QHBoxLayout()
         for text,callback in [('Retry avatar',owner.retry),('Return home',owner.reset_position),('Close',self.close)]:
             button=QPushButton(text);button.clicked.connect(callback);row.addWidget(button)
@@ -28,5 +29,5 @@ class RecoveryWindow(QDialog):
         super().__init__(owner,Qt.WindowType.Tool|Qt.WindowType.WindowStaysOnTopHint);self.owner=owner
         self.setWindowTitle('Seneca · Avatar recovery');self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating);self.setStyleSheet(STYLE);self.resize(390,210)
         layout=QVBoxLayout(self);message=QLabel('Seneca’s avatar could not finish loading or stopped rendering. Your native controls are still available. Retry once, use Safe mode for a quiet recovery session, or quit.');message.setWordWrap(True);layout.addWidget(message)
-        for label,callback in [('Retry avatar',owner.retry),('Safe mode / Settings',owner.enter_safe_mode),('Help and diagnostics',owner.open_health),('Quit Seneca',owner.request_quit)]:
+        for label,callback in [('Retry avatar',owner.retry),('Safe mode / Settings',owner.enter_safe_mode),('Help and diagnostics',owner.open_health),('Report a problem',owner.open_reports),('Quit Seneca',owner.request_quit)]:
             button=QPushButton(label);button.clicked.connect(callback);layout.addWidget(button)

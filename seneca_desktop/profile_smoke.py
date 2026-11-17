@@ -39,12 +39,15 @@ class ProfileSmoke(QObject):
                 study.focus.minutes.setValue(31)
                 self.window.roam_action.setChecked(False);self.window.set_roaming(False)
                 self.window.battery_action.setChecked(True);self.window.set_battery_saver(True)
+                self.window.profile.put('support_update_fixture',{'notes':'New course data fixture','watched':True,'checkpoint':'Next topic','drawing':[[[.2,.3]]]})
             else:
                 assert study.config.api_key=='PROFILE-QA-FIXTURE-KEY-NOT-REAL' and study.config.free_only
                 assert study.input.toPlainText()=='PROFILE QA unsent draft'
                 assert study.mode.currentText()=='Guide me' and study.focus.minutes.value()==31
                 assert len(study.conversation.messages)==2 and 'PROFILE QA answer' in study.transcript.toPlainText()
                 assert not self.window.roaming and self.window.battery_saver
+                extra=self.window.profile.data.get('support_update_fixture')
+                if extra:assert extra=={'notes':'New course data fixture','watched':True,'checkpoint':'Next topic','drawing':[[[.2,.3]]]}
                 report['checks'].append('separate EXE launch restored provider key, completed chat, draft, mode, focus duration and companion preferences')
             assert self.window.save_all(),'Encrypted save failed.'
             raw=(root/'profile.dat').read_bytes()

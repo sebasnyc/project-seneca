@@ -51,6 +51,9 @@ class ConnectionWindow(QDialog):
             self.status.setText('Finish or stop the current response first.');return
         from .study_window import RequestPreview
         config=self.study.config;turn=Conversation().prepare('Connection test only: reply with READY.','Explain')
+        from .privacy import protect_turn
+        try:turn,_=protect_turn(config,turn,self)
+        except ValueError as error:self.status.setText(str(error));return
         if config.kind=='cloud' and RequestPreview(config,turn,self).exec()!=QDialog.DialogCode.Accepted:
             self.status.setText('Connection test cancelled. Nothing was sent.');return
         self.token=turn.token;self.tested_config=config;self.status.setText('Testing the configured provider…')

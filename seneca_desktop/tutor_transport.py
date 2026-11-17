@@ -29,6 +29,8 @@ class TutorTransport(QObject):
         if self.reply is not None:
             raise ValueError('A request is already running.')
         config=config.validated()
+        from .privacy import enforce_text
+        for message in turn.messages:enforce_text(config,message['content'],self)
         self.free_only=config.free_only
         request=QNetworkRequest(QUrl(config.endpoint))
         request.setHeader(QNetworkRequest.KnownHeaders.ContentTypeHeader,'application/json')

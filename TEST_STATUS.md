@@ -1,5 +1,11 @@
 # Seneca Student Prototype 0.7 — verification
 
+## Next-update free course videos — source validation
+
+116 Python tests pass locally (one Windows-only check skipped), including six new video-resource tests. Native Qt fixtures exercise a topic query with no API key, public search HTML parsing, a separate selected-link metadata check before save, and reversible watched status. Reload/backup/merge preserve watched timestamps and remap course references. Tests reject blocked/malformed/oversized search pages, unsupported link hosts and invalid backup dates/references. No external browser, real YouTube request, AI request or microphone is used by those fixtures. All 13 avatar tests, JavaScript syntax/build and Python compilation pass.
+
+A direct live YouTube search attempt was blocked by this workspace's network proxy (403); live search compatibility is unverified. The default requests public YouTube search without an API key, with a bounded response and timeout, and fails visibly with browser search as a fallback. It never bypasses a challenge or fabricates links. These changes are in development and have not been released as a new Windows installer.
+
 Target: Windows 11 / Python 3.12 / PySide6. Checks here used Linux, Python 3.12.14, Qt/PySide6 6.8.3 and explicit software rendering. The user deferred Windows/real-model/voice acceptance and authorized the next roadmap milestone. Those gates remain pending.
 
 ## Automated results
@@ -151,3 +157,7 @@ This remains Windows Server 2022 software rendering and labeled local model/audi
 [Public publishing run 44084356026](https://github.com/sebasnyc/project-seneca-downloads/actions/runs/44084356026) published [v0.9.0](https://github.com/sebasnyc/project-seneca-downloads/releases/tag/v0.9.0). All four public asset sizes/digests independently match the verified private build. Source remains private and downloads public.
 
 Actual frozen public updater probes [44084692114](https://github.com/sebasnyc/project-seneca/actions/runs/44084692114) and [44084691565](https://github.com/sebasnyc/project-seneca/actions/runs/44084691565) both passed with the 0.8.0 and 0.9.0 clients. They use an explicit older-version comparison fixture, fetch live public metadata, follow only allowed HTTPS hosts and verify all 148,792,932 real installer bytes against SHA-256 `7512c68c11b3e5aa452eff7f3252490486827f4626f389dd911f6e8ec6134d64`. They use no personal profile or provider and never execute the installer. Reports/run associations are in `qa/windows-daily-0.9/provenance.json`. Full interactive automatic install/restart remains a separate manual acceptance item.
+
+## 0.10.0 combined update — local candidate
+
+123 Python tests pass locally (one Windows DPAPI check skipped), with 13 avatar tests, syntax/build and compilation. Combined native support QA passes with a disposable protected-profile fixture: course notes, drawing/Undo, glossary, watched status, subject/topic deletion and association recovery, focus totals, weekly summary, local search, action palette, quiet preferences, text size, actual password-encrypted backup roundtrip and saved-profile reload. Groq defaults and public-report consent are checked without microphone/provider requests. New dependency notices cover cryptography/cffi/pycparser. Windows executable, installer upgrade from 0.9.0 and public release verification are pending the candidate build; Linux fixture protection is not Windows certification.

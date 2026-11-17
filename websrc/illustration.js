@@ -16,12 +16,12 @@ export class IllustrationStyle {
     vec3 inkNormal=normalize(normalMatrix*normal);
     vec2 inkDirection=(projectionMatrix*vec4(inkNormal,0.)).xy;
     inkDirection/=max(length(inkDirection),.0001);
-    gl_Position.xy+=inkDirection*(2.0/inkResolution)*gl_Position.w*1.65;`);
+    gl_Position.xy+=inkDirection*(2.0/inkResolution)*gl_Position.w*.85;`);
   };
  }
  palette(name){
-  if(/ivory|ceramic/i.test(name))return 0xf4ecda;
-  if(/gold/i.test(name))return 0xcda04b;
+  if(/ivory|ceramic/i.test(name))return 0xf9f2e2;
+  if(/gold/i.test(name))return 0xd4b16b;
   if(/graphite/i.test(name))return 0x343e3c;
   if(/barrel/i.test(name))return 0x242c2c;
   if(/centres/i.test(name))return 0x402f20;
@@ -36,8 +36,9 @@ export class IllustrationStyle {
   m.onBeforeCompile=shader=>{
    // Two flat painted tones, rather than physically lit surface shading.
    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-    float celBand=step(.12,dot(normal,normalize(vec3(-.35,.65,.8))));
-    outgoingLight=diffuseColor.rgb*mix(.79,1.0,celBand)+totalEmissiveRadiance;
+    float softLight=smoothstep(-.35,.8,dot(normal,normalize(vec3(-.35,.65,.8))));
+    float pearl=pow(1.0-abs(normal.z),3.0);
+    outgoingLight=diffuseColor.rgb*mix(.76,1.04,softLight)+vec3(.10,.13,.12)*pearl+totalEmissiveRadiance;
     #include <opaque_fragment>`);
   };
   return m;

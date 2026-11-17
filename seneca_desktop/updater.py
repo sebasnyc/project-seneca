@@ -188,6 +188,9 @@ class Updater(QObject):
         for panel in (getattr(self.owner,'workspace_view',None),getattr(self.owner,'syllabus',None)):
             request=getattr(panel,'request',None)
             if request and request.transport.reply is not None:return True
+        course=getattr(self.owner,'course_view',None)
+        lookup=getattr(course,'lookup',None) if course else None
+        if lookup and lookup.reply is not None:return True
         security=getattr(self.owner,'security',None)
         if security and security.busy:return True
         study = self.owner.study

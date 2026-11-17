@@ -7,8 +7,8 @@ export class Teleport {
   if(!out&&!inside)return {phase:'none',opacity:1,x:1,y:1};
   const t=Math.min(1,Math.max(0,(now-this.started)/(out?.24:.40))),ease=t*t*(3-2*t);
   if(t===1)this.phase=out?'out-done':'in-done';
-  if(out)return {phase:this.phase,opacity:1-ease,x:Math.max(.025,1-ease*.975),y:1+Math.sin(t*Math.PI)*.28};
+  if(out)return {phase:this.phase,opacity:1-ease,x:1-ease*.12,y:1+Math.sin(t*Math.PI)*.06};
   const bounce=Math.sin(t*Math.PI*2)*Math.exp(-t*4);
-  return {phase:this.phase,opacity:ease,x:.025+.975*ease+bounce*.10,y:1+bounce*.12};
+  return {phase:this.phase,opacity:ease,x:.88+.12*ease+bounce*.025,y:1+bounce*.035};
  }
 }

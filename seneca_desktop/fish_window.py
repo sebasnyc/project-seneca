@@ -33,6 +33,10 @@ class SpeechReview(QDialog):
         buttons=QDialogButtonBox();buttons.addButton('Cancel',QDialogButtonBox.ButtonRole.RejectRole);buttons.addButton('Generate speech with Fish Audio',QDialogButtonBox.ButtonRole.AcceptRole)
         buttons.rejected.connect(self.reject);buttons.accepted.connect(self.approve);layout.addWidget(buttons)
     def approve(self):
-        try:self.config.payload(self.text.toPlainText())
+        from .privacy import cloud_text
+        try:
+            safe,kinds=cloud_text(self.text.toPlainText(),self)
+            if kinds:self.text.setPlainText(safe);self.error.setText('Private details were removed. Review this text and approve again.');return
+            self.config.payload(safe)
         except ValueError as error:self.error.setText(str(error));return
         self.value=self.text.toPlainText();self.accept()

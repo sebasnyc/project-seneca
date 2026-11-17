@@ -369,7 +369,19 @@ class StudyWindow(QDialog):
             from .document_core import retrieve,context
             workspace=self.parent().workspace() if hasattr(self.parent(),'workspace') else None
             selected_sources=retrieve(workspace.data['documents'],self.source_ids,self.input.toPlainText()) if workspace else []
-            turn=self.conversation.prepare(self.input.toPlainText(),self.mode.currentText(),context(selected_sources),len(selected_sources))
+            extra=context(selected_sources)
+            if workspace and self.subject_id:
+                try:
+                    r=workspace.topic(self.subject_id,self.topic_id) if self.topic_id else workspace.subject(self.subject_id)
+                    extra+='\nLearning preferences: '+r.get('level','General')+'; '+r.get('approach','Worked examples')+'.'
+                except ValueError:pass
+            turn=self.conversation.prepare(self.input.toPlainText(),self.mode.currentText(),extra,len(selected_sources))
+            from .privacy import protect_turn,scrub,policy
+            turn,private_kinds=protect_turn(self.config,turn,self)
+            if self.config.kind=='cloud':
+                from dataclasses import replace
+                terms=policy(self)['terms']+[self.config.api_key]
+                selected_sources=[replace(e,text=scrub(e.text,terms)[0],name=scrub(e.name,terms)[0]) for e in selected_sources]
         except ValueError as error:self.set_status(str(error));return
         if self.config.kind=='cloud' and RequestPreview(self.config,turn,self).exec()!=QDialog.DialogCode.Accepted:
             self.set_status('Cloud request not sent.');return

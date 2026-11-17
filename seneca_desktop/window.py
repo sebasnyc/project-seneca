@@ -18,10 +18,14 @@ ASSETS = Path(__file__).resolve().parent / 'assets'
 
 
 class CompanionWindow(QWidget):
-    def __init__(self,started_at=None,profile=None):
+    def __init__(self,started_at=None,profile=None,crash_recorder=None):
         super().__init__()
         self.last_interaction=time.monotonic()
-        self.profile=profile
+        self.profile=profile;self.crash_recorder=crash_recorder;self.reports=None;self.privacy_panel=None;self.course_view=None;self.palette=None
+        self.taskbar_perched=False;self.quiet=bool(profile and profile.data.get("quiet_study",False));self._quiet_sound=False
+        self.local_search=None;self.weekly=None;self.comfort=None
+        from .perching import TaskbarReader
+        self.taskbar_reader=TaskbarReader()
         self.today=None;self.syllabus=None;self.backups=None;self.global_help=None
         self.quick=None;self.workspace_view=None;self.workspace_model=None;self.security=None;self.setup=None;self.focus_task=None;self.setup_prompted=False
         self._restoring_profile=True
@@ -63,9 +67,9 @@ class CompanionWindow(QWidget):
                             | Qt.WindowType.WindowStaysOnTopHint)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
-        self.setFixedSize(250,320)
+        self.setFixedSize(200,256)
         layout=QVBoxLayout(self);layout.setContentsMargins(0,0,0,0);layout.setSpacing(0)
-        self.web=QWebEngineView()
+        self.web=QWebEngineView();self.setAcceptDrops(True);self.web.setAcceptDrops(False)
         self.web.setStyleSheet('background:transparent')
         self.web.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.web.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
@@ -112,7 +116,7 @@ class CompanionWindow(QWidget):
         self.load_timer=QTimer(self);self.load_timer.setSingleShot(True)
         self.load_timer.timeout.connect(lambda:self._failed('Avatar startup timed out.','startup_timeout'))
         self.shortcuts=[]
-        for keys,callback in [('F1',self.open_health),('Ctrl+,',self.open_controls),('Ctrl+Shift+P',lambda:self.set_paused(not self.user_paused)),('Ctrl+Shift+H',self.reset_position)]:
+        for keys,callback in [('Ctrl+K',self.open_palette),('F1',self.open_health),('Ctrl+,',self.open_controls),('Ctrl+Shift+P',lambda:self.set_paused(not self.user_paused)),('Ctrl+Shift+H',self.reset_position)]:
             shortcut=QShortcut(QKeySequence(keys),self);shortcut.setContext(Qt.ShortcutContext.ApplicationShortcut);shortcut.activated.connect(callback);self.shortcuts.append(shortcut)
         from .updater import Updater
         self.updater=Updater(self,automatic=profile is not None)
@@ -140,7 +144,7 @@ class CompanionWindow(QWidget):
             value=values.get(key)
             if type(value) is bool:action.setChecked(value);callback(value)
         self._saved_pause=values.get('paused',False) is True
-        self._saved_sound=values.get('sound',False) is True
+        self._saved_sound=values.get('sound',True) is True
         position=values.get('position')
         if isinstance(position,list) and len(position)==2 and all(type(v) is int and abs(v)<100000 for v in position):
             self.move(*position);self.clamp_to_screen()
@@ -250,10 +254,54 @@ class CompanionWindow(QWidget):
     def save_workspace(self):
         if self.profile and self.workspace_model:self.profile.put('workspace',self.workspace_model.data)
 
+    def open_palette(self):
+        from .daily_extras import ActionPalette
+        if self.palette is None:self.palette=ActionPalette(self)
+        self.palette.show();self.palette.raise_();self.palette.activateWindow()
+
+    def open_search(self):
+        from .daily_extras import LocalSearch
+        if self.local_search is None:self.local_search=LocalSearch(self)
+        self.local_search.show();self.local_search.raise_();self.local_search.activateWindow()
+
+    def open_weekly(self):
+        from .daily_extras import WeeklyWindow
+        if self.weekly is None:self.weekly=WeeklyWindow(self)
+        self.weekly.refresh();self.weekly.show();self.weekly.raise_()
+
+    def open_comfort(self):
+        from .daily_extras import ComfortWindow
+        self.comfort=ComfortWindow(self);self.comfort.show()
+
+    def set_quiet(self,value):
+        self.quiet=bool(value)
+        if self.controls and hasattr(self.controls,'quiet_box'):
+            self.controls.quiet_box.blockSignals(True);self.controls.quiet_box.setChecked(self.quiet);self.controls.quiet_box.blockSignals(False)
+        if self.quiet:self.cancel_teleport();self.bridge.send('gaze',x=0,y=0)
+        self.set_sound(self.sound_action.isChecked())
+        if self.profile:self.profile.put('quiet_study',self.quiet)
+
+    def dragEnterEvent(self,event):
+        urls=event.mimeData().urls()
+        if len(urls)==1 and urls[0].isLocalFile() and Path(urls[0].toLocalFile()).suffix.lower() in {'.pdf','.pptx','.txt','.md'}:event.acceptProposedAction()
+
+    def dropEvent(self,event):
+        urls=event.mimeData().urls()
+        if len(urls)!=1 or not urls[0].isLocalFile():return
+        path=urls[0].toLocalFile()
+        if Path(path).suffix.lower() not in {'.pdf','.pptx','.txt','.md'}:return
+        event.acceptProposedAction();self.open_workspace()
+        QTimer.singleShot(0,lambda:self.workspace_view.import_document(path))
+
     def open_workspace(self):
         from .workspace_window import WorkspaceWindow
         if self.workspace_view is None:self.workspace_view=WorkspaceWindow(self)
         self.workspace_view.refresh();self.workspace_view.show();self.workspace_view.raise_();self.workspace_view.activateWindow()
+
+    def open_courses(self):
+        from .course_window import CourseWindow
+        if self.course_view is None:self.course_view=CourseWindow(self)
+        self.course_view.refresh();self.course_view.show();self.course_view.raise_();self.course_view.activateWindow()
 
     def open_security(self):
         from .security_window import SecurityWindow
@@ -285,7 +333,9 @@ class CompanionWindow(QWidget):
             close=QPushButton('Dismiss');close.clicked.connect(popup.close);layout.addWidget(close);self.notification=popup;popup.show()
 
     def check_reminders(self):
-        if not self.profile or self.profile.data.get('reminders_enabled',True) is False:return
+        if not self.profile or self.quiet or self.profile.data.get('reminders_enabled',True) is False:return
+        from .daily_extras import quiet_hours
+        if quiet_hours(self.profile.data,__import__('datetime').datetime.now().hour):return
         from datetime import datetime
         due=[];now=datetime.now().astimezone()
         for task in self.workspace().data['tasks']:
@@ -296,8 +346,14 @@ class CompanionWindow(QWidget):
         if due:self.save_workspace();self.notify_local('Seneca · Assignment reminder','Due soon or overdue: '+', '.join(due[:3])+('…' if len(due)>3 else ''))
 
     def record_focus(self):
-        if not self.focus_task:return
-        block=self.focus_task;self.focus_task=None
+        if not self.study:return
+        from datetime import datetime,timezone
+        from .workspace_core import key
+        model=self.workspace();block=self.focus_task;self.focus_task=None
+        minutes=round(self.study.focus.clock.duration/60)
+        model.data.setdefault('sessions',[]).append({'id':key(),'when':datetime.now(timezone.utc).isoformat(),'minutes':minutes,'subject':self.study.subject_id,'topic':self.study.topic_id})
+        self.save_workspace()
+        if not block:return
         if not self.study or self.study.focus.clock.duration!=block['minutes']*60:return
         model=self.workspace()
         task=next((t for t in model.data['tasks'] if t['id']==block['task']),None)
@@ -306,7 +362,7 @@ class CompanionWindow(QWidget):
         if award not in model.data['earned']:model.data['earned'].append(award)
         self.save_workspace()
         if self.workspace_view:self.workspace_view.refresh()
-        self.notify_local('Seneca · Focus complete',str(block['minutes'])+' minutes completed. Take a short break.')
+        if not self.quiet:self.notify_local('Seneca · Focus complete',str(block['minutes'])+' minutes completed. Take a short break.')
 
     def open_controls(self):
         if self.controls is None:return
@@ -370,8 +426,8 @@ class CompanionWindow(QWidget):
         self._updated(snapshot)
         self.bridge.send('pause',value=self.user_paused)
         self.bridge.send('battery',value=self.battery_saver)
-        self.sound_action.setChecked(False if self.safe_mode else getattr(self,'_saved_sound',False))
-        self.bridge.send('sound',value=self.sound_action.isChecked())
+        self.sound_action.setChecked(False if self.safe_mode else getattr(self,'_saved_sound',self.profile is not None))
+        self.bridge.send('sound',value=self.sound_action.isChecked() and not self.quiet)
         self.bridge.send('automatic', value=self.automatic)
         self.bridge.send('focused', value=self.focused)
         self.bridge.send('student_activity', value=self.student_activity)
@@ -404,6 +460,7 @@ class CompanionWindow(QWidget):
         if self.ready or self.failure_code is None:self.failure_count+=1
         self.failure_code=code if code in allowed else 'renderer_unavailable'
         self.last_failure_code=self.failure_code
+        if self.crash_recorder:self.crash_recorder.capture('renderer',code=self.failure_code)
         self.state.setText('Avatar unavailable')
         self.state.setToolTip('Use Retry, Safe mode or Quit in the native recovery window.')
         self.ready=False
@@ -466,7 +523,7 @@ class CompanionWindow(QWidget):
         self.bridge.send('pause', value=self.user_paused or not self.isVisible())
 
     def set_sound(self, value):
-        self.bridge.send('sound', value=bool(value))
+        self.bridge.send('sound', value=bool(value) and not self.quiet)
 
     def set_attention(self, value):
         self.follow_cursor = bool(value)
@@ -474,7 +531,7 @@ class CompanionWindow(QWidget):
             self.bridge.send('gaze', x=0, y=0)
 
     def _cursor_attention(self):
-        if not self.ready or not self.follow_cursor or not self.isVisible() or self.user_paused:
+        if self.quiet or not self.ready or not self.follow_cursor or not self.isVisible() or self.user_paused:
             return
         point = QCursor.pos()
         if point == self.last_cursor:
@@ -495,6 +552,25 @@ class CompanionWindow(QWidget):
         self.notice_text = text
         self.notice_until = time.monotonic()+seconds
         self.state.setText(text)
+
+    def perch_taskbar(self):
+        if not self.ready:return
+        bars=self.taskbar_reader.bars()
+        if not bars:self._notice(getattr(self.taskbar_reader,'last_error','No visible Windows taskbar was found.'),12);return
+        candidate=next((b for b in bars if b.device.replace('\\','').casefold().endswith(self.screen().name().replace('\\','').casefold())),bars[0])
+        self.cancel_teleport();self.detach_perch();self.taskbar_perched=True;self.perch=candidate;self.perch_lost_at=None
+        self.bridge.send('perched',value=True);self.set_paused(False);self.bridge.send('pose',value='sit');self._track_perch()
+        self._notice('Settling on the taskbar. Drag Seneca or choose Leave perch to detach.',5)
+
+    def open_reports(self):
+        from .crash_window import CrashWindow
+        if self.reports is None:self.reports=CrashWindow(self)
+        self.reports.refresh();self.reports.show();self.reports.raise_();self.reports.activateWindow()
+
+    def open_privacy(self):
+        from .privacy_window import PrivacyWindow
+        if self.privacy_panel is None:self.privacy_panel=PrivacyWindow(self)
+        self.privacy_panel.show();self.privacy_panel.raise_();self.privacy_panel.activateWindow()
 
     def choose_perch(self):
         if not self.ready:return
@@ -528,6 +604,7 @@ class CompanionWindow(QWidget):
         self.perch_pick_timer.stop()
         self.perch_pending = False
         attached = self.perch is not None
+        self.taskbar_perched=False;self.clearMask()
         self.perch = None
         self.perch_lost_at=None
         if attached and self.ready:
@@ -537,7 +614,8 @@ class CompanionWindow(QWidget):
     def _track_perch(self):
         if self.perch is None or not self.ready or not self.isVisible():
             return
-        surface = self.surface_reader.read(self.perch.handle, self.perch.process)
+        reader=self.taskbar_reader if getattr(self,'taskbar_perched',False) else self.surface_reader
+        surface = reader.read(self.perch.handle, self.perch.process)
         available=QGuiApplication.screens()
         index=screen_index(surface.device,[(s.name(),s.geometry().width(),s.geometry().height(),s.devicePixelRatio()) for s in available],surface.monitor) if surface else None
         if surface is None or index is None:
@@ -554,7 +632,7 @@ class CompanionWindow(QWidget):
         left=max(bounds.x,g.x());right=min(bounds.x+bounds.width,g.x()+g.width())
         bounds=Rect(left,bounds.y,max(0,right-left),bounds.height)
         if self.snapshot.get('pose',{}).get('sit',0)<.92:return
-        support = self.snapshot.get('support', {})
+        support = self.snapshot.get('feet' if getattr(self,'taskbar_perched',False) else 'support', {})
         import math
         values = [support.get(k) for k in ('x','y','width','height')]
         if (any(type(v) not in (int,float) or not math.isfinite(v) for v in values)
@@ -562,13 +640,17 @@ class CompanionWindow(QWidget):
                 or not 0 <= values[0] <= values[2] or not 0 <= values[1] <= values[3]):
             return  # Wait for a matching renderer resize/status, never guess a seat.
         local = self.web.mapTo(self, QPoint(round(values[0]),round(values[1])))
-        position = perch_position(bounds,self._work_area(screen),
+        area=Rect(g.x(),g.y(),g.width(),g.height()) if getattr(self,'taskbar_perched',False) else self._work_area(screen)
+        position = perch_position(bounds,area,
                                   (self.width(),self.height()),(local.x(),local.y()))
         if position is None:
             self.reset_position()
             self._notice('That edge is too close to the screen boundary. Move the window lower, then try Perch again.',12)
             return
         self.move(*position)
+        if getattr(self,'taskbar_perched',False):
+            from PySide6.QtGui import QRegion
+            self.setMask(QRegion(0,0,self.width(),max(1,min(self.height(),round(bounds.y-self.y())))))
 
     def set_roaming(self,value):
         self.roaming=bool(value);self.next_teleport=time.monotonic()+30
@@ -576,9 +658,9 @@ class CompanionWindow(QWidget):
     def _roam(self):
         if time.monotonic()<self.next_teleport:return
         self.next_teleport=time.monotonic()+random.uniform(25,50)
-        if (not self.roaming or not self.ready or self.user_paused or self.focused
+        if (self.quiet or not self.roaming or not self.ready or self.user_paused or self.focused
                 or self.student_activity in {'thinking','listening','speaking'} or self.perch or self.perch_pending
-                or any(panel and panel.isVisible() for panel in (getattr(self,'today',None),getattr(self,'syllabus',None),getattr(self,'backups',None)))
+                or any(panel and panel.isVisible() for panel in (getattr(self,'today',None),getattr(self,'syllabus',None),getattr(self,'backups',None),getattr(self,'course_view',None),getattr(self,'palette',None),getattr(self,'local_search',None)))
                 or self.controls.isVisible() or (self.study and self.study.isVisible()) or (self.quick and self.quick.isVisible()) or (self.workspace_view and self.workspace_view.isVisible()) or (self.security and self.security.isVisible())
                 or self.menu.isVisible() or not self.isVisible()):return
         self.teleport_random()
@@ -656,7 +738,7 @@ class CompanionWindow(QWidget):
         self.save_all()
         self.updater.shutdown()
         if self.global_help:self.global_help.close()
-        for panel in (self.today,self.syllabus,self.backups):
+        for panel in (self.today,self.syllabus,self.backups,self.reports,self.privacy_panel,self.course_view,self.palette,self.local_search,self.weekly,self.comfort):
             if panel:panel.close()
         self._quitting = True
         self.save_timer.stop();self.reminder_timer.stop()

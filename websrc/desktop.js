@@ -3,7 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {StudentAvatar} from './student_avatar.js';
 import {IllustrationStyle} from './illustration.js';
 import {RenderPolicy} from './render_policy.js';
-const canvas=document.querySelector('#avatar'),status=document.querySelector('#status');
+const canvas=document.querySelector('#avatar'),status=document.querySelector('#status'),halo=document.querySelector('#warp');
 const policy=new RenderPolicy();let perched=false;
 let host=null,avatar=null,renderer=null,style=null,hidden=false,last=performance.now(),frames=0,dirty=true;
 function fail(error){const message=String(error?.message||error).slice(0,200);status.hidden=false;status.textContent='Seneca could not start. Use the menu to retry or quit.';host?.failed(message);console.error(message)}
@@ -42,7 +42,7 @@ try{
   const model=gltf.scene,meshes=[];scene.add(model);model.traverse(o=>{if(o.isMesh)meshes.push(o)});for(const mesh of meshes)style.add(mesh);
   avatar=new StudentAvatar(model,style);
   const baseSnapshot=avatar.snapshot.bind(avatar);
-  avatar.snapshot=()=>{const p=avatar.nodes.Hip_L.getWorldPosition(new THREE.Vector3()).add(avatar.nodes.Hip_R.getWorldPosition(new THREE.Vector3())).multiplyScalar(.5);p.y-=.08;p.project(camera);return {...baseSnapshot(),support:{x:(p.x+1)*innerWidth/2,y:(1-p.y)*innerHeight/2,width:innerWidth,height:innerHeight}}};for(const type of ['action','complete','pause','sound'])avatar.addEventListener(type,report);
+  avatar.snapshot=()=>{let footX=0,footY=0;for(const side of ['L','R']){const mesh=avatar.nodes['Foot_'+side+'_Sole'];if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();const b=mesh.geometry.boundingBox;for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y])for(const z of [b.min.z,b.max.z]){const q=mesh.localToWorld(new THREE.Vector3(x,y,z)).project(camera);footX+=(q.x+1)*innerWidth/32;footY=Math.max(footY,(1-q.y)*innerHeight/2)}}const p=avatar.nodes.Hip_L.getWorldPosition(new THREE.Vector3()).add(avatar.nodes.Hip_R.getWorldPosition(new THREE.Vector3())).multiplyScalar(.5);p.y-=.08;p.project(camera);return {...baseSnapshot(),support:{x:(p.x+1)*innerWidth/2,y:(1-p.y)*innerHeight/2,width:innerWidth,height:innerHeight},feet:{x:footX,y:footY+2,width:innerWidth,height:innerHeight}}};for(const type of ['action','complete','pause','sound'])avatar.addEventListener(type,report);
   status.hidden=true;window.desktopAvatar={get ready(){return !avatar.disposed},snapshot:()=>avatar.snapshot(),command,renderInfo:()=>({frames,calls:renderer.info.render.calls,transparent:renderer.getClearAlpha()===0})};
   host?.ready(JSON.stringify(avatar.snapshot()));report();
  },undefined,fail);
@@ -50,7 +50,7 @@ try{
  addEventListener('resize',resize);resize();
  function render(now){requestAnimationFrame(render);const dt=Math.min((now-last)/1000,.1);last=now;
   const step=policy.step(dt,{hidden,paused:avatar?.paused??false,dirty});
-  if(step!==null&&avatar&&!avatar.disposed){avatar.update(step);renderer.render(scene,camera);const warp=avatar.teleport.sample(avatar.time);canvas.style.opacity=String(warp.opacity);canvas.style.transform=`scale(${warp.x},${warp.y})`;frames++;dirty=false}
+  if(step!==null&&avatar&&!avatar.disposed){avatar.update(step);renderer.render(scene,camera);const warp=avatar.teleport.sample(avatar.time);canvas.style.opacity=String(warp.opacity);canvas.style.transform=`scale(${warp.x},${warp.y})`;const gleam=Math.sqrt(Math.max(0,1-warp.opacity));halo.style.opacity=String(gleam*.85);halo.style.transform=`scale(${.75+gleam*.3}) rotate(${avatar.time*15}deg)`;frames++;dirty=false}
  }
  requestAnimationFrame(render);connect();
  function statusTick(){report();const warp=avatar?.teleport.phase||'none';setTimeout(statusTick,hidden||avatar?.paused?1000:perched||['out','in'].includes(warp)?50:250)}

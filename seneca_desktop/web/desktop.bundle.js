@@ -31796,9 +31796,9 @@ void main() {
       if (!out && !inside) return { phase: "none", opacity: 1, x: 1, y: 1 };
       const t = Math.min(1, Math.max(0, (now - this.started) / (out ? 0.24 : 0.4))), ease2 = t * t * (3 - 2 * t);
       if (t === 1) this.phase = out ? "out-done" : "in-done";
-      if (out) return { phase: this.phase, opacity: 1 - ease2, x: Math.max(0.025, 1 - ease2 * 0.975), y: 1 + Math.sin(t * Math.PI) * 0.28 };
+      if (out) return { phase: this.phase, opacity: 1 - ease2, x: 1 - ease2 * 0.12, y: 1 + Math.sin(t * Math.PI) * 0.06 };
       const bounce = Math.sin(t * Math.PI * 2) * Math.exp(-t * 4);
-      return { phase: this.phase, opacity: ease2, x: 0.025 + 0.975 * ease2 + bounce * 0.1, y: 1 + bounce * 0.12 };
+      return { phase: this.phase, opacity: ease2, x: 0.88 + 0.12 * ease2 + bounce * 0.025, y: 1 + bounce * 0.035 };
     }
   };
 
@@ -31911,12 +31911,12 @@ void main() {
     vec3 inkNormal=normalize(normalMatrix*normal);
     vec2 inkDirection=(projectionMatrix*vec4(inkNormal,0.)).xy;
     inkDirection/=max(length(inkDirection),.0001);
-    gl_Position.xy+=inkDirection*(2.0/inkResolution)*gl_Position.w*1.65;`);
+    gl_Position.xy+=inkDirection*(2.0/inkResolution)*gl_Position.w*.85;`);
       };
     }
     palette(name) {
-      if (/ivory|ceramic/i.test(name)) return 16051418;
-      if (/gold/i.test(name)) return 13475915;
+      if (/ivory|ceramic/i.test(name)) return 16380642;
+      if (/gold/i.test(name)) return 13939051;
       if (/graphite/i.test(name)) return 3423804;
       if (/barrel/i.test(name)) return 2370604;
       if (/centres/i.test(name)) return 4206368;
@@ -31934,8 +31934,9 @@ void main() {
       }
       m.onBeforeCompile = (shader) => {
         shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `
-    float celBand=step(.12,dot(normal,normalize(vec3(-.35,.65,.8))));
-    outgoingLight=diffuseColor.rgb*mix(.79,1.0,celBand)+totalEmissiveRadiance;
+    float softLight=smoothstep(-.35,.8,dot(normal,normalize(vec3(-.35,.65,.8))));
+    float pearl=pow(1.0-abs(normal.z),3.0);
+    outgoingLight=diffuseColor.rgb*mix(.76,1.04,softLight)+vec3(.10,.13,.12)*pearl+totalEmissiveRadiance;
     #include <opaque_fragment>`);
       };
       return m;
@@ -32004,6 +32005,7 @@ void main() {
   // websrc/desktop.js
   var canvas = document.querySelector("#avatar");
   var status = document.querySelector("#status");
+  var halo = document.querySelector("#warp");
   var policy = new RenderPolicy();
   var perched = false;
   var host = null;
@@ -32089,6 +32091,9 @@ void main() {
         const warp = avatar.teleport.sample(avatar.time);
         canvas.style.opacity = String(warp.opacity);
         canvas.style.transform = `scale(${warp.x},${warp.y})`;
+        const gleam = Math.sqrt(Math.max(0, 1 - warp.opacity));
+        halo.style.opacity = String(gleam * 0.85);
+        halo.style.transform = `scale(${0.75 + gleam * 0.3}) rotate(${avatar.time * 15}deg)`;
         frames++;
         dirty = false;
       }
@@ -32122,10 +32127,21 @@ void main() {
       avatar = new StudentAvatar(model, style);
       const baseSnapshot = avatar.snapshot.bind(avatar);
       avatar.snapshot = () => {
+        let footX = 0, footY = 0;
+        for (const side of ["L", "R"]) {
+          const mesh = avatar.nodes["Foot_" + side + "_Sole"];
+          if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+          const b = mesh.geometry.boundingBox;
+          for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) {
+            const q = mesh.localToWorld(new Vector3(x, y, z)).project(camera);
+            footX += (q.x + 1) * innerWidth / 32;
+            footY = Math.max(footY, (1 - q.y) * innerHeight / 2);
+          }
+        }
         const p = avatar.nodes.Hip_L.getWorldPosition(new Vector3()).add(avatar.nodes.Hip_R.getWorldPosition(new Vector3())).multiplyScalar(0.5);
         p.y -= 0.08;
         p.project(camera);
-        return { ...baseSnapshot(), support: { x: (p.x + 1) * innerWidth / 2, y: (1 - p.y) * innerHeight / 2, width: innerWidth, height: innerHeight } };
+        return { ...baseSnapshot(), support: { x: (p.x + 1) * innerWidth / 2, y: (1 - p.y) * innerHeight / 2, width: innerWidth, height: innerHeight }, feet: { x: footX, y: footY + 2, width: innerWidth, height: innerHeight } };
       };
       for (const type of ["action", "complete", "pause", "sound"]) avatar.addEventListener(type, report);
       status.hidden = true;

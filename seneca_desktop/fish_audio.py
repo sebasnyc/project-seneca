@@ -36,7 +36,11 @@ class FishTransport(QObject):
         self.timer=QTimer(self);self.timer.setSingleShot(True);self.timer.timeout.connect(self.timeout)
     def send(self,config,text):
         if self.reply is not None:raise ValueError('Wait for or stop the current speech request.')
-        config=config.validated();payload=config.payload(text)
+        config=config.validated()
+        from .privacy import enforce_text
+        from types import SimpleNamespace
+        enforce_text(SimpleNamespace(kind='cloud',api_key=config.api_key),text,self)
+        payload=config.payload(text)
         request=QNetworkRequest(QUrl(ENDPOINT));request.setHeader(QNetworkRequest.KnownHeaders.ContentTypeHeader,'application/json')
         request.setRawHeader(b'Authorization',('Bearer '+config.api_key).encode());request.setRawHeader(b'model',config.model.encode())
         request.setRawHeader(b'Accept',b'audio/mpeg');request.setTransferTimeout(60000)

@@ -10,7 +10,8 @@ def apply_typography(app):
         font_id = QFontDatabase.addApplicationFont(str(root / name))
         families = QFontDatabase.applicationFontFamilies(font_id) if font_id >= 0 else []
         return families[0] if families else fallback
-    register('Oxanium.ttf', 'Segoe UI')
+    buttons=register('Oxanium.ttf', 'Segoe UI')
+    app.setProperty('senecaButtonFont',buttons)
     for name in ['Minecraft-Bold.otf', 'Minecraft-Italic.otf', 'Minecraft-BoldItalic.otf']:
         register(name, 'Segoe UI')
     body = register('Minecraft-Regular.otf', 'Oxanium')
@@ -22,4 +23,4 @@ def apply_typography(app):
     app.setFont(font)
     # Only headings, buttons and section names use display lettering; user text,
     # URLs and permission explanations retain the full readable body character set.
-    app.setStyleSheet('QPushButton,QGroupBox::title {font-family:"'+display+'";}')
+    app.setStyleSheet('QPushButton,QToolButton {font-family:"'+buttons+'";font-size:14px;font-weight:500;} QGroupBox::title {font-family:"'+buttons+'";font-weight:600;}')
