@@ -66,14 +66,14 @@ class BoardWindow(QDialog):
     def fit(self):
         if self.scene.items():self.view.fitInView(self.scene.itemsBoundingRect().adjusted(-30,-30,30,30),Qt.AspectRatioMode.KeepAspectRatio)
     def render(self):
-        self.loading=True;self.scene.clear();self.cards={};window=self
+        self.loading=True;self.scene.clear();self.labels=[];self.cards={};window=self
         class Card(QGraphicsRectItem):
             def mouseDoubleClickEvent(card,event):window.edit(card.identity)
         palette={'1':'#f2dddd','2':'#eee1c5','3':'#f5efcf','4':'#e1ecda','5':'#d9ece8','6':'#e5dfee'}
         for n in self.board['nodes']:
             card=Card(0,0,n['width'],n['height']);card.identity=n['id'];card.label=n.get('text',n.get('label',n.get('url',n.get('file',''))));card.setPos(n['x'],n['y']);card.setFlags(QGraphicsItem.GraphicsItemFlag.ItemIsMovable|QGraphicsItem.GraphicsItemFlag.ItemIsSelectable)
             color=n.get('color','');card.setBrush(QBrush(QColor(palette.get(color,color if color.startswith('#') else '#fffdf6'))));card.setPen(QPen(QColor('#b49a61'),1.5));card.setZValue(-1 if n['type']=='group' else 1)
-            self.scene.addItem(card);label=QGraphicsTextItem(card);label.setPlainText(card.label);label.setTextWidth(n['width']-16);label.setPos(8,6);label.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
+            self.scene.addItem(card);label=QGraphicsTextItem(card);self.labels.append(label);label.setDefaultTextColor(QColor('#49391e'));label.setPlainText(card.label);label.setTextWidth(n['width']-16);label.setPos(8,6);label.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
             label.setFlag(QGraphicsItem.GraphicsItemFlag.ItemClipsToShape,True);card.setFlag(QGraphicsItem.GraphicsItemFlag.ItemClipsChildrenToShape,True);self.cards[n['id']]=card
         from math import atan2,cos,sin
         for e in self.board['edges']:
@@ -82,7 +82,7 @@ class BoardWindow(QDialog):
             for direction,enabled in [(angle,e.get('toEnd','arrow')=='arrow'),(angle+3.141592653589793,e.get('fromEnd','none')=='arrow')]:
                 if enabled:
                     tip=QPointF(mid.x()+18*cos(direction),mid.y()+18*sin(direction));triangle=QPolygonF([tip,QPointF(tip.x()-12*cos(direction-.45),tip.y()-12*sin(direction-.45)),QPointF(tip.x()-12*cos(direction+.45),tip.y()-12*sin(direction+.45))]);self.scene.addPolygon(triangle,QPen(QColor('#80602a')),QBrush(QColor('#80602a')))
-            if e.get('label'):label=self.scene.addText(e['label']);label.setPos(mid);label.setZValue(3)
+            if e.get('label'):label=self.scene.addText(e['label']);label.setDefaultTextColor(QColor('#49391e'));label.setPos(mid);label.setZValue(3)
         self.loading=False
     def import_canvas(self):
         path,_=QFileDialog.getOpenFileName(self,'Choose JSON Canvas','','JSON Canvas (*.canvas)')

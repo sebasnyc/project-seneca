@@ -228,7 +228,7 @@ class BrainWindow(QDialog):
         for when,kind,title,note in timeline(self.data):
             item=QListWidgetItem(datetime.fromisoformat(when).astimezone().strftime('%b %d %H:%M')+' · '+kind+' · '+title);item.setData(Qt.ItemDataRole.UserRole,note);self.events.addItem(item)
         import math
-        nodes=graph_nodes(self.data,self.scope.currentData())[:200];lookup={n['id']:n for n in nodes};self.scene.clear();positions={};self.relations.clear()
+        nodes=graph_nodes(self.data,self.scope.currentData())[:200];lookup={n['id']:n for n in nodes};self.scene.clear();self.map_labels=[];positions={};self.relations.clear()
         for i,n in enumerate(nodes):
             angle=2*math.pi*i/max(1,len(nodes));radius=max(200,len(nodes)*28);positions[n['id']]=(math.cos(angle)*radius,math.sin(angle)*radius)
         for edge in graph_edges(self.data,self.scope.currentData()):
@@ -247,7 +247,7 @@ class BrainWindow(QDialog):
                 else:
                     doc=next(d for d in window.data['documents'] if d['id']==record['id']);dialog=QDialog(window);dialog.setWindowTitle(doc['name']);dialog.resize(650,600);layout=QVBoxLayout(dialog);view=QPlainTextEdit();view.setReadOnly(True);view.setPlainText('\n\n'.join(p['label']+'\n'+p['text'] for p in doc['pages']));layout.addWidget(view);dialog.exec()
         for n in nodes:
-            x,y=positions[n['id']];item=Node(-75,-30,150,60);item.record=n;item.setToolTip(n['kind']+' · '+n['label']);item.setPos(x,y);item.setBrush(QBrush(QColor('#f6efdc' if n['kind']=='topic' else '#fffdf6')));item.setPen(QPen(QColor('#a78b4c')));self.scene.addItem(item);label=QGraphicsTextItem(item);label.setPlainText(n['label'][:80]);label.setTextWidth(142);label.setPos(-72,-26);label.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
+            x,y=positions[n['id']];item=Node(-75,-30,150,60);item.record=n;item.setToolTip(n['kind']+' · '+n['label']);item.setPos(x,y);item.setBrush(QBrush(QColor('#f6efdc' if n['kind']=='topic' else '#fffdf6')));item.setPen(QPen(QColor('#a78b4c')));self.scene.addItem(item);label=QGraphicsTextItem(item);self.map_labels.append(label);label.setDefaultTextColor(QColor('#49391e'));label.setPlainText(n['label'][:80]);label.setTextWidth(142);label.setPos(-72,-26);label.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
         if nodes:self.map.fitInView(self.scene.itemsBoundingRect(),Qt.AspectRatioMode.KeepAspectRatio)
     def refresh_scope(self,subject=None):
         if subject is None:subject=self.scope.currentData()

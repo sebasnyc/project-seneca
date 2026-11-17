@@ -44,6 +44,11 @@ class SchoolSmoke(QObject):
                 bw.undo();assert not board['edges'];canvas=clean_canvas(board)
                 from .exchange_files import write_new,read_selected
                 path=Path(temp)/'study.canvas';write_new(str(path),json.dumps(canvas),{'.canvas'});assert clean_canvas(json.loads(read_selected(str(path),{'.canvas'})))==canvas
+                from PySide6.QtWidgets import QGraphicsTextItem
+                labels=[item for item in bw.scene.items() if isinstance(item,QGraphicsTextItem)]
+                assert len(labels)==2 and all(item.defaultTextColor().name()=='#49391e' for item in labels)
+                brain.refresh_views();labels=[item for item in brain.scene.items() if isinstance(item,QGraphicsTextItem)]
+                assert labels and all(item.toPlainText() and item.defaultTextColor().name()=='#49391e' for item in labels)
                 self.mark('native board card creation, directional connection and Undo work; actual JSON Canvas file roundtrips without opening links')
                 from .school_core import import_ics,catch_up_plan,apply_plan
                 ics='BEGIN:VCALENDAR\nBEGIN:VEVENT\nSUMMARY:DST FIXTURE\nDTSTART;TZID=America/New_York:20261026T090000\nDTEND;TZID=America/New_York:20261026T100000\nRRULE:FREQ=WEEKLY;COUNT=3\nEND:VEVENT\nEND:VCALENDAR'
