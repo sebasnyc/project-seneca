@@ -10,7 +10,7 @@ from .workspace_core import key,text
 
 class SchoolWindow(QDialog):
     def __init__(self,owner):
-        super().__init__(owner,Qt.WindowType.Tool);self.owner=owner;self.loading=False
+        super().__init__(owner,Qt.WindowType.Tool);self.owner=owner;self.loading=False;self.active_assignment=None
         self.setWindowTitle('Seneca · My school day');self.resize(940,800);self.setMinimumSize(650,500);self.setStyleSheet(STYLE)
         layout=QVBoxLayout(self);layout.addWidget(PanelHeader('Room for real life','School day','A realistic next step, with room to breathe.'))
         self.tabs=QTabWidget();layout.addWidget(self.tabs,1);self.build_timetable();self.build_capture();self.build_assignments();self.build_plan()
@@ -121,16 +121,19 @@ class SchoolWindow(QDialog):
                 except UnicodeError:return
                 if any(t['id']==identity for t in window.data['tasks']):window.set_stage(identity,column.stage);event.acceptProposedAction()
         for stage in ('To do','Working','Done'):
-            container=QWidget();v=QVBoxLayout(container);v.addWidget(QLabel(stage));col=Column();col.stage=stage;col.setDragDropMode(QAbstractItemView.DragDropMode.DragDrop);col.setDragEnabled(True);col.setAcceptDrops(True);col.setDropIndicatorShown(True);v.addWidget(col);columns.addWidget(container);self.columns.append(col)
+            container=QWidget();v=QVBoxLayout(container);v.addWidget(QLabel(stage));col=Column();col.stage=stage;col.setDragDropMode(QAbstractItemView.DragDropMode.DragDrop);col.setDragEnabled(True);col.setAcceptDrops(True);col.setDropIndicatorShown(True);v.addWidget(col);columns.addWidget(container);self.columns.append(col);col.itemPressed.connect(lambda item,col=col:self.choose_assignment(item,col))
         self.views.addWidget(board)
         calendar=QWidget();v=QVBoxLayout(calendar);self.calendar=QCalendarWidget();self.calendar.selectionChanged.connect(self.calendar_day);v.addWidget(self.calendar);self.due=QListWidget();v.addWidget(self.due);self.views.addWidget(calendar)
         row=QHBoxLayout();self.button(row,'Add assignment',self.edit_task);self.button(row,'Edit selected',lambda:self.edit_task(existing=True));self.stage=QComboBox();self.stage.addItems(['To do','Working','Done']);row.addWidget(self.stage);self.button(row,'Set selected stage',self.change_stage);layout.addLayout(row)
     def selected_task(self):
         if self.mode.currentIndex()==0:item=self.tasks.currentItem();return item.data(0,Qt.ItemDataRole.UserRole) if item else None
         if self.mode.currentIndex()==2:item=self.due.currentItem();return item.data(Qt.ItemDataRole.UserRole) if item else None
-        for col in self.columns:
-            if col.hasFocus() and col.currentItem():return col.currentItem().data(Qt.ItemDataRole.UserRole)
-        return next((c.currentItem().data(Qt.ItemDataRole.UserRole) for c in self.columns if c.currentItem()),None)
+        selected=[item.data(Qt.ItemDataRole.UserRole) for col in self.columns for item in col.selectedItems()]
+        return self.active_assignment if self.active_assignment in selected else selected[0] if selected else None
+    def choose_assignment(self,item,column):
+        self.active_assignment=item.data(Qt.ItemDataRole.UserRole)
+        for other in self.columns:
+            if other is not column:other.clearSelection()
     def edit_task(self,*_,existing=False):
         old=next((t for t in self.data['tasks'] if t['id']==self.selected_task()),None) if existing else None
         if existing and old is None:self.status.setText('Select an assignment first.');return
@@ -216,6 +219,7 @@ class SchoolWindow(QDialog):
         for t in sorted(self.data['tasks'],key=lambda t:aware(t['due'])):
             item=QTreeWidgetItem([t['name'],aware(t['due']).astimezone().strftime('%b %d %H:%M'),str(t['minutes'])]);item.setData(0,Qt.ItemDataRole.UserRole,t['id']);item.setFlags(item.flags()|Qt.ItemFlag.ItemIsUserCheckable);item.setCheckState(0,Qt.CheckState.Checked if t.get('done') else Qt.CheckState.Unchecked);self.tasks.addTopLevelItem(item)
             stage='Done' if t.get('done') else t.get('stage','To do');index=2 if stage=='Done' else 1 if stage=='Working' else 0;line=QListWidgetItem(t['name']);line.setData(Qt.ItemDataRole.UserRole,t['id']);self.columns[index].addItem(line)
+            if t['id']==self.active_assignment:self.columns[index].setCurrentItem(line)
         self.blocks.clear()
         for b in self.data.get('school_blocks',[]):
             item=QListWidgetItem(('Done · ' if b.get('done') else 'Missed · ' if aware(b['end'])<now else '')+aware(b['start']).astimezone().strftime('%a %b %d %H:%M')+' · '+b['name']+f' · {b["minutes"]} min');item.setData(Qt.ItemDataRole.UserRole,b['id']);self.blocks.addItem(item)

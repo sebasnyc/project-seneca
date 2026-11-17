@@ -1448,8 +1448,8 @@
       "sha256": "e1967fbb035bd02a697f95e7a9e78b11fa0fdae0ac6028b6865de9d36539e383"
     },
     "seneca_desktop/brain_window.py": {
-      "bytes": 26276,
-      "sha256": "21b1ce305c861ceb391ba63caa7abe32641e06a5c699ff6782aa34d39ee03969"
+      "bytes": 26490,
+      "sha256": "d8370929465c9fd114674accc33d3adda60b7d415919cfb950e27d2beee56ada"
     },
     "seneca_desktop/chat_history.py": {
       "bytes": 3046,
@@ -1588,12 +1588,12 @@
       "sha256": "ef2d0405d9f1d5ae9d12b34c680b7d032e02b5147222a712a904c892471b1a6b"
     },
     "seneca_desktop/school_smoke.py": {
-      "bytes": 10286,
-      "sha256": "fad164cd7c05753ffca9ab0be9252232d003b5055224c76ba0ecb666742644c2"
+      "bytes": 10731,
+      "sha256": "6ec4f9a6232c4d0b6cf310ccbd77bde159668793d909dae4f42be9ef51d93a96"
     },
     "seneca_desktop/school_window.py": {
-      "bytes": 26587,
-      "sha256": "e79b134df823745ee2b016d45d149e13fd70f8fc98fbd638c28840892d19684f"
+      "bytes": 26955,
+      "sha256": "dd13565de49ca18e7bab27a7cebaf9b848e34f767594a45e5154af51c661996f"
     },
     "seneca_desktop/scratch_canvas.py": {
       "bytes": 2687,
@@ -1780,8 +1780,8 @@
       "sha256": "7acff0d78c293fc79ee8096af461beb86ac95f8dc15c8345ccf319878f981062"
     },
     "seneca_desktop/workspace_window.py": {
-      "bytes": 36446,
-      "sha256": "4b524825777e4381f1c5804c09a1e49e86150ed25e939ba0aa0e52a5c751e85a"
+      "bytes": 36530,
+      "sha256": "85b141d9aaed5bfc871e9a34be4805f486716cdd002b2a3fe0e98333ed60a513"
     },
     "setup-windows.cmd": {
       "bytes": 603,

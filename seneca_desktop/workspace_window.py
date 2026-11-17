@@ -269,6 +269,7 @@ class WorkspaceWindow(QDialog):
         removed=item.data(Qt.ItemDataRole.UserRole);self.model.data['documents']=[d for d in self.model.data['documents'] if d['id']!=removed]
         for n in self.model.data.get('brain_notes',[]):n['source_ids']=[v for v in n.get('source_ids',[]) if v!=removed]
         self.model.data['knowledge_links']=[e for e in self.model.data.get('knowledge_links',[]) if removed not in (e['from_id'],e['to_id'])];self.save();self.refresh()
+        if self.owner.brain:self.owner.brain.save();self.owner.brain.load_current()
     def add_task(self):
         dialog=QDialog(self);dialog.setWindowTitle('Add assignment');form=QFormLayout(dialog)
         from PySide6.QtWidgets import QLineEdit

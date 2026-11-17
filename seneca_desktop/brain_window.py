@@ -133,7 +133,7 @@ class BrainWindow(QDialog):
         except (OSError,ValueError) as e:self.status.setText(str(e))
     def sources_changed(self,*_):
         if self.loading or not self.current:return
-        n=next(n for n in self.data['brain_notes'] if n['id']==self.current);ids=[self.sources.item(i).data(Qt.ItemDataRole.UserRole) for i in range(self.sources.count()) if self.sources.item(i).checkState()==Qt.CheckState.Checked]
+        n=next(n for n in self.data['brain_notes'] if n['id']==self.current);ids=[self.sources.item(i).data(Qt.ItemDataRole.UserRole) for i in range(self.sources.count()) if self.sources.item(i).checkState()==Qt.CheckState.Checked and any(d['id']==self.sources.item(i).data(Qt.ItemDataRole.UserRole) for d in self.data['documents'])]
         if len(ids)>20:self.status.setText('Attach up to 20 sources.');self.load_current();return
         n['source_ids']=ids;self.owner.save_workspace()
     def ask(self):
@@ -205,7 +205,8 @@ class BrainWindow(QDialog):
         nodes=graph_nodes(self.data,self.scope.currentData())
         if len(nodes)<2:self.status.setText('Create at least two notes or topics first.');return
         d=QDialog(self);d.setWindowTitle('Link two ideas');form=QFormLayout(d);source=QComboBox();target=QComboBox()
-        for n in nodes:source.addItem(n['kind']+' · '+n['label'],n['id']);target.addItem(n['kind']+' · '+n['label'],n['id'])
+        for n in nodes:
+            course=next((s['name'] for s in self.data['subjects'] if s['id']==n.get('subject')),'Unfiled');label=course+' · '+n['kind']+' · '+n['label'];source.addItem(label,n['id']);target.addItem(label,n['id'])
         target.setCurrentIndex(1);kind=QComboBox();kind.addItems(['related','prerequisite']);form.addRow('From',source);form.addRow('To',target);form.addRow('Relationship',kind);buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Save|QDialogButtonBox.StandardButton.Cancel);buttons.accepted.connect(d.accept);buttons.rejected.connect(d.reject);form.addRow(buttons)
         if d.exec()!=QDialog.DialogCode.Accepted:return
         try:add_relationship(self.data,source.currentData(),target.currentData(),kind.currentText());self.owner.save_workspace();self.refresh_views()
