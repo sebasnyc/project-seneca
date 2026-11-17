@@ -15,6 +15,10 @@
       "bytes": 879,
       "sha256": "db27dc4571c0c4a123d28e06b7172913f863623d6f1b60e5996fe59a379df3ef"
     },
+    ".github/workflows/verify-public-updater.yml": {
+      "bytes": 1856,
+      "sha256": "4c527f42516d97eb9d13566e9dc1284bedcd8a0cab16fe73f2d89c059d964118"
+    },
     ".github/workflows/windows-package.yml": {
       "bytes": 7481,
       "sha256": "b6df5e2e49487b880094d5113df04ff9b579e806fe66b109817450380fc02cc6"
@@ -424,8 +428,8 @@
       "sha256": "3beb3a507c436df893a288c995436931ebec8d1e54b903fdbc7f7db38549e3ef"
     },
     "seneca_desktop/__main__.py": {
-      "bytes": 6054,
-      "sha256": "98162363d3f31c8c8f1b170ba8e47dbf81c260866c94c3e1426f594deaf52706"
+      "bytes": 6326,
+      "sha256": "e5e6eb8497dfdf4b1d7746bd17e234ef91732f843f55c80dcb7a4923a708627f"
     },
     "seneca_desktop/assets/fonts/Minecraft-Bold.otf": {
       "bytes": 11164,
@@ -520,8 +524,8 @@
       "sha256": "2d8f71554d78d06fd4a54cb15a7373491cd192e2ccc30446a01ff8e643ceca33"
     },
     "seneca_desktop/release_core.py": {
-      "bytes": 5584,
-      "sha256": "9a5c6b3a1a2fe4264299b78d264332af2a5e4594e92df12d2c3a2f55b91921b2"
+      "bytes": 5617,
+      "sha256": "b7541189fac1e5ac9a8d139733d92d549eaa7ee495430a7e7940b6b398267d08"
     },
     "seneca_desktop/response_format.py": {
       "bytes": 5995,
@@ -594,6 +598,10 @@
     "seneca_desktop/update_core.py": {
       "bytes": 2302,
       "sha256": "f1a1662b8953637720f6603f135a4826212ddfef485d2464785b849903d59bb6"
+    },
+    "seneca_desktop/update_smoke.py": {
+      "bytes": 2657,
+      "sha256": "f77c0654a759ee2dfa57fe2ded68ca93413c7f5e45098165df18f1d7496c5edb"
     },
     "seneca_desktop/update_window.py": {
       "bytes": 6447,
