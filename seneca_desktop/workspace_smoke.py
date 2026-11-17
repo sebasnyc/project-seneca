@@ -73,6 +73,12 @@ class WorkspaceSmoke(QObject):
         assert view.topic_progress.value()==33 and view.confidence.value()==3
         view.plan();assert view.blocks.count()==3
         self.output.parent.mkdir(parents=True,exist_ok=True);app=QApplication.instance();app.processEvents()
+        view.resize(650,500);app.processEvents();scroll=view.tabs.widget(0)
+        assert scroll.verticalScrollBar().maximum()>0
+        scroll.ensureWidgetVisible(view.gamification);app.processEvents()
+        assert view.grab().save(str(self.output.parent/(self.output.stem+'-small.png')))
+        self.mark('small-window workspace scrolls to all topic controls instead of overlapping or clipping them')
+        view.resize(900,760);app.processEvents();scroll.verticalScrollBar().setValue(0);app.processEvents()
         assert view.grab().save(str(self.output.parent/(self.output.stem+'-subjects.png')))
         view.tabs.setCurrentIndex(2);app.processEvents();assert view.grab().save(str(self.output.parent/(self.output.stem+'-planner.png')))
         view.tabs.setCurrentIndex(3);app.processEvents();assert view.grab().save(str(self.output.parent/(self.output.stem+'-practice.png')))

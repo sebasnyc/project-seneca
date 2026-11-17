@@ -5,6 +5,7 @@
   "backend": "Explicit local study/material/key fixtures; no real model, Fish Audio, microphone or speech playback",
   "checks": [
     "legacy schema-1 key/chat/draft migrated into a named library without copying credentials into chat records",
+    "small-window workspace scrolls to all topic controls instead of overlapping or clipping them",
     "native subject/topic activity, self-confidence, non-repeatable XP, deadline plan and reviewed quiz UI work with local fixtures",
     "avatar single-click crosses the zero-argument native bridge and opens quick chat without opening Mainframe",
     "compact native draft is shared with full chat; reply bubble renders offline mathematical notation without avatar chat data",
@@ -16,5 +17,5 @@
   ],
   "status": "passed",
   "stage": "hash",
-  "duration_seconds": 2.98
+  "duration_seconds": 4.01
 }

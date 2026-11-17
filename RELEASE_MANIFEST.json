@@ -80,8 +80,8 @@
       "sha256": "85ed89a3f1397dabca3d12c3c3f666ec893aba117a362db4fc37fdde5b34a234"
     },
     "TEST_STATUS.md": {
-      "bytes": 23833,
-      "sha256": "b4a671e9b392a848afe91df70bdf4c8bb9e2c25f0b60546c37204a4c2c0e3bd7"
+      "bytes": 24221,
+      "sha256": "0f864ec136efedc8fc846108432dab603a0d73e2e11411b09ce4bd08b3057d31"
     },
     "THIRD_PARTY_LICENSES/DejaVu-LICENSE.txt": {
       "bytes": 4816,
@@ -356,28 +356,36 @@
       "sha256": "b63714b28b588497a50e1d9cabcaa8486a9f4f62838a8eb2cbd2bde1eadde4ce"
     },
     "qa/linux-workspace-flow-planner.png": {
-      "bytes": 50571,
-      "sha256": "e79980e4daf77cec4adc7bd86656f70b4e9b3cf745d249fd8d8d6c3696078300"
+      "bytes": 50594,
+      "sha256": "1077cf186336a9b6c7144dcf04fa4f4dbcca279c5504a284f81293ee9b03586a"
     },
     "qa/linux-workspace-flow-practice.png": {
-      "bytes": 52679,
-      "sha256": "26828b9c699965196f7b6ec8b4e3aa4cc649356e89f623d272bc6b016865ca65"
+      "bytes": 52814,
+      "sha256": "c2f9e90e009d8c4847374cfa7946bff2349aaae58bef90dec20cfe735519c8a1"
     },
     "qa/linux-workspace-flow-quick.png": {
       "bytes": 17317,
       "sha256": "6afa65fd94a9413c5b6516638d652bff01f511c81f536718004ca50fbb0aeb7b"
     },
+    "qa/linux-workspace-flow-small.png": {
+      "bytes": 51288,
+      "sha256": "91ab09d8b34a34cba16079aca94d8ef6225729d990d66bbb42ad970070338689"
+    },
     "qa/linux-workspace-flow-subjects.png": {
-      "bytes": 70476,
-      "sha256": "104a6142c7327c54b7f497328726afd80f5d9ab5158e0bf3ed8e95e2402ef2a0"
+      "bytes": 70073,
+      "sha256": "19f99c760b4ac7dff7f894026d8d9fd89ffb259598fa5b410cd3c1c3fb9d4e96"
     },
     "qa/linux-workspace-flow-voice.png": {
       "bytes": 61918,
       "sha256": "be7feebb151b4880a36953788d34961733b30f66570d11b703762c81943ed289"
     },
     "qa/linux-workspace-flow.json": {
-      "bytes": 1462,
-      "sha256": "ebac88cfabbd785e68a0d9fce185d3ed5f68a72b7483bf71a069eda10329f300"
+      "bytes": 1562,
+      "sha256": "4b1c327228a0cb8626f49d63efb4441466db5d8b7a9558e53a2f9bc1fbc05bfe"
+    },
+    "qa/linux-workspace-native.json": {
+      "bytes": 1379,
+      "sha256": "7da6b50ee90fa9a32cc6be386ebf685220dbab69794c23eaaa7d00f4f2da4a1e"
     },
     "qa/linux-workspace-package-avatar.png": {
       "bytes": 16211,
@@ -840,12 +848,12 @@
       "sha256": "a9516479a79b39a0c71d7f81d4e272c6240f6c538d0105334633a21359ad7dac"
     },
     "seneca_desktop/workspace_smoke.py": {
-      "bytes": 13147,
-      "sha256": "2ada770955d7eefef8af83bac0bb92c96b7b9288979e306cfc50633b653a8456"
+      "bytes": 13662,
+      "sha256": "42d4eba2649e91c5f6bb21b36442435c5c19441aae1c9dc96438c3ad73e0aa5b"
     },
     "seneca_desktop/workspace_window.py": {
-      "bytes": 30694,
-      "sha256": "94641a7b358b918e6cb005f8858be6707841401032115845b69e9669bf5f14c1"
+      "bytes": 30941,
+      "sha256": "c7d96e14abd1a7e18da01a535ab5e1a87fd83bcb558f01677edb288b208f90be"
     },
     "setup-windows.cmd": {
       "bytes": 603,

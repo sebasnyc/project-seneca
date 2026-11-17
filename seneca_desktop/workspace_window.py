@@ -4,7 +4,7 @@ from datetime import datetime
 from PySide6.QtCore import Qt,QDateTime
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,QTabWidget,QWidget,
     QTreeWidget,QTreeWidgetItem,QListWidget,QListWidgetItem,QInputDialog,QMessageBox,QCheckBox,QProgressBar,
-    QComboBox,QSpinBox,QDateTimeEdit,QDialogButtonBox,QFormLayout,QFileDialog,QPlainTextEdit,QRadioButton,QButtonGroup,QHeaderView)
+    QScrollArea,QLayout,QComboBox,QSpinBox,QDateTimeEdit,QDialogButtonBox,QFormLayout,QFileDialog,QPlainTextEdit,QRadioButton,QButtonGroup,QHeaderView)
 from .theme import STYLE,PanelHeader,role
 from .workspace_core import MISSIONS,parse_practice
 from .document_core import retrieve
@@ -84,6 +84,11 @@ class WorkspaceWindow(QDialog):
     def message(self,error):self.status.setText(str(error))
     def button(self,text,callback,row):
         button=QPushButton(text);button.clicked.connect(callback);row.addWidget(button);return button
+    def add_tab(self,widget,title):
+        scroll=QScrollArea();scroll.setWidgetResizable(True)
+        widget.layout().setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
+        scroll.setWidget(widget);self.tabs.addTab(scroll,title)
+
     def build_topics(self):
         widget=QWidget();layout=QVBoxLayout(widget);self.tree=QTreeWidget();self.tree.setHeaderLabels(['Subject / topic','Study activities']);self.tree.setAccessibleName('Subjects and topics');self.tree.header().setSectionResizeMode(0,QHeaderView.ResizeMode.Stretch);self.tree.header().setSectionResizeMode(1,QHeaderView.ResizeMode.ResizeToContents);self.tree.currentItemChanged.connect(self.topic_changed);layout.addWidget(self.tree,1)
         row=QHBoxLayout();self.button('Add subject',self.add_subject,row);self.button('Add topic',self.add_topic,row);self.button('Generate topic plan…',self.generate_topics,row);self.button('Rename',self.rename_topic,row);layout.addLayout(row)
@@ -95,24 +100,24 @@ class WorkspaceWindow(QDialog):
         row=QHBoxLayout();row.addWidget(QLabel('My confidence · 0 = not rated'));self.confidence=QSpinBox();self.confidence.setRange(0,5);self.confidence.valueChanged.connect(self.confidence_changed);row.addWidget(self.confidence);self.button('Study this topic',self.study_topic,row);layout.addLayout(row)
         self.gamification=QCheckBox('Show study XP and activity milestones');self.gamification.setChecked(self.model.data['gamification']);self.gamification.toggled.connect(self.toggle_gamification);layout.addWidget(self.gamification)
         self.evidence=QLabel();self.evidence.setWordWrap(True);layout.addWidget(self.evidence)
-        self.summary=QLabel();self.summary.setWordWrap(True);layout.addWidget(self.summary);self.tabs.addTab(widget,'Subjects / progress')
+        self.summary=QLabel();self.summary.setWordWrap(True);layout.addWidget(self.summary);self.add_tab(widget,'Subjects / progress')
     def build_documents(self):
         widget=QWidget();layout=QVBoxLayout(widget);intro=QLabel('Import selected PDF pages, slide text, or UTF-8 notes. Check sources to attach to this conversation. Each cloud Send includes an exact preview; imports alone make no AI request.');intro.setWordWrap(True);layout.addWidget(intro)
         self.documents=QListWidget();self.documents.setAccessibleName('Selected study sources');layout.addWidget(self.documents,1)
         row=QHBoxLayout();self.button('Import document…',self.import_document,row);self.button('Preview snapshot',self.preview_document,row);self.button('Use checked sources in chat',self.attach_sources,row);self.button('Remove snapshot…',self.remove_document,row);layout.addLayout(row)
-        self.tabs.addTab(widget,'Documents / citations')
+        self.add_tab(widget,'Documents / citations')
     def build_planner(self):
         widget=QWidget();layout=QVBoxLayout(widget);self.tasks=QListWidget();self.tasks.setAccessibleName('Assignments and deadlines');self.tasks.itemChanged.connect(self.task_changed);layout.addWidget(self.tasks,1)
         row=QHBoxLayout();self.button('Add assignment',self.add_task,row);self.button('Remove selected…',self.remove_task,row);layout.addLayout(row)
         row=QHBoxLayout();row.addWidget(QLabel('Available today'));self.budget=QSpinBox();self.budget.setRange(5,600);self.budget.setSingleStep(5);self.budget.setValue(90);self.budget.setSuffix(' min');row.addWidget(self.budget);self.button('Build today’s plan',self.plan,row);layout.addLayout(row)
         self.blocks=QListWidget();self.blocks.setAccessibleName('Today study blocks');layout.addWidget(self.blocks,1)
-        self.button('Start selected focus block',self.start_block,layout);self.tabs.addTab(widget,'Daily plan')
+        self.button('Start selected focus block',self.start_block,layout);self.add_tab(widget,'Daily plan')
     def build_practice(self):
         widget=QWidget();layout=QVBoxLayout(widget);intro=QLabel('Generate practice from the selected topic and checked source snapshots, then review the content and answer key before saving it. Recall and answer-key matches stay separate from activity progress.');intro.setWordWrap(True);layout.addWidget(intro)
         self.decks=QListWidget();self.decks.setAccessibleName('Saved practice decks');layout.addWidget(self.decks,1)
         row=QHBoxLayout();self.kind=QComboBox();self.kind.addItem('Multiple-choice quiz','quiz');self.kind.addItem('Flashcards','flashcards');row.addWidget(self.kind)
         self.count=QSpinBox();self.count.setRange(1,20);self.count.setValue(5);row.addWidget(self.count);self.button('Generate practice…',self.generate_practice,row);layout.addLayout(row)
-        row=QHBoxLayout();self.button('Import/edit practice JSON…',self.import_practice,row);self.button('Start practice',self.start_practice,row);self.button('Review misses / Again',self.review_missed,row);self.button('Delete deck…',self.delete_deck,row);layout.addLayout(row);self.tabs.addTab(widget,'Practice')
+        row=QHBoxLayout();self.button('Import/edit practice JSON…',self.import_practice,row);self.button('Start practice',self.start_practice,row);self.button('Review misses / Again',self.review_missed,row);self.button('Delete deck…',self.delete_deck,row);layout.addLayout(row);self.add_tab(widget,'Practice')
     def refresh(self):
         previous=self.selected() if hasattr(self,'tree') else (None,None);self.refreshing=True
         self.tree.clear();chosen=None
