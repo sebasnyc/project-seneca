@@ -720,8 +720,8 @@
       "sha256": "2ca8873ecac6359c63987a0dc2fda3c5195b52662e8a66b2ff051561eb73e672"
     },
     "tests/test_single_instance.py": {
-      "bytes": 2566,
-      "sha256": "9568b7034875681d4d15c4a6514e70b75101b5ce4f11c026b62a0704d121a5ae"
+      "bytes": 2860,
+      "sha256": "ffa435098313f2435efb776373beefac2192a5092a373eee191a1bd0e7cc787a"
     },
     "tests/test_study_tools.py": {
       "bytes": 6466,
