@@ -18,7 +18,7 @@ OpenRouter controls model availability, account eligibility, quotas and provider
 
 ## Keys and privacy
 
-The key stays in native process memory, outside the request-preview body and avatar bridge. Quitting clears this app’s session configuration. Changing connection type clears the key field so it is not carried automatically to another provider. Keys are never committed to the repository.
+The key stays outside the request-preview body and avatar bridge. On Windows, the connection, key, chat and draft are saved in the current-user DPAPI-protected profile under LocalAppData/Seneca, outside the install folder, and restored after restarts and updates. Restoring makes no provider request. Changing connection type clears the key field so it is not carried automatically to another provider. Keys are never committed to the repository.
 
 Cloud requests include the visible question, tutoring instructions and bounded completed chat history; imported text can be part of that draft. OpenRouter and the selected model provider process that content under their own policies. Review their settings before sharing sensitive material.
 

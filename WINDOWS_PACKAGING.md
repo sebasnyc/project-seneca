@@ -1,90 +1,47 @@
-# Windows packaging
+# Windows builds, saved data and updates
 
-Seneca has an automated Windows x64 packaging workflow and local build recipes.
-End users of a successful portable/installer build do not need Python or Node.
+Seneca’s source stays private. Team members can install from the public [downloads repo](https://github.com/sebasnyc/project-seneca-downloads/releases/latest) without GitHub access to the source. The same binary can also be shared through private release/build artifacts. It needs no Python or Node installation.
 
-The first verified candidate is [run 43980217421](https://github.com/sebasnyc/project-seneca/actions/runs/43980217421), built from `21c5028bdea758543bdd898bfb93b9a25e7aa733`. Portable, native/student/synthetic-voice, installed-app and uninstall checks passed. Both download checksums were independently verified. The packaged PNG/ICO match the dot-free selected logo.
+## Install
 
-The updater candidate **0.7.1** is available from the [private release page](https://github.com/sebasnyc/project-seneca/releases/tag/v0.7.1). [Run 43983689287](https://github.com/sebasnyc/project-seneca/actions/runs/43983689287), commit `230ca57acbb26ffac736a2159d6a450e53dd3da8`, passed all frozen checks and an actual 0.7.0 → 0.7.1 in-place upgrade preserving an untracked note. The latest-release URL used by the updater points to this release. Checksums and source provenance were verified after download.
+Download **Seneca-0.7.2-Windows-x64-Setup.exe**, quit older Seneca sessions and install into the existing folder. There is no need to uninstall first. Windows builds are unsigned prototype candidates; publisher/reputation warnings are possible. The app and shortcuts use a stable Windows taskbar identity.
 
-## Download a candidate
+For a portable copy, extract the complete **Seneca-0.7.2-Windows-x64-Portable.zip** and run `Seneca/Seneca.exe`, keeping `_internal` beside it. Extract newer portable copies into a separate folder and quit the old copy first. Installed and portable copies on the same Windows account share the same protected profile and single-instance namespace.
 
-In the private repository, open **Actions → Windows package**, select a successful
-run, and download **Seneca-Windows-x64**. The artifact contains:
+## Saved data
 
-- `Seneca-0.7.1-Windows-x64-Portable.zip`: extract the entire archive and run
-  `Seneca/Seneca.exe`. Keep the `_internal` directory beside it.
-- `Seneca-0.7.1-Windows-x64-Setup.exe`: a per-user installer with Start menu
-  shortcuts, an optional desktop shortcut and a normal Windows uninstaller.
-- `SHA256SUMS.txt` and `build-info.json`: checksums and the exact source commit.
+The installer owns the app directory, not `%LOCALAPPDATA%\Seneca`. Connections, API keys, completed chat, pending/unsent drafts, note-editor text, study/focus settings and companion preferences are protected in `profile.dat` with current-user Windows DPAPI. `profile.bak` retains a recovery save. Writes are atomic; failed saves preserve previous data and block automatic installation. Unknown newer schemas and unreadable profiles are kept rather than overwritten. Profiles are account-bound and should not be copied to another person as a configuration file. Restoring does not replay questions or enable voice; focus resumes paused.
 
-Artifacts are private and retained for 14 days. There is no automatic public
-release, background updater, startup entry or service. Builds are unsigned: Windows may
-show a publisher/reputation warning. Only install artifacts from this repository
-or a trusted source. Quit older/source Seneca sessions before starting a new build.
+Installer replacement and uninstall leave this data directory alone. Versions 0.7.1 and earlier had no persistent profile; their discarded session data cannot be recovered, so configure once after upgrading to 0.7.2.
 
-## What the automated build checks
+## Automatic updates
 
-The workflow runs on **Windows Server 2022 x64**, using Python 3.12 to build with
-PyInstaller and Inno Setup 6 to create the installer. Python is a build tool, not
-an end-user requirement.
+Installed Windows copies check the fixed public `sebasnyc/project-seneca-downloads` latest-release endpoint ten seconds after startup and every six hours while enabled. No GitHub login/token, chat or API credentials are sent. Only newer stable versions with an exact installer URL/name, bounded size and GitHub SHA-256 digest are accepted. Installer downloads follow only allowed HTTPS GitHub release hosts. Hash/size failure or cancellation discards the download.
 
-The job checks source integrity, Python tests, JavaScript syntax/avatar tests and
-web-bundle freshness, then starts the actual standalone executable. Packaged QA
-checks the real GLB/bridge, bundled Minecraft and Roguepunk fonts, app icons,
-typeset equations and disconnected OpenRouter preset/cloud-preview behavior.
-Student/native/synthetic-voice smoke modes exercise the frozen control path;
-they do not contact a real AI model or open a real microphone.
+Automatic installation waits for two minutes of Windows input inactivity, no modal dialog, and no active tutor, focus, voice or file operation. Seneca flushes the current profile and rehashes the downloaded bytes before launching the fixed per-user installer command, quitting and restarting. Settings → Updates provides immediate check/download/install, cancellation and an automatic-update toggle. Portable/source copies use browser/manual installation.
 
-The installer is installed silently into a disposable per-user test directory.
-The installed executable runs the package check, then the uninstaller runs. A
-disposable untracked note must remain after uninstall. No wildcard user-file
-deletion is configured.
+## Build and validate
 
-The **Seneca-Windows-QA** artifact holds reports, own-window screenshots and
-install/uninstall logs. A failed build must not be described as a usable installer.
-A successful automated Server run is separate from real Windows 11 human
-acceptance, perching/DPI/tray behavior, provider quality and physical voice tests.
+The private **Windows package** workflow runs on Windows Server 2022 x64 with Python 3.12, PyInstaller, Qt 6.8.3 and Inno Setup. It verifies source integrity, Python tests, avatar tests, JavaScript syntax and bundle freshness. Actual frozen checks cover assets/fonts/math, student protocol, synthetic voice and native animation. A separate qwindows launch inspects the real HWND tool-window exclusion bit and stable process AppUserModelID.
 
-## Private updates
+The installer test can take an older successful build run as `baseline_run_id`, install/check that EXE and upgrade in place. It also seeds a disposable real-DPAPI profile, restores it in a separate EXE launch, reinstalls the candidate, verifies unchanged profile bytes and restores again. Uninstall must retain both the user-note fixture and protected profile.
 
-Installable versions are also attached to private GitHub Releases. **Settings → Updates** opens [the latest release](https://github.com/sebasnyc/project-seneca/releases/latest), where the installer and portable ZIP can be downloaded directly from Assets. Release downloads do not expire with Actions artifacts. Publishing a new private release is a separate maintainer action after its Windows checks pass; the package workflow does not publish automatically. Maintainers can dispatch **Publish private Windows release** with a successful build run and existing draft tag. The publishing helper refuses public repositories, unsuccessful/non-Windows runs, mismatched draft source commits, versions or hashes, and verifies uploaded asset names/sizes before publishing.
+**Windows package** artifacts remain private for 14 days. **Seneca-Windows-x64** contains the portable ZIP, setup EXE, SHA256SUMS.txt and build-info.json with the exact source commit. **Seneca-Windows-QA** contains reports and own-window renders. Source-manifest verification is not EXE signing or publisher authentication.
 
-Version 0.7.1 adds **Settings → Updates** and **Updates…** in the companion menu. It shows the running version and opens the fixed project latest-release page only when requested. Browser login handles private-repository access. The app does not fetch private metadata, retain a token or claim that it has compared versions. A failed browser launch offers a copyable page link. Quitting for an update requires confirmation because chats/drafts are session-only.
+Publishing a public release is a separate explicit maintainer action after build QA passes. The downloads repo’s publishing workflow accepts only the binary-only artifact archive, verifies its independent SHA-256 and both inner file hashes, uploads exactly four assets, checks uploaded GitHub digests and then publishes the completed release. No app source, chat, profile or API key is included. The private-release publishing workflow remains available for a mirror.
 
-Run the newer installer into the same directory after quitting Seneca. The stable Inno AppId preserves the existing installation identity. Portable copies should be extracted into a separate folder. Upgrade QA can be requested by dispatching the workflow with an earlier successful `baseline_run_id` while that run's artifacts still exist. It installs and checks the older EXE, upgrades in place, verifies the new EXE/version and preservation of an untracked note, then uninstalls. Normal builds do not depend on an expiring baseline artifact.
+After publication, **Verify public updater** downloads the actual frozen EXE and runs `--update-smoke`: an explicitly older-version comparison fixture checks the real public API, downloads actual installer bytes over HTTPS and verifies their hash/size. It never installs, uses a user profile or contacts a tutor. Full interactive Windows 11 update/restart, pinning, mixed DPI, live providers and audio hardware remain separate acceptance work.
 
-## Run another build
+## Local Windows development
 
-In **Actions → Windows package → Run workflow**, select the intended branch.
-Changes to packaging files also trigger the job on main. No deployment approval,
-signing identity or API key is embedded by this workflow.
-
-## Build locally on Windows
-
-1. Run `setup-windows.cmd`.
-2. Run `build-windows.cmd`; this produces `dist\Seneca\Seneca.exe`.
-3. For an installer, install [Inno Setup 6](https://jrsoftware.org/isinfo.php),
-   then run `build-installer-windows.cmd`.
-4. Run the executable/package checks and the manual Windows acceptance checklist.
-
-Developer QA commands (PowerShell):
+Run `setup-windows.cmd`, then `build-windows.cmd`; Inno Setup 6 and `build-installer-windows.cmd` create the installer. Example portable QA:
 
 ```powershell
 ./tools/check_windows_package.ps1 -Executable dist/Seneca/Seneca.exe -Output qa/windows-portable-package.json
-./tools/check_windows_package.ps1 -Executable dist/Seneca/Seneca.exe -Output qa/windows-portable-student.json -Mode "--student-smoke"
 ```
 
-The package check writes only its explicitly requested QA report and own-window
-screenshots. It makes no remote provider call and opens no audio device.
-`--verify-package` still verifies the source manifest only; it is not a frozen
-binary signature check.
+`--profile-smoke` requires an explicitly named disposable QA directory and seed/verify phase. Normal smoke modes load no saved user profile. `--update-smoke` is an explicit real public download check and never launches an installer.
 
-## Branding and legal files
+## License and identity
 
-The icon uses the selected friendly tilted-head concept in ivory, gold and
-charcoal. PNG and seven-size Windows ICO assets are bundled. The avatar itself
-retains its existing design.
-
-PolyForm Noncommercial 1.0.0, the exact Sebastian Canales Required Notice and
-third-party notices are included in the application package and installer.
+The selected friendly ivory/gold/charcoal icon has no separate gold dot. The approved avatar and original assets are preserved. PolyForm Noncommercial 1.0.0, the exact Sebastian Canales copyright line, required Seneca project credit and owner artist/rightsholder notice are included in LICENSE.md and NOTICE.txt. Third-party notices retain their own authors and terms.

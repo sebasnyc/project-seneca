@@ -103,3 +103,12 @@ Pending Windows checks: equation sharpness and baseline/line spacing at 100–20
 ## Windows build candidate checks
 
 Automated packaged-app checks are run on Windows Server 2022, not a Windows 11 desktop. Before treating a build as accepted: install/launch/uninstall on Windows 11; inspect the taskbar/Start menu icon and optional shortcuts; check native UI, perching, multi-monitor/high-DPI recovery and long-session behavior; reconnect OpenRouter with your own key; separately check real microphone/transcription/system speech. Code signing remains absent. See WINDOWS_PACKAGING.md for artifact provenance and automated QA scope.
+
+## 0.7.2 persistence, taskbar and public updates
+
+Automated Windows Server 2022 checks passed for the actual normal qwindows HWND and AppUserModelID, real current-user DPAPI profile protection, separate-process restoration, installer replacement and profile retention after uninstall. The frozen updater successfully downloaded and hash-verified the actual public 0.7.2 installer using an explicitly older-version comparison fixture, without installing. See TEST_STATUS.md for exact runs and reports.
+
+- [ ] On Windows 11, confirm the avatar taskbar button appears, minimizes/restores correctly and can be pinned using the new shortcut identity. Check ordinary and elevated app focus without unwanted activation.
+- [ ] Enter a real provider key once, quit/relaunch and verify the connection restores without a request. Check restored chat, draft, note editor, preferences and paused focus time.
+- [ ] With a genuinely newer release, observe the complete automatic idle install/restart on Windows 11 and confirm saved data is retained. Test the disabled toggle, busy timer/voice/tool gates and a failed save.
+- [ ] Check no-network, GitHub rate limits, interrupted downloads and Windows reputation/security dialogs on the target account. Portable installs retain manual update behavior.

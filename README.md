@@ -159,6 +159,6 @@ See **TEST_STATUS.md** for exact results, **PROTOTYPE_SCOPE.md** for scope, **AR
 
 ## License
 
-Original Seneca project content is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). The required copyright notice is in [NOTICE.txt](NOTICE.txt).
+I created Seneca’s original art and hold the rights to it. Original Seneca project content is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). The required copyright, project-credit and artist notices are in [NOTICE.txt](NOTICE.txt).
 
 Third-party components retain their own licenses; see `THIRD_PARTY_LICENSES`. Separately installed dependencies also retain their respective license terms.

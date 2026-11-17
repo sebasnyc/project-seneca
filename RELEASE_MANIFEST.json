@@ -24,8 +24,8 @@
       "sha256": "b6df5e2e49487b880094d5113df04ff9b579e806fe66b109817450380fc02cc6"
     },
     ".gitignore": {
-      "bytes": 146,
-      "sha256": "551456fb3bbfee6c6547a0ff30a0672853b939c457edbc2f9f8a18d358fbe33a"
+      "bytes": 236,
+      "sha256": "24eb64d3ef55449fa902075fb61655c1abe459d73f838b60ea31a5e26019006a"
     },
     "AGENTS.md": {
       "bytes": 4170,
@@ -56,32 +56,32 @@
       "sha256": "139e8f76cdebcf290846f1f98cbd62e683fb4d6245da8d9cf62d579e8b044534"
     },
     "OPENROUTER_GUIDE.md": {
-      "bytes": 3505,
-      "sha256": "c30d2c3aae96d66a895fb7763a4cb0326e8aa54c0dcaf4bcca7f545b103e834a"
+      "bytes": 3662,
+      "sha256": "e0c1b5e85baf8455aac30cc25db8aca0fd04c9407f869e44989141e070caee7a"
     },
     "PROTOTYPE_SCOPE.md": {
       "bytes": 2965,
       "sha256": "94d724614d3f5f7eb9e19ec5748a81879c9e31b5440f44e8e66ae35fa8352c1f"
     },
     "README.md": {
-      "bytes": 17263,
-      "sha256": "6fe20d1e8f690a45d4d45b136ae70c445c4feb8bc3e8c077f6c7fd96bce3c060"
+      "bytes": 17353,
+      "sha256": "2cded82de1f11c5986f1f29756f493ce4a67b6bd6000fb18679c5a73b6be1630"
     },
     "REFERENCE_REVIEW.md": {
       "bytes": 1550,
       "sha256": "1bcc1962ae3264882a2de98027e26ea88a731d56074bca4ba502a76538b251ef"
     },
     "ROADMAP_STATUS.md": {
-      "bytes": 5475,
-      "sha256": "ee4bf242a2b5d9b442bb5b9bb531ea143df31e8df1c9cfdd1bc7cdb38fa37257"
+      "bytes": 6420,
+      "sha256": "a6ebe697e0d6f84342369a481a5f6c64b4ecabbb96c9125c5a6fe8783ec142cf"
     },
     "Seneca.spec": {
       "bytes": 1368,
       "sha256": "a88b8953e8a1db7a3367ae838a615cfc5337ad6b125b8c62cedc29eec44dbfae"
     },
     "TEST_STATUS.md": {
-      "bytes": 20224,
-      "sha256": "c7a772f06ebdde8a86e811569820b8be00f0860c8fcdff50de1a183e15a9a824"
+      "bytes": 22374,
+      "sha256": "4dca3af2205f7e9aeef11c6b5703d7e950056466566c0408a052df477a160b18"
     },
     "THIRD_PARTY_LICENSES/DejaVu-LICENSE.txt": {
       "bytes": 4816,
@@ -132,12 +132,12 @@
       "sha256": "875fb38c7e1452ccc72b4c1e7d6f064e231d5dea0134fac59eba93379e39a284"
     },
     "WINDOWS_ACCEPTANCE.md": {
-      "bytes": 12081,
-      "sha256": "bb6b183841b13bcd755e37303ad3ee430cc8d876a6aaad6e6ba91c1b3dba2731"
+      "bytes": 13368,
+      "sha256": "4206ae2c5e3ec52d872941493b8ded2e98e223d73fb877b3ab274990d4f10da0"
     },
     "WINDOWS_PACKAGING.md": {
-      "bytes": 6508,
-      "sha256": "26b529cea754c934ac03c2d8341359fbf85aeaccfe918506c7cc96981dce3913"
+      "bytes": 5839,
+      "sha256": "d1a0ba55e302489dd58b9a77d0d4e49c35f724cd5f6210d90bb8777e938f12f6"
     },
     "build-installer-windows.cmd": {
       "bytes": 839,
@@ -374,6 +374,62 @@
     "qa/windows-package-verified/windows-portable-voice.json": {
       "bytes": 1116,
       "sha256": "4996b979369b28c1d27658e5c8865cab5cdd04ba5fc5603544321544dad3d6fc"
+    },
+    "qa/windows-persistence-public-updater/SHA256SUMS.txt": {
+      "bytes": 205,
+      "sha256": "da6a186286c7ffe8d2b8c354537b757f2357129232f34335442a09cbe9684780"
+    },
+    "qa/windows-persistence-public-updater/build-info.json": {
+      "bytes": 242,
+      "sha256": "18ea03e9d2909792bb8d255b4f0fbe146fe45d33f13cfec2e3a40b1ecddf8ec3"
+    },
+    "qa/windows-persistence-public-updater/windows-baseline-package.json": {
+      "bytes": 756,
+      "sha256": "1dbe0089eb70ff29544f24042c08b6d4b7dd737fc7b07d3605eb0ed1a032a722"
+    },
+    "qa/windows-persistence-public-updater/windows-installed-package.json": {
+      "bytes": 874,
+      "sha256": "7492f7df3fdd024efcfabf9d796322ccd02f1c825982b7abe7bb42b9d58b7246"
+    },
+    "qa/windows-persistence-public-updater/windows-installer.json": {
+      "bytes": 550,
+      "sha256": "1f33c110e7cbce3c4a0f1b8a24d487e4c8dcc4e73fd60de071dd3525d4b6fc56"
+    },
+    "qa/windows-persistence-public-updater/windows-portable-native.json": {
+      "bytes": 1379,
+      "sha256": "69dfe3431e9e32baa520795a54efa7e588ab54cef1169d4590c7ccc34a2df7b1"
+    },
+    "qa/windows-persistence-public-updater/windows-portable-package.json": {
+      "bytes": 875,
+      "sha256": "cf5fe08f3014361dc00ac1683ab28e563d9506cdb9a283cd651d02c40340265e"
+    },
+    "qa/windows-persistence-public-updater/windows-portable-student.json": {
+      "bytes": 870,
+      "sha256": "842b9109220956f1a1eee3ada2e265c4c8003305b37da5ee4a2839dd3f12f0a6"
+    },
+    "qa/windows-persistence-public-updater/windows-portable-voice.json": {
+      "bytes": 1116,
+      "sha256": "cccd9948ad389a129efa417a407959feb7ab202b6671fd68c8683d7a729afc25"
+    },
+    "qa/windows-persistence-public-updater/windows-profile-after-install.json": {
+      "bytes": 415,
+      "sha256": "af34d4f59ef5b6b7105b59345f5fea823f125241d6a7345e64496fd824b09430"
+    },
+    "qa/windows-persistence-public-updater/windows-profile-relaunch.json": {
+      "bytes": 415,
+      "sha256": "af34d4f59ef5b6b7105b59345f5fea823f125241d6a7345e64496fd824b09430"
+    },
+    "qa/windows-persistence-public-updater/windows-profile-seed.json": {
+      "bytes": 293,
+      "sha256": "5d7518916bc4ee8b6674b14e05bbdef0bdd82e870b001ad4ee3baccdae083739"
+    },
+    "qa/windows-persistence-public-updater/windows-public-updater.json": {
+      "bytes": 669,
+      "sha256": "ed959ec510c973d562e5f4d620b50bb0476f325eb1d451edf9996324bb1512a1"
+    },
+    "qa/windows-persistence-public-updater/windows-taskbar-package.json": {
+      "bytes": 867,
+      "sha256": "6a5c19fd8461a8d7f47aefb22152890c00b1e32a39b399fa8666df48bbd0858f"
     },
     "qa/windows-updater-verified/SHA256SUMS.txt": {
       "bytes": 205,

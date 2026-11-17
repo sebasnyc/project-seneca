@@ -15,3 +15,8 @@ qa/*.log
 *.log
 .DS_Store
 installer/output/
+
+# User data is never part of source or release inputs.
+profile.dat
+profile.bak
+.seneca-*
