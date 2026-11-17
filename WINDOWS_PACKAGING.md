@@ -49,3 +49,7 @@ The selected friendly ivory/gold/charcoal icon has no separate gold dot. The app
 ## Verified 0.8.0 candidate
 
 Windows run [44012811804](https://github.com/sebasnyc/project-seneca/actions/runs/44012811804) builds commit `281b95f5ad8ab25fa6eb29d23a31a57131197b1f`. It passes the frozen workspace/document/quick-chat flow, native taskbar and prior app checks, then actual 0.7.2 → 0.8.0 installation/profile migration, relaunch/reinstall, uninstall preservation and startup-entry cleanup. See `qa/windows-workspace-0.8/provenance.json` and TEST_STATUS.md. The installer and portable ZIP are unsigned. Human Windows 11, live providers and physical audio acceptance are separate.
+
+## Verified 0.9.0 candidate
+
+[Run 44083023878](https://github.com/sebasnyc/project-seneca/actions/runs/44083023878) builds `890c7bc407fe39199f307d581a7ce1351a4e7b96` and passes frozen daily/workspace/provider/audio fixtures, native taskbar checks, 0.8.0 → 0.9.0 installer/profile restoration, reinstall/uninstall preservation and startup cleanup. The portable EXE's numeric Windows version resource is also verified as 0.9.0.0. See `qa/windows-daily-0.9/provenance.json`. Builds remain unsigned; Windows 11/hardware/live provider acceptance is separate.
