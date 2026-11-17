@@ -22,10 +22,10 @@
   "startup_paused": false,
   "tray_test": "unavailable; hide action correctly disabled",
   "final_joint_error": {
-    "foot": 2.220717083251841e-16,
+    "foot": 4.512015427543253e-16,
     "link": 1.1102230246251565e-16
   },
   "status": "passed",
   "stage": "teleport_fixture",
-  "duration_seconds": 8.65
+  "duration_seconds": 9.13
 }

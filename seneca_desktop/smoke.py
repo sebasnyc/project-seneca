@@ -155,16 +155,23 @@ class NativeSmoke(QObject):
                 self.window.perch_pending = True
                 self.window._select_perch()
                 self.stage = 'perch_fixture'
-            elif self.stage == 'perch_fixture' and state['pose']['sit'] > .98:
-                assert self.window.perch is not None
+                self.since = time.monotonic()
+            elif (self.stage == 'perch_fixture' and state['pose']['sit'] > .98
+                  and self.window.snapshot.get('pose',{}).get('sit',0) > .98
+                  and time.monotonic()-self.since > .5):
+                # JS polling and native status arrive independently. Align from
+                # the same native support sample before testing the fixture.
+                self.window._track_perch()
+                assert self.window.perch is not None, 'Fixture perch detached before settled support'
                 seat_y = self.window.y()+self.window.web.y()+self.window.snapshot['support']['y']
-                assert abs(seat_y-self.fixture_surface.bounds.y) < 2
+                assert abs(seat_y-self.fixture_surface.bounds.y) < 2, 'Fixture seat does not match settled native support'
                 from dataclasses import replace
                 b=self.fixture_surface.bounds
                 self.fixture_surface=replace(self.fixture_surface,bounds=replace(b,x=b.x+20,y=b.y+30,width=b.width-50))
                 self.stage = 'perch_move_fixture'
                 self.since = time.monotonic()
             elif self.stage == 'perch_move_fixture' and time.monotonic()-self.since > .5:
+                self.window._track_perch()
                 seat_y=self.window.y()+self.window.web.y()+self.window.snapshot['support']['y']
                 assert abs(seat_y-self.fixture_surface.bounds.y)<2
                 self.mark('LABELED geometry fixture: projected seated contact follows move/resize through native bridge')

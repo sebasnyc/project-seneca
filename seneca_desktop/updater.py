@@ -117,7 +117,11 @@ class Updater(QObject):
             self.notify(f'Seneca {self.update.version} is available.', 'available')
             if self.enabled and self.install_directory(): self.download()
         else:
-            self.timeout.stop(); self.stream.close(); self.stream = None
+            self.timeout.stop()
+            try:self.stream.close()
+            except OSError:
+                self.fail('Could not finish saving the update download.'); return
+            self.stream = None
             if self.count != self.update.size or self.digest.hexdigest() != self.update.sha256:
                 self.fail('The update checksum did not match. The download was discarded.'); return
             self.notify(f'Seneca {self.update.version} is verified and ready. Automatic installation waits until you are idle.', 'ready')
@@ -189,7 +193,10 @@ class Updater(QObject):
         self.cancel(); self.notify(message, 'error')
 
     def cleanup(self):
-        if self.stream: self.stream.close(); self.stream = None
+        if self.stream:
+            try:self.stream.close()
+            except OSError:pass
+            self.stream = None
         if self.directory:
             shutil.rmtree(self.directory, ignore_errors=True)
         self.directory = None; self.installer = None

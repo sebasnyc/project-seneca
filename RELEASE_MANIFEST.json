@@ -273,7 +273,7 @@
     },
     "qa/linux-saved-updates-native.json": {
       "bytes": 1379,
-      "sha256": "958fdba6d83780a7d11eeefc1408dcfbcf7123b6c7a44a32370b50077a259983"
+      "sha256": "686fb0f43ef19b0d07cadbfd502e70ae5aacd752f342eed54747233062360fd2"
     },
     "qa/linux-saved-updates-package-avatar.png": {
       "bytes": 16214,
@@ -536,8 +536,8 @@
       "sha256": "b5098269d67581d58eda3aa291445efedf18afe0d1f4e5d95e3301b9bb51d0f1"
     },
     "seneca_desktop/smoke.py": {
-      "bytes": 10613,
-      "sha256": "192c1cbadd20be05ee9707292b1f6031b98eeb14a3f2f3b57e089fed0699d252"
+      "bytes": 11139,
+      "sha256": "34f57b6f0e13aed243d50e400eef0d3ce7d6538186ae4eced810938a3eafb019"
     },
     "seneca_desktop/soak.py": {
       "bytes": 2523,
@@ -600,8 +600,8 @@
       "sha256": "ab7a03cef504fa60510138d331df3221592e12c13929621b2917cdc9661a2709"
     },
     "seneca_desktop/updater.py": {
-      "bytes": 10128,
-      "sha256": "1a5ba949e72e0edb098b59dd2db1024dee514cced3b4a7cf0cfc0d8db325ec90"
+      "bytes": 10323,
+      "sha256": "9e8a2d2a622b5c019c5fdb7d25871bd570c81474f8965045186f5c809b9a1ce6"
     },
     "seneca_desktop/voice_core.py": {
       "bytes": 2199,
