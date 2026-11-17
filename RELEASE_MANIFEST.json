@@ -220,8 +220,8 @@
       "sha256": "b63714b28b588497a50e1d9cabcaa8486a9f4f62838a8eb2cbd2bde1eadde4ce"
     },
     "qa/linux-daily-flow-planner.png": {
-      "bytes": 58519,
-      "sha256": "0d5937511be8cb058143d82a6d96225afb733a0ec30f1710fa9a733d376f210e"
+      "bytes": 58432,
+      "sha256": "e50c6f052d200981cc56a18e02ebd4dfe85c19be46e6009c5800b7d66ce03ab0"
     },
     "qa/linux-daily-flow-practice.png": {
       "bytes": 52814,
@@ -239,9 +239,13 @@
       "bytes": 70073,
       "sha256": "19f99c760b4ac7dff7f894026d8d9fd89ffb259598fa5b410cd3c1c3fb9d4e96"
     },
+    "qa/linux-daily-flow-syllabus-review.png": {
+      "bytes": 35761,
+      "sha256": "7c1d8144cd6d267527760bb8ebbdab87e3b2be3bed57a3dde88d23b60c4733a8"
+    },
     "qa/linux-daily-flow-today.png": {
-      "bytes": 61949,
-      "sha256": "b5fb4bf45c680a5fae13509c9131a615b17e2659124b53fe17e83973815a63a6"
+      "bytes": 61945,
+      "sha256": "eda4dc003dc4e8ce0faa27a8b33fdef1ec5537f45c2ca06ed7f2798198f62525"
     },
     "qa/linux-daily-flow-voice.png": {
       "bytes": 61918,
@@ -249,7 +253,7 @@
     },
     "qa/linux-daily-flow.json": {
       "bytes": 2299,
-      "sha256": "958f11c94943c262989904a7212b7a8aea77ff5f9273a3265336ef0fb9629115"
+      "sha256": "1a2910062856fbb79cf2828d715e2e221cd498740952e0cc78216ba0674cf330"
     },
     "qa/linux-daily-native.json": {
       "bytes": 1380,
@@ -952,8 +956,8 @@
       "sha256": "c80f85c43c4c7e92f38946745a28ff319f7fcba6f719528840eb87f27d741690"
     },
     "seneca_desktop/syllabus_window.py": {
-      "bytes": 6566,
-      "sha256": "eee4827b38a087c5676d7e71318f150add5bf06ea01a075f34d2f9ccb539778f"
+      "bytes": 10120,
+      "sha256": "f1486211b2c06dc6854343751089c5409a573084316ed50d36f1937e519d57e1"
     },
     "seneca_desktop/system_wave.py": {
       "bytes": 3217,
@@ -1076,8 +1080,8 @@
       "sha256": "da429384d666d5868c176bc002156cd7387bde4226fcc2eb35775d2d52d3566e"
     },
     "seneca_desktop/workspace_smoke.py": {
-      "bytes": 20436,
-      "sha256": "b9ff43554e204abf0add7ddabe9b210a51bb662730045239cf9886e4018c771a"
+      "bytes": 20624,
+      "sha256": "7acff0d78c293fc79ee8096af461beb86ac95f8dc15c8345ccf319878f981062"
     },
     "seneca_desktop/workspace_window.py": {
       "bytes": 32925,

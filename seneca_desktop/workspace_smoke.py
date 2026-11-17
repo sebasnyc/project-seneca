@@ -187,7 +187,8 @@ class WorkspaceSmoke(QObject):
             dialog=QApplication.activeModalWidget();assert dialog.windowTitle()=='Approve syllabus plan';dialog.reject()
         QTimer.singleShot(50,cancel_plan);syllabus.review(json.dumps(plan));assert len(self.window.workspace().data['subjects'])==before
         def approve_plan():
-            dialog=QApplication.activeModalWidget();dialog.plan=parse_syllabus(json.dumps(plan));dialog.accept()
+            from PySide6.QtWidgets import QDialogButtonBox
+            dialog=QApplication.activeModalWidget();dialog.grab().save(str(self.output.parent/(self.output.stem+'-syllabus-review.png')));buttons=dialog.findChild(QDialogButtonBox);buttons.button(QDialogButtonBox.StandardButton.Save).click()
         QTimer.singleShot(50,approve_plan);syllabus.review(json.dumps(plan));assert len(self.window.workspace().data['subjects'])==before+1
         subject=self.window.workspace().data['subjects'][-1];assert len(subject['unscheduled'])==1
         view=self.window.workspace_view;view.refresh();assert view.unscheduled.count()==1
