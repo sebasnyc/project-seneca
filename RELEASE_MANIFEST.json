@@ -19,6 +19,10 @@
       "bytes": 879,
       "sha256": "db27dc4571c0c4a123d28e06b7172913f863623d6f1b60e5996fe59a379df3ef"
     },
+    ".github/workflows/verify-macos-updater.yml": {
+      "bytes": 1720,
+      "sha256": "71e28e5594f6e4e7017a42d6bac89b650cdff374a97e4be066c825f60417845e"
+    },
     ".github/workflows/verify-public-updater.yml": {
       "bytes": 1856,
       "sha256": "4c527f42516d97eb9d13566e9dc1284bedcd8a0cab16fe73f2d89c059d964118"
@@ -2080,8 +2084,8 @@
       "sha256": "70f7e4bb83f8fce618b226b040b374a811e7b2bb3df0b43ef0050d8529d09c38"
     },
     "tests/test_mac_support.py": {
-      "bytes": 4324,
-      "sha256": "13d1613e289d4104ae7b63cc53527f61b3488cf9c060c2ce89026b607bc9011e"
+      "bytes": 4347,
+      "sha256": "d1684c4b3a0c295add022e9f4d29166bc5273ee35410ffc065c3be058f8fe041"
     },
     "tests/test_math_render.py": {
       "bytes": 3767,

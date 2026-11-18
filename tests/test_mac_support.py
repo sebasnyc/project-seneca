@@ -1,5 +1,5 @@
 import copy
-from pathlib import Path
+from pathlib import Path,PurePosixPath
 import plistlib
 import sys
 import tempfile
@@ -43,7 +43,7 @@ class MacSupportTests(unittest.TestCase):
         with self.assertRaises(ValueError):latest_update(poisoned,'0.11.0','darwin','arm64')
         with self.assertRaises(ValueError):latest_update(data,'0.11.0','darwin','unknown')
     def test_login_agent_uses_fixed_label_and_no_shell_and_only_own_file(self):
-        with tempfile.TemporaryDirectory() as home,patch.object(mac_platform,'startup_supported',return_value=True),patch.object(mac_platform,'app_bundle',return_value=Path('/Applications/Seneca.app')),patch.object(Path,'home',return_value=Path(home)):
+        with tempfile.TemporaryDirectory() as home,patch.object(mac_platform,'startup_supported',return_value=True),patch.object(mac_platform,'app_bundle',return_value=PurePosixPath('/Applications/Seneca.app')),patch.object(Path,'home',return_value=Path(home)):
             root=Path(home)/'Library/LaunchAgents';root.mkdir(parents=True);other=root/'other.app.plist';other.write_bytes(b'keep')
             mac_platform.set_startup(True);p=root/(mac_platform.AGENT_ID+'.plist');d=plistlib.loads(p.read_bytes())
             self.assertEqual(d['ProgramArguments'],['/usr/bin/open','-a','/Applications/Seneca.app'])
