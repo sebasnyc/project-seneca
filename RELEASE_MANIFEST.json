@@ -2204,8 +2204,8 @@
       "sha256": "5e351cbf31007d89301a161e8c27c77554ef06c8ce290af9a86fb0b7489403b3"
     },
     "tools/check_macos_package.py": {
-      "bytes": 3045,
-      "sha256": "983ea93311af5e39c9ce136fee956618eaf5959169bf80533edf75f758339c06"
+      "bytes": 3068,
+      "sha256": "d4be61530f7ab29829a6e060f7183053c48c2f6af61d28faa167017adcfe20e4"
     },
     "tools/check_windows_package.ps1": {
       "bytes": 1179,

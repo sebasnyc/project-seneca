@@ -12,7 +12,7 @@ import tempfile
 
 
 def run(executable, mode, report, env=None):
-    result=subprocess.run([str(executable),mode,str(report)],env=env or os.environ.copy(),capture_output=True,text=True,timeout=180)
+    result=subprocess.run([str(executable),mode,str(report),'--software-rendering'],env=env or os.environ.copy(),capture_output=True,text=True,timeout=180)
     if result.returncode or not report.is_file():
         print(result.stdout[-3000:]);print(result.stderr[-5000:]);raise RuntimeError(f'{mode} failed: {result.returncode}')
     data=json.loads(report.read_text());assert data['status']=='passed',data
