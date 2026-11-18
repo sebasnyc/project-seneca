@@ -12,8 +12,8 @@
       "sha256": "d135b8cbe2c7b12a6bf178af786c624c405ab3cf9d65622b95ad4e3381e29557"
     },
     ".github/workflows/macos-package.yml": {
-      "bytes": 3871,
-      "sha256": "b4f1029face030eeb400a473dee93b5a8c316efcb5efe0c8cf70ddf6e6f25a4f"
+      "bytes": 4150,
+      "sha256": "6127c06f88ddd21f5116fc1e3bc5bfa56a884176818aff7d2c3e66fe81afadc7"
     },
     ".github/workflows/publish-private-release.yml": {
       "bytes": 879,
@@ -754,6 +754,194 @@
     "qa/windows-daily-0.9/windows-workspace.json": {
       "bytes": 2494,
       "sha256": "881eea1a67a28f8b0475c987f579122afd68a9c5f8d5f2f75d92414322c4688e"
+    },
+    "qa/windows-macos-port-0.11.1/windows-baseline-package-avatar.png": {
+      "bytes": 17943,
+      "sha256": "aeaf20a565b12bf20b10a36529e7f249b3ff91a27bce7ae62b9db84e2d1daeeb"
+    },
+    "qa/windows-macos-port-0.11.1/windows-baseline-package-mainframe.png": {
+      "bytes": 41259,
+      "sha256": "9e23434b2927b321c42a580cbb41d22c01618f48e0c3851a9860ae2c31be6bdf"
+    },
+    "qa/windows-macos-port-0.11.1/windows-baseline-package-updates.png": {
+      "bytes": 34551,
+      "sha256": "e5ee8a70d9bbe71704b7f0747d76c197001403aeb2eefc957021590b9d50509a"
+    },
+    "qa/windows-macos-port-0.11.1/windows-baseline-package.json": {
+      "bytes": 894,
+      "sha256": "9b86bcc395a8a352ee48fc6004cf53180af0c9e1d207c0bd1ec317e379d7ff78"
+    },
+    "qa/windows-macos-port-0.11.1/windows-baseline-profile.json": {
+      "bytes": 352,
+      "sha256": "496d6d24587c2b8220496049b0b52c56071b9f85c7a721456f90aef7d427acc4"
+    },
+    "qa/windows-macos-port-0.11.1/windows-installed-package-avatar.png": {
+      "bytes": 17943,
+      "sha256": "aeaf20a565b12bf20b10a36529e7f249b3ff91a27bce7ae62b9db84e2d1daeeb"
+    },
+    "qa/windows-macos-port-0.11.1/windows-installed-package-mainframe.png": {
+      "bytes": 41259,
+      "sha256": "9e23434b2927b321c42a580cbb41d22c01618f48e0c3851a9860ae2c31be6bdf"
+    },
+    "qa/windows-macos-port-0.11.1/windows-installed-package-updates.png": {
+      "bytes": 34545,
+      "sha256": "eceb5455f01664384cdae736b4e00250e95c18feef5785ba4163eea4e40bd726"
+    },
+    "qa/windows-macos-port-0.11.1/windows-installed-package.json": {
+      "bytes": 894,
+      "sha256": "7964a1aad6b186ad401c7f9b0166a9edf7646f1c27040a1e0c77d9c9ea31d1dd"
+    },
+    "qa/windows-macos-port-0.11.1/windows-installer.json": {
+      "bytes": 715,
+      "sha256": "6850bad9bb4deca9e7b65cdbe580020712b385aef971aace06bb45fa3c6530f9"
+    },
+    "qa/windows-macos-port-0.11.1/windows-portable-native.json": {
+      "bytes": 1410,
+      "sha256": "95b2689bb4a2714756cdba6de0d98d07ac9a8040fe037ef38b7707e616eb8dd5"
+    },
+    "qa/windows-macos-port-0.11.1/windows-portable-package-avatar.png": {
+      "bytes": 17943,
+      "sha256": "aeaf20a565b12bf20b10a36529e7f249b3ff91a27bce7ae62b9db84e2d1daeeb"
+    },
+    "qa/windows-macos-port-0.11.1/windows-portable-package-mainframe.png": {
+      "bytes": 41259,
+      "sha256": "9e23434b2927b321c42a580cbb41d22c01618f48e0c3851a9860ae2c31be6bdf"
+    },
+    "qa/windows-macos-port-0.11.1/windows-portable-package-updates.png": {
+      "bytes": 34545,
+      "sha256": "eceb5455f01664384cdae736b4e00250e95c18feef5785ba4163eea4e40bd726"
+    },
+    "qa/windows-macos-port-0.11.1/windows-portable-package.json": {
+      "bytes": 894,
+      "sha256": "ce9eee9160789324c164f7fc6bc2a7a0a17121565a7810bdf358c98213668aad"
+    },
+    "qa/windows-macos-port-0.11.1/windows-portable-student.json": {
+      "bytes": 887,
+      "sha256": "f486295f9452d418eb1c7ff71726d6c12ad216ce07bfa4e021db5269c8c019ef"
+    },
+    "qa/windows-macos-port-0.11.1/windows-portable-voice.json": {
+      "bytes": 1134,
+      "sha256": "0b5eada1e4045de3aa34c3703d20feee8da87fb0b53f929d8e0b6836f67e7a3c"
+    },
+    "qa/windows-macos-port-0.11.1/windows-profile-after-install.json": {
+      "bytes": 472,
+      "sha256": "9a2feed386d11a47ba90a5f6d0dc8392ce124334d040c64b180f09d020c37536"
+    },
+    "qa/windows-macos-port-0.11.1/windows-profile-migration.json": {
+      "bytes": 472,
+      "sha256": "9a2feed386d11a47ba90a5f6d0dc8392ce124334d040c64b180f09d020c37536"
+    },
+    "qa/windows-macos-port-0.11.1/windows-profile-relaunch.json": {
+      "bytes": 472,
+      "sha256": "9a2feed386d11a47ba90a5f6d0dc8392ce124334d040c64b180f09d020c37536"
+    },
+    "qa/windows-macos-port-0.11.1/windows-profile-seed.json": {
+      "bytes": 352,
+      "sha256": "edfe040e846920be71b00c8178e66cb0d445f37af23ef85afaea31015dfd4e31"
+    },
+    "qa/windows-macos-port-0.11.1/windows-school-assignments.png": {
+      "bytes": 26711,
+      "sha256": "601af6a9d94ec734ee50e3aac78a446ef9bb28386deb20d2b7b4be7b5bc8cd84"
+    },
+    "qa/windows-macos-port-0.11.1/windows-school-map.png": {
+      "bytes": 32441,
+      "sha256": "4fa902af67ec82a706e5ec56d1ae89926a8c1380a03451526fd48b39a2010753"
+    },
+    "qa/windows-macos-port-0.11.1/windows-school-notes.png": {
+      "bytes": 40452,
+      "sha256": "14360712be505b3cd93aabc070c528b30d0ee19a6399a7f57110310b9d700f7b"
+    },
+    "qa/windows-macos-port-0.11.1/windows-school-plan.png": {
+      "bytes": 40716,
+      "sha256": "3ca4a454d70f4cfb6f12ba1b14a2fa4fb672e49fc80ebd0517672eff976544c0"
+    },
+    "qa/windows-macos-port-0.11.1/windows-school.json": {
+      "bytes": 1180,
+      "sha256": "9da27b7810def56c2f9f03f22716c1ec79269c4d9343c28586010a1c95839b76"
+    },
+    "qa/windows-macos-port-0.11.1/windows-support-avatar.png": {
+      "bytes": 17943,
+      "sha256": "aeaf20a565b12bf20b10a36529e7f249b3ff91a27bce7ae62b9db84e2d1daeeb"
+    },
+    "qa/windows-macos-port-0.11.1/windows-support-courses.png": {
+      "bytes": 37951,
+      "sha256": "7a3a973b6e4818ba1bb65cc13dbec59bae91872cfd5019473f7cda7ec8f35442"
+    },
+    "qa/windows-macos-port-0.11.1/windows-support-menu.png": {
+      "bytes": 17830,
+      "sha256": "88e4b75c22367be46627eccb45ae53ffa8a27459ec5c15cb537bef872ff87939"
+    },
+    "qa/windows-macos-port-0.11.1/windows-support-settings.png": {
+      "bytes": 26397,
+      "sha256": "5477d4a850fdd7abb2bbc6d852e747a08b965044736132936dad798b787b4625"
+    },
+    "qa/windows-macos-port-0.11.1/windows-support-weekly.png": {
+      "bytes": 20849,
+      "sha256": "bdc810e8d209d696b25a93dbc55537bf9c5a7d9d605c90d663f9d67b24064743"
+    },
+    "qa/windows-macos-port-0.11.1/windows-support.json": {
+      "bytes": 939,
+      "sha256": "15645206db2c96ac5dfdec170a3b002ec1e498856172de6de4db82d9f322c8a4"
+    },
+    "qa/windows-macos-port-0.11.1/windows-taskbar-package-avatar.png": {
+      "bytes": 17943,
+      "sha256": "aeaf20a565b12bf20b10a36529e7f249b3ff91a27bce7ae62b9db84e2d1daeeb"
+    },
+    "qa/windows-macos-port-0.11.1/windows-taskbar-package-mainframe.png": {
+      "bytes": 28760,
+      "sha256": "e0f3de4d782b527d2ed1593fb1a6d1c4e2b332841749a65525b14472589cd5fc"
+    },
+    "qa/windows-macos-port-0.11.1/windows-taskbar-package-updates.png": {
+      "bytes": 23643,
+      "sha256": "7a652037f8232fd593df59fd959e523d2b7113b9b9fb5ab7fc2c192ab9dfe3a0"
+    },
+    "qa/windows-macos-port-0.11.1/windows-taskbar-package.json": {
+      "bytes": 887,
+      "sha256": "c9f44bb98364e587e15b5cb16990b87dca2cdfca93138155733a541ef2c3d878"
+    },
+    "qa/windows-macos-port-0.11.1/windows-workspace-bubble.png": {
+      "bytes": 7706,
+      "sha256": "4e2fc3f48daa9489378759a49062f67b81aaaf474054d646edd323090de4af2a"
+    },
+    "qa/windows-macos-port-0.11.1/windows-workspace-planner.png": {
+      "bytes": 39339,
+      "sha256": "611edbab0a6441ac92cacc01b03fdadb9cbaa26230002ce8bcf04928f42f1b20"
+    },
+    "qa/windows-macos-port-0.11.1/windows-workspace-practice.png": {
+      "bytes": 35032,
+      "sha256": "54e37f9b27fb7fdd3c4e42d714ab118e5740fc3320671c6fdec75f160f216234"
+    },
+    "qa/windows-macos-port-0.11.1/windows-workspace-quick.png": {
+      "bytes": 13199,
+      "sha256": "f1c5de426db3b9afffa6f3240b527cf2116cffdf31071bde282845f41ed751d9"
+    },
+    "qa/windows-macos-port-0.11.1/windows-workspace-small.png": {
+      "bytes": 37462,
+      "sha256": "ce19d4eb446a6d56cb8751c742d9cdc29d1414a3786c4b911ca4a7be26b16e0a"
+    },
+    "qa/windows-macos-port-0.11.1/windows-workspace-subjects.png": {
+      "bytes": 46860,
+      "sha256": "1214a830e86ff39f266c71250c1e82fc9f516ff0ca6363e884a3263f4bbf827e"
+    },
+    "qa/windows-macos-port-0.11.1/windows-workspace-syllabus-review.png": {
+      "bytes": 26634,
+      "sha256": "d8c01ee8cfa3e9a557edb6a78098b8b141593a7b4d99606c013cdcc6034cea4c"
+    },
+    "qa/windows-macos-port-0.11.1/windows-workspace-today.png": {
+      "bytes": 42290,
+      "sha256": "c40a262544f2eff0d9692219f13a04391d8773d82e0d97c740b6b53747f550d5"
+    },
+    "qa/windows-macos-port-0.11.1/windows-workspace-voice.png": {
+      "bytes": 40593,
+      "sha256": "69409627e9fc5ab5950da0d895307304289ebd617159827dc9f77246d41062ac"
+    },
+    "qa/windows-macos-port-0.11.1/windows-workspace.json": {
+      "bytes": 2523,
+      "sha256": "1c26b67fed91956f0ca4f509db553741858deeaa1fe21cb3d99fe5237bc223dd"
+    },
+    "qa/windows-macos-port-0.11.1/windows-youtube.json": {
+      "bytes": 368,
+      "sha256": "f3956e0b4ba7340f91bc6cda45ecc641840301b8492c50435aaadd87fd437efe"
     },
     "qa/windows-menu-0.10.1/binary-verification.json": {
       "bytes": 1061,

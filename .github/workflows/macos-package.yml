@@ -50,6 +50,9 @@ jobs:
           python -m pip install -r requirements-build.txt
           npm ci
           python -m seneca_desktop --verify-package
+          # A cold Intel runner can spend longer than a UI test's timeout
+          # indexing system fonts. Build the shared cache before timed fixtures.
+          python -c "from matplotlib.font_manager import fontManager; print('Font cache ready:', len(fontManager.ttflist))"
           python -m unittest discover -s tests -q
           npm run check
           npm run test:avatar
