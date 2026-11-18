@@ -31,5 +31,12 @@
       "qa_artifact": 14473872801,
       "sha256": "82bfd11e42cbe7a259a79b710e5a5047588a2d8ef2015784391ce099b9a4608b"
     }
-  ]
+  ],
+  "mixed_platform_feed_probe": {
+    "run": 44411005125,
+    "qa_artifact": 14477361228,
+    "sha256": "8313982546bb9a17121fb8147b98c4f3e7671e883cad3b326be7eccfd2d3b28c",
+    "report": "public-updater-mixed-feed.json",
+    "mac_asset_already_published": true
+  }
 }
