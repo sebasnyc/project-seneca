@@ -65,7 +65,7 @@
     },
     "MACOS_PACKAGING.md": {
       "bytes": 3302,
-      "sha256": "96eaa88b282f3f7fbcc02d72f1b1a075acc6923528b6ab499491427b42effe6b"
+      "sha256": "ef9659aeb42e52188e143bd7b7e612ed7d4ceade8491034ab2563d2cc0ec4605"
     },
     "NOTICE.txt": {
       "bytes": 411,
@@ -2020,8 +2020,8 @@
       "sha256": "da429384d666d5868c176bc002156cd7387bde4226fcc2eb35775d2d52d3566e"
     },
     "seneca_desktop/workspace_smoke.py": {
-      "bytes": 20624,
-      "sha256": "7acff0d78c293fc79ee8096af461beb86ac95f8dc15c8345ccf319878f981062"
+      "bytes": 20983,
+      "sha256": "f7c4c5967371909b5f33d82fba0c0bff66006afa2e82abe13cdf1b4d44a70b9a"
     },
     "seneca_desktop/workspace_window.py": {
       "bytes": 36530,

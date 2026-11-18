@@ -199,7 +199,16 @@ class WorkspaceSmoke(QObject):
         assert model.data['reviews'][deck['id']+':0']['step']==1
         assert all(not (r['deck']==deck['id'] and r['index']==0) for r in review_queue(model.data))
         today.refresh();self.mark('native practice updates the saved schedule; a matched question leaves today’s due queue without changing topic activity')
-        quick=self.window.quick;self.window.showMinimized();self.window.open_global_help();app.processEvents()
+        quick=self.window.quick;self.window.showMinimized()
+        from PySide6.QtTest import QTest
+        # Cocoa miniaturization completes asynchronously; await each transition.
+        for _ in range(60):
+            if self.window.isMinimized():break
+            QTest.qWait(50)
+        QTest.qWait(500);self.window.open_global_help()
+        for _ in range(60):
+            if not self.window.isMinimized() and quick.isVisible():break
+            QTest.qWait(50)
         assert not self.window.isMinimized() and quick.isVisible()
         old=quick.input.toPlainText()
         from unittest.mock import patch
