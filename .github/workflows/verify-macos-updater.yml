@@ -4,6 +4,8 @@ on:
     inputs:
       run_id:
         required: true
+      intel_run:
+        required: false
       version:
         required: true
 permissions:
@@ -26,7 +28,7 @@ jobs:
       - name: Download checked Mac bundle
         env:
           GH_TOKEN: ${{ github.token }}
-          BUILD_RUN: ${{ inputs.run_id }}
+          BUILD_RUN: ${{ matrix.arch == 'x86_64' && inputs.intel_run || inputs.run_id }}
           ARCH: ${{ matrix.arch }}
           EXPECTED_VERSION: ${{ inputs.version }}
         shell: bash

@@ -8,6 +8,8 @@ on:
         required: true
       macos_run:
         required: true
+      intel_run:
+        required: false
 permissions:
   actions: read
   contents: write
@@ -20,6 +22,7 @@ jobs:
       VERSION: ${{ inputs.version }}
       WINDOWS_RUN: ${{ inputs.windows_run }}
       MACOS_RUN: ${{ inputs.macos_run }}
+      INTEL_RUN: ${{ inputs.intel_run }}
     steps:
       - uses: actions/checkout@v4
       - name: Download successful architecture-specific builds
@@ -29,12 +32,17 @@ jobs:
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           [[ "$WINDOWS_RUN" =~ ^[0-9]+$ && "$MACOS_RUN" =~ ^[0-9]+$ ]]
           test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true
-          for build_run in "$WINDOWS_RUN" "$MACOS_RUN"; do
-            test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$build_run" --jq .conclusion)" = success
-          done
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$WINDOWS_RUN" --jq .conclusion)" = success
+          python - <<'PY'
+          import os,json,subprocess
+          for arch,run in [('arm64',os.environ['MACOS_RUN']),('x86_64',os.environ.get('INTEL_RUN') or os.environ['MACOS_RUN'])]:
+              assert run.isdigit()
+              data=json.loads(subprocess.check_output(['gh','api',f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{run}/jobs"]))
+              assert any(j['name'].endswith(', '+arch+')') and j['conclusion']=='success' for j in data['jobs'])
+          PY
           gh run download "$WINDOWS_RUN" --repo "$GITHUB_REPOSITORY" --name Seneca-Windows-x64 --dir release/windows
           gh run download "$MACOS_RUN" --repo "$GITHUB_REPOSITORY" --name Seneca-macOS-arm64 --dir release/mac-arm64
-          gh run download "$MACOS_RUN" --repo "$GITHUB_REPOSITORY" --name Seneca-macOS-x86_64 --dir release/mac-intel
+          gh run download "${INTEL_RUN:-$MACOS_RUN}" --repo "$GITHUB_REPOSITORY" --name Seneca-macOS-x86_64 --dir release/mac-intel
       - name: Verify versions and prepare binary-only release
         run: |
           python - <<'PY'

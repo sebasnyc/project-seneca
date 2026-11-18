@@ -12,20 +12,20 @@
       "sha256": "d135b8cbe2c7b12a6bf178af786c624c405ab3cf9d65622b95ad4e3381e29557"
     },
     ".github/workflows/macos-package.yml": {
-      "bytes": 3933,
-      "sha256": "3e1b2ac264d8db9217fd445ec5e602594d4bc2663daa19bdf04669bf954c38c3"
+      "bytes": 4200,
+      "sha256": "564184e43463839f0d9771c620cf83a26f3d3fa1dc73bf99352a37ad74353a86"
     },
     ".github/workflows/publish-private-release.yml": {
       "bytes": 879,
       "sha256": "db27dc4571c0c4a123d28e06b7172913f863623d6f1b60e5996fe59a379df3ef"
     },
     ".github/workflows/release-private.yml": {
-      "bytes": 3685,
-      "sha256": "71df4dca69d2392db23b8394230296b0699766ac9f232b1969ecb688e2fbe09a"
+      "bytes": 4195,
+      "sha256": "466c8ffd7fe30fa8dde77e8460573eecbcc408660771cfafc804c5f536c2f17e"
     },
     ".github/workflows/verify-macos-updater.yml": {
-      "bytes": 1720,
-      "sha256": "71e28e5594f6e4e7017a42d6bac89b650cdff374a97e4be066c825f60417845e"
+      "bytes": 1808,
+      "sha256": "33f7dae9d126f4120ed5c93df4d1e5d2c755842c7ae4fbeb349c3874693cb655"
     },
     ".github/workflows/verify-public-updater.yml": {
       "bytes": 1856,
@@ -598,6 +598,138 @@
     "qa/linux-workspace-voice.json": {
       "bytes": 1114,
       "sha256": "82827c44aee88f9001eae7fcf9b8f6d65e4b4a2dff8a5a5f18ad1749698ef3fe"
+    },
+    "qa/macos-port-0.11.1/arm64/binary-verification.json": {
+      "bytes": 739,
+      "sha256": "13ebaebddab4fbf3b66bbcb4b9d19b2cebf4528fd5b0bddfc40137e92f74b3b8"
+    },
+    "qa/macos-port-0.11.1/arm64/macos-bundle.json": {
+      "bytes": 205,
+      "sha256": "5d0c8e676e4f08718dd8df9ae2574db219aa3ba194106ecb0d7b1e570c8c83b9"
+    },
+    "qa/macos-port-0.11.1/arm64/macos-package-smoke-avatar.png": {
+      "bytes": 17857,
+      "sha256": "c8e7cf5d755f6919f7152dce2260635825a94c18d73ad48e892c44d6a75c6dea"
+    },
+    "qa/macos-port-0.11.1/arm64/macos-package-smoke-mainframe.png": {
+      "bytes": 56269,
+      "sha256": "8d5ef48070d50a9273f028702dc184b1d03d6ec5bad57aea7060da8289b2bd1e"
+    },
+    "qa/macos-port-0.11.1/arm64/macos-package-smoke-updates.png": {
+      "bytes": 48030,
+      "sha256": "b9611bdfaa8fdf18a0b8e91ca9c6d3a29b854db41db5892451ae7d34c51b6901"
+    },
+    "qa/macos-port-0.11.1/arm64/macos-package-smoke.json": {
+      "bytes": 877,
+      "sha256": "b8aecb9fc2e5792a4074be169d05e6e3cc380f6b39d56f28dbe2dcd281c18dcb"
+    },
+    "qa/macos-port-0.11.1/arm64/macos-profile-relaunch.json": {
+      "bytes": 462,
+      "sha256": "9ea9886ada0b80c8014969629240886215f34740b7a436650e6a55e90f2da258"
+    },
+    "qa/macos-port-0.11.1/arm64/macos-profile-replacement.json": {
+      "bytes": 462,
+      "sha256": "9ea9886ada0b80c8014969629240886215f34740b7a436650e6a55e90f2da258"
+    },
+    "qa/macos-port-0.11.1/arm64/macos-profile-seed.json": {
+      "bytes": 343,
+      "sha256": "e8d83fc56179fe1c447fee56aa0b542a701483c44ea82817a063c58d165aefd3"
+    },
+    "qa/macos-port-0.11.1/arm64/macos-school-smoke-assignments.png": {
+      "bytes": 35016,
+      "sha256": "ca0ed317fda52f4816f72eb95037e7c641b1f3c62a089b36f5553d941b7cab7a"
+    },
+    "qa/macos-port-0.11.1/arm64/macos-school-smoke-map.png": {
+      "bytes": 41555,
+      "sha256": "5162a98d7c87f92e22c65234df237b6d1f460d8911e380cf1b4472499a00ecc9"
+    },
+    "qa/macos-port-0.11.1/arm64/macos-school-smoke-notes.png": {
+      "bytes": 52739,
+      "sha256": "af02e5956f78c267e831375e1fde89aee63090424825a7ea91bd17c33a2aaddc"
+    },
+    "qa/macos-port-0.11.1/arm64/macos-school-smoke-plan.png": {
+      "bytes": 61631,
+      "sha256": "cb0280e502b9b22b48e6ec7640b6c54d901cf775f47543ae6e9191fe184eb20c"
+    },
+    "qa/macos-port-0.11.1/arm64/macos-school-smoke.json": {
+      "bytes": 1166,
+      "sha256": "5193e3971ab6e4b465d6892ce338ead00457902a1d28279f0e5790d609e84e44"
+    },
+    "qa/macos-port-0.11.1/arm64/macos-smoke-test.json": {
+      "bytes": 1315,
+      "sha256": "34ae7cc4d803eaac5823f8d23f6f6027bba74883a78a1f987ef7c77a12abb5af"
+    },
+    "qa/macos-port-0.11.1/arm64/macos-student-smoke.json": {
+      "bytes": 871,
+      "sha256": "7c640d027ba689082df1b8566fa5f556e1e1092e3f4ef932bb003302488e1868"
+    },
+    "qa/macos-port-0.11.1/arm64/macos-support-smoke-avatar.png": {
+      "bytes": 17857,
+      "sha256": "c8e7cf5d755f6919f7152dce2260635825a94c18d73ad48e892c44d6a75c6dea"
+    },
+    "qa/macos-port-0.11.1/arm64/macos-support-smoke-courses.png": {
+      "bytes": 43957,
+      "sha256": "e112abc1277b1a7ea9827eafc309ef7d11ba399284824b027394f9a4327fda38"
+    },
+    "qa/macos-port-0.11.1/arm64/macos-support-smoke-menu.png": {
+      "bytes": 22414,
+      "sha256": "cb7ffbd4b2f09d6e8c7ba5f92f51e7697ea0f98f66f4dc5a10191cb542a7c1c2"
+    },
+    "qa/macos-port-0.11.1/arm64/macos-support-smoke-settings.png": {
+      "bytes": 30424,
+      "sha256": "7854a0bf5dd7cfcee72bae8bbdc928dc4e381d02ad1e6c38eaff4fab7b19693e"
+    },
+    "qa/macos-port-0.11.1/arm64/macos-support-smoke-weekly.png": {
+      "bytes": 30718,
+      "sha256": "87f959bb091cc85e2eb03859b66adbb0a0112fd3f16fef29eb31116ac57b74b2"
+    },
+    "qa/macos-port-0.11.1/arm64/macos-support-smoke.json": {
+      "bytes": 927,
+      "sha256": "a213577d23f07534d537354472ae5a1f9ff9739316a5ddc704f64582cb2debe8"
+    },
+    "qa/macos-port-0.11.1/arm64/macos-voice-smoke.json": {
+      "bytes": 1117,
+      "sha256": "f282b888f55843c5b5a5aec845325e1d3ac984b012dce019cdeb8b9792db2fc7"
+    },
+    "qa/macos-port-0.11.1/arm64/macos-workspace-smoke-bubble.png": {
+      "bytes": 9562,
+      "sha256": "8a3644271785ea6acbb105e4ae5b3b6ae08928347966e12825c7b4de6844a557"
+    },
+    "qa/macos-port-0.11.1/arm64/macos-workspace-smoke-planner.png": {
+      "bytes": 54745,
+      "sha256": "e69a3a54b776d89adeb84078bdd0ca266818948745bc4de4fc5f33e6c2018d64"
+    },
+    "qa/macos-port-0.11.1/arm64/macos-workspace-smoke-practice.png": {
+      "bytes": 48470,
+      "sha256": "22a4053e5f1e449066fcd559f184847ac118f0ee1ad33b008f1c251ab818fb0f"
+    },
+    "qa/macos-port-0.11.1/arm64/macos-workspace-smoke-quick.png": {
+      "bytes": 17941,
+      "sha256": "32ba7888d25265f0b8023c6f03752ffa8198c4018ef5d8f6bcd9f734b0bf3809"
+    },
+    "qa/macos-port-0.11.1/arm64/macos-workspace-smoke-small.png": {
+      "bytes": 54085,
+      "sha256": "3203df5a97a1c043178ec6d0c590a3fb252f46a31175b2575d971bc1df300e54"
+    },
+    "qa/macos-port-0.11.1/arm64/macos-workspace-smoke-subjects.png": {
+      "bytes": 54711,
+      "sha256": "b7bb65bd2c0738b8ea61996d72cd155bcf42471fda9e17f74b7246e17d32a167"
+    },
+    "qa/macos-port-0.11.1/arm64/macos-workspace-smoke-syllabus-review.png": {
+      "bytes": 38498,
+      "sha256": "fe47e92f82c9392e52bdeb168265f3ff3306ccf71c65748d06650456402f0d8e"
+    },
+    "qa/macos-port-0.11.1/arm64/macos-workspace-smoke-today.png": {
+      "bytes": 53698,
+      "sha256": "db30a72f68199df6ead121f7d75e2839ca625eefb68ffc2912a840b6c1be5b0d"
+    },
+    "qa/macos-port-0.11.1/arm64/macos-workspace-smoke-voice.png": {
+      "bytes": 51152,
+      "sha256": "7a56c3b50e3ee8edbdcc84cf6bbd117bfc9665be719d15bde3d1ca75513091e9"
+    },
+    "qa/macos-port-0.11.1/arm64/macos-workspace-smoke.json": {
+      "bytes": 2302,
+      "sha256": "502e32f3a14a0e34ffed2a32138ce8fdcdf1d125be32303f4123bb74b60164b6"
     },
     "qa/windows-daily-0.9/provenance.json": {
       "bytes": 2052,
@@ -2272,8 +2404,8 @@
       "sha256": "c9ea39ae02ed138f4613474f425469617c02bf912afdde05c4e25b5cdda6eae0"
     },
     "tests/test_conversation_view.py": {
-      "bytes": 2504,
-      "sha256": "875e85e0bf5e24126f79002ce9d2d83f631a2eb04feabe453b35d5e9889a5f5e"
+      "bytes": 2545,
+      "sha256": "0b9af1044e188fe39b0b390e12f6ef5f8dd317387b11a2f7568634d78d0a516a"
     },
     "tests/test_daily.py": {
       "bytes": 2534,
@@ -2296,8 +2428,8 @@
       "sha256": "d1684c4b3a0c295add022e9f4d29166bc5273ee35410ffc065c3be058f8fe041"
     },
     "tests/test_math_render.py": {
-      "bytes": 3767,
-      "sha256": "fd4fcb979fe7f388708bc5fc636bc2002661acd2af5ae5776063e5f8347e5707"
+      "bytes": 3878,
+      "sha256": "09cdc492072a03b16011b716a4781e468721b913d14f9fd10694e87d38e012e1"
     },
     "tests/test_native_core.py": {
       "bytes": 4165,
@@ -2320,8 +2452,8 @@
       "sha256": "157165e7dbebfa42466c5f53df63de98e9b73215f3edf15af02168e317dfc630"
     },
     "tests/test_profile.py": {
-      "bytes": 5876,
-      "sha256": "72ea32ad9eec503acf5e24b8fa17f7a108c2c5a7a5b1f1d1fe34fdefddbda0af"
+      "bytes": 5987,
+      "sha256": "aa8b4f2c3cfb9895cc18a1f8673b2bb1681938427a6afc7a03ae331178fb53ac"
     },
     "tests/test_quick_voice.py": {
       "bytes": 2640,

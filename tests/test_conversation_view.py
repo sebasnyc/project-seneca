@@ -41,5 +41,5 @@ study.new_chat();assert study.transcript.toPlainText()=='' and not study.convers
 voice.shutdown();study.shutdown()
 print('Native rich transcript, raw history, resource denial and speech formatting passed.')
 """
-        result=subprocess.run([sys.executable,'-c',textwrap.dedent(script)],env={**os.environ,'QT_QPA_PLATFORM':'offscreen'},capture_output=True,text=True,timeout=60 if sys.platform=='darwin' else 20)
+        result=subprocess.run([sys.executable,'-c',textwrap.dedent(script)],env={**os.environ,'QT_QPA_PLATFORM':('cocoa' if sys.platform=='darwin' else 'offscreen')},capture_output=True,text=True,timeout=60 if sys.platform=='darwin' else 20)
         self.assertEqual(result.returncode,0,result.stdout+result.stderr)

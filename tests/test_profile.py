@@ -60,6 +60,7 @@ class ProfileTests(unittest.TestCase):
         with self.assertRaises(ProfileError):WindowsProtection().decrypt(b'corrupt fixture')
     def test_actual_qt_restore_chat_draft_and_key_without_request(self):
         code=r'''
+import faulthandler;faulthandler.dump_traceback_later(15,repeat=True)
 import tempfile
 from pathlib import Path
 from unittest.mock import patch
@@ -96,5 +97,5 @@ with tempfile.TemporaryDirectory() as root, patch('PySide6.QtNetwork.QNetworkAcc
     first.shutdown();second.shutdown();fourth.shutdown()
 print('Qt saved state restored, pending request kept as draft, and no request was sent.')
 '''
-        result=subprocess.run([sys.executable,'-c',textwrap.dedent(code)],env={**os.environ,'QT_QPA_PLATFORM':'offscreen'},capture_output=True,text=True,timeout=30)
+        result=subprocess.run([sys.executable,'-c',textwrap.dedent(code)],env={**os.environ,'QT_QPA_PLATFORM':('cocoa' if sys.platform=='darwin' else 'offscreen')},capture_output=True,text=True,timeout=30)
         self.assertEqual(result.returncode,0,result.stdout+result.stderr)
