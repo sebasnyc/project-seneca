@@ -16,9 +16,9 @@ The ivory-and-gold cyberpunk interface uses **Roguepunk** for headings and **Oxa
 
 ## Desktop app builds
 
-**[Download Seneca 0.11.1](https://github.com/sebasnyc/project-seneca-downloads/releases/tag/v0.11.1).** Choose the Windows x64 Setup/portable ZIP, Apple Silicon `macOS-arm64.zip`, or Intel `macOS-x86_64.zip`. Windows and Mac select separate update assets; Mac never receives a Windows installer. The Mac downloads are added only after their individual frozen-app checks pass. See [Mac setup and acceptance](MACOS_PACKAGING.md) for the declared OS minimum and first-launch instructions.
+**[Download Seneca 0.11.1](https://github.com/sebasnyc/project-seneca-downloads/releases/tag/v0.11.1).** Choose the Windows x64 Setup/portable ZIP, Apple Silicon `macOS-arm64.zip`, or Intel `macOS-x86_64.zip`. Windows and Mac select separate update assets; Mac never receives a Windows installer. Both Mac downloads passed their individual frozen-app checks and require macOS 14 or newer. See [Mac setup and acceptance](MACOS_PACKAGING.md) for the declared OS minimum and first-launch instructions.
 
-For a build that runs without Python, see [WINDOWS_PACKAGING.md](WINDOWS_PACKAGING.md). The **Windows package** workflow creates a portable ZIP and per-user installer, then checks the actual standalone and installed executables. Builds remain unsigned prototype candidates, with real Windows 11 acceptance tracked separately.
+For Windows packaging details, see [WINDOWS_PACKAGING.md](WINDOWS_PACKAGING.md). The **Windows package** workflow creates a portable ZIP and per-user installer, then checks the actual standalone and installed executables. Builds remain unsigned prototype candidates, with real Windows 11 acceptance tracked separately.
 
 The app icon uses the friendly tilted-head mark in ivory, gold and charcoal.
 

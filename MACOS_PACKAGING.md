@@ -1,6 +1,6 @@
 # Seneca for macOS
 
-Seneca 0.11.1 uses the same original private source and second-brain/school-day features as Windows. The `macOS package` workflow builds and tests separate native **arm64** (Apple Silicon) and **x86_64** (Intel) bundles. The build audits every bundled native library and declares its actual minimum macOS (14 or higher) in the bundle, README and build-info file. Each architecture must pass its own frozen-app checks before distribution. Source checks on Linux do not establish Mac acceptance.
+Seneca 0.11.1 uses the same original private source and second-brain/school-day features as Windows. The `macOS package` workflow builds and tests separate native **arm64** (Apple Silicon) and **x86_64** (Intel) bundles. Both 0.11.1 downloads require **macOS 14 or newer**. The build audits every bundled native library and declares its actual minimum macOS in the bundle, README and build-info file. Each architecture must pass its own frozen-app checks before distribution. Source checks on Linux do not establish Mac acceptance.
 
 Download the matching ZIP from the public downloads repo, expand it and move **Seneca.app** to **Applications**. Python and Node are unnecessary. The source repo also retains the private Actions build artifacts. Never download a Windows Setup.exe for Mac.
 
@@ -12,7 +12,7 @@ Data is encrypted under `~/Library/Application Support/Seneca`, with a random en
 
 Login startup uses only Seneca's per-user LaunchAgent after the app is in `/Applications` or `~/Applications`. Disable it in Settings before removing the app, or remove only `~/Library/LaunchAgents/org.senecaproject.Seneca.login.plist`. No administrator rights or background service are installed. Windows window/taskbar perching, Windows global quick-help and Defender/connection commands are unavailable; local file hashes remain available.
 
-To run source: install Python 3.12, open `setup-macos.command`, then `launch-macos.command`. Source launch is intended for development; `.app` downloads have the correct bundle identity and microphone permission description.
+To run source: install Python 3.12, open `setup-macos.command`, then `launch-macos.command`. Intel source builds also need Rust and Homebrew OpenSSL 3 for cryptography; binary app downloads need neither. Source launch is intended for development; `.app` downloads have the correct bundle identity and microphone permission description.
 
 ## Manual acceptance still required
 

@@ -22,5 +22,12 @@
   "developer_id_signed": false,
   "notarized": false,
   "graphics_mode": "explicit software WebGL in virtual native Cocoa runner",
-  "physical_mac_acceptance": "pending"
+  "physical_mac_acceptance": "pending",
+  "private_release_run": 44414733367,
+  "public_updater_probe": {
+    "run": 44414453181,
+    "artifact": 14477584095,
+    "sha256": "aa45c4370bd369c34e5b0884c8586cb9f149eaa23b72e049964a11856c7ef780",
+    "report": "updater/macos-public-updater.json"
+  }
 }

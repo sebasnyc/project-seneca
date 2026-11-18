@@ -68,8 +68,8 @@
       "sha256": "9e6d505c4833bf521f6c54ad70e28b629473b7f35a87de66bc1253febd9a1b38"
     },
     "MACOS_PACKAGING.md": {
-      "bytes": 3425,
-      "sha256": "025b58458e406f3fd46ef3452fb27b30305cc4992e2d7e6e2b12a7ca0a6e27c7"
+      "bytes": 3574,
+      "sha256": "a20c04c37398d80f67f4d02bac1afa5834c64658f6c96ab2d2595d3dab9080a3"
     },
     "NOTICE.txt": {
       "bytes": 411,
@@ -84,8 +84,8 @@
       "sha256": "2c8ef1b68e9b6a12c138738bcff5b47de12d8b3a9d545999d5ced34f73fd4db0"
     },
     "README.md": {
-      "bytes": 35946,
-      "sha256": "39a127375c56cee55f52b31a4e9cbfa5c5bfed384dc5b5afa91ffc3238b34d6a"
+      "bytes": 35951,
+      "sha256": "52e0bd3ddea7c114305d3d83a7a6f0fa735edc79e6d756cb8e671b4220eacb05"
     },
     "REFERENCE_REVIEW.md": {
       "bytes": 1418,
@@ -100,8 +100,8 @@
       "sha256": "b431327b2bb4ac27b048f56f7d1cdb8023125fafb4f648f3d9b0b21bcc0119ca"
     },
     "TEST_STATUS.md": {
-      "bytes": 45733,
-      "sha256": "1fb15af8f1bc7e82fd8be1a258c6aee7da8d9a9825ed484947d72ff7b9c0607b"
+      "bytes": 49777,
+      "sha256": "48fb86ee83d23cb2bb265328252fa782055d4284f5d771b7c47fb371c16c73aa"
     },
     "THIRD_PARTY_LICENSES/DejaVu-LICENSE.txt": {
       "bytes": 4816,
@@ -736,8 +736,12 @@
       "sha256": "502e32f3a14a0e34ffed2a32138ce8fdcdf1d125be32303f4123bb74b60164b6"
     },
     "qa/macos-port-0.11.1/arm64/provenance.json": {
-      "bytes": 842,
-      "sha256": "fc7cdf5a894ceba3fd838ec0503724e2e0a784fcb903702b20301a11cea495d3"
+      "bytes": 1098,
+      "sha256": "b590debb9704976a64c1a6885431b4953bba9b5db6566535d66d742c00464c2e"
+    },
+    "qa/macos-port-0.11.1/arm64/updater/macos-public-updater.json": {
+      "bytes": 717,
+      "sha256": "5a309c3168196856541a1899a81cd4b210303bfa6206e1fb9802df3eea1f616e"
     },
     "qa/macos-port-0.11.1/x86_64/binary-verification.json": {
       "bytes": 741,
@@ -870,6 +874,30 @@
     "qa/macos-port-0.11.1/x86_64/macos-workspace-smoke.json": {
       "bytes": 2302,
       "sha256": "c64d631f36a1d79ee5f6d97f4aab04df3060a4f0390564369d8d5dd28055c6e6"
+    },
+    "qa/macos-port-0.11.1/x86_64/pixels/canvas.png": {
+      "bytes": 19984,
+      "sha256": "c6aa672a100687808333a1cb6ce6b6a2d5ecd01fb2381f38af1f21257e524f66"
+    },
+    "qa/macos-port-0.11.1/x86_64/pixels/compositor.png": {
+      "bytes": 18322,
+      "sha256": "e7e82d1b5759a5db4f0687f17b252ce1ff92bb78f228710595202d3263c6d54f"
+    },
+    "qa/macos-port-0.11.1/x86_64/pixels/renderer.json": {
+      "bytes": 271,
+      "sha256": "2b7278924c22d50a1ce428fc407a61b5641f8f114aa2c37631829e25f8b3b04d"
+    },
+    "qa/macos-port-0.11.1/x86_64/pixels/soak.json": {
+      "bytes": 16714,
+      "sha256": "1d07c7dff86cdc4e0d67ac6595797f31c580094e1159782e9b79c9384f5fd349"
+    },
+    "qa/macos-port-0.11.1/x86_64/provenance.json": {
+      "bytes": 1441,
+      "sha256": "8eb75c5d34f0edb158872c46b525ff614b9de800310acb1af5bc92326d3ef11e"
+    },
+    "qa/macos-port-0.11.1/x86_64/updater/macos-public-updater.json": {
+      "bytes": 718,
+      "sha256": "59aef40628ce9f24c3ae39ad43d3d5d4b3272041d65b231d6767d36cb34750c3"
     },
     "qa/windows-daily-0.9/provenance.json": {
       "bytes": 2052,
