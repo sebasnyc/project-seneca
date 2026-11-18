@@ -759,6 +759,14 @@
       "bytes": 1061,
       "sha256": "f803b6c47467d7650a571d909906d50f569069344636b1e321061cf056703126"
     },
+    "qa/windows-macos-port-0.11.1/public-updater-44403892977.json": {
+      "bytes": 716,
+      "sha256": "2407fcf161886c24583399cd5aaa2e96681852794752c1cb7a31ecc8de7ace84"
+    },
+    "qa/windows-macos-port-0.11.1/public-updater-44403898040.json": {
+      "bytes": 671,
+      "sha256": "b723de32098cf1541a072961fd9cbcb36f1ef65fe9fe1c652a47592d071c47ce"
+    },
     "qa/windows-macos-port-0.11.1/windows-baseline-package-avatar.png": {
       "bytes": 17943,
       "sha256": "aeaf20a565b12bf20b10a36529e7f249b3ff91a27bce7ae62b9db84e2d1daeeb"
@@ -2264,8 +2272,8 @@
       "sha256": "c9ea39ae02ed138f4613474f425469617c02bf912afdde05c4e25b5cdda6eae0"
     },
     "tests/test_conversation_view.py": {
-      "bytes": 2470,
-      "sha256": "d999dbac3785bd575bc6574aad16edd0ae8d7cd7907ac0b728a28733d8d7799f"
+      "bytes": 2504,
+      "sha256": "875e85e0bf5e24126f79002ce9d2d83f631a2eb04feabe453b35d5e9889a5f5e"
     },
     "tests/test_daily.py": {
       "bytes": 2534,
