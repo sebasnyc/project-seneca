@@ -5,6 +5,8 @@ import math
 import os
 import re
 import tempfile
+import sys
+from pathlib import Path
 from PySide6.QtGui import QImage
 
 # The only on-disk renderer data is a temporary font cache, never equations,
@@ -34,6 +36,11 @@ class MathImages:
         if self._vector is not None:return
         if _font_cache is None:
             _font_cache=tempfile.TemporaryDirectory(prefix='seneca-math-fonts-')
+            if sys.platform=='darwin':
+                # Math uses the bundled DejaVu fonts. A relocatable inventory
+                # avoids macOS's slow system-wide font scan on every launch.
+                for cache in (Path(__file__).parent/'assets').glob('math-fontlist-v*.json'):
+                    (Path(_font_cache.name)/cache.name).write_bytes(cache.read_bytes())
         os.environ['MPLCONFIGDIR']=_font_cache.name
         from matplotlib.mathtext import MathTextParser
         from matplotlib.font_manager import FontProperties

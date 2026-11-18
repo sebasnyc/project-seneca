@@ -12,8 +12,8 @@
       "sha256": "d135b8cbe2c7b12a6bf178af786c624c405ab3cf9d65622b95ad4e3381e29557"
     },
     ".github/workflows/macos-package.yml": {
-      "bytes": 4150,
-      "sha256": "6127c06f88ddd21f5116fc1e3bc5bfa56a884176818aff7d2c3e66fe81afadc7"
+      "bytes": 3871,
+      "sha256": "b4f1029face030eeb400a473dee93b5a8c316efcb5efe0c8cf70ddf6e6f25a4f"
     },
     ".github/workflows/publish-private-release.yml": {
       "bytes": 879,
@@ -1839,6 +1839,10 @@
       "bytes": 162,
       "sha256": "3f76885328211dbf2fd4e4ed17dbcdfa3ddaf946e24e0c84e8b29e8db6d40462"
     },
+    "seneca_desktop/assets/math-fontlist-v390.json": {
+      "bytes": 24399,
+      "sha256": "81f3028ad5cf93407620d4ed75457f04ccc4174d21d5cdf14a224ccbd1bec4ca"
+    },
     "seneca_desktop/assets/seneca.ico": {
       "bytes": 55578,
       "sha256": "8a03a20129f47c0861366c442595011d6941f1d527f6393207755a7587fdb8f7"
@@ -1968,8 +1972,8 @@
       "sha256": "f0c4a497f46e1f9a2551ee89ec382c709569c5526e9e0f7edd8b69f999a16892"
     },
     "seneca_desktop/math_render.py": {
-      "bytes": 3531,
-      "sha256": "b547954c4a06c91222f9aa3502dd644fcc2f1f9875d4f5164c55ef26e39fa709"
+      "bytes": 3942,
+      "sha256": "4bcb61b7192fc65937d43548bb9a8c61227f042702a966b28bb3a7296d35026d"
     },
     "seneca_desktop/onboarding.py": {
       "bytes": 2735,
