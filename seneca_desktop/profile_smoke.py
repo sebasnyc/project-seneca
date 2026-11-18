@@ -22,12 +22,16 @@ class ProfileSmoke(QObject):
         self.timer.stop()
         report={'version':__version__,'frozen':bool(getattr(sys,'frozen',False)),'checks':[]}
         try:
-            assert sys.platform=='win32','This QA requires real Windows DPAPI.'
+            assert sys.platform in {'win32','darwin'},'This QA requires real Windows DPAPI or macOS Keychain.'
             assert self.window.ready,'Avatar did not start.'
             root=Path(os.environ['SENECA_QA_PROFILE_DIR']).resolve()
             assert root.name.startswith('SenecaProfileQA-'),'QA requires a disposable profile directory.'
             phase=os.environ['SENECA_QA_PROFILE_PHASE'];assert phase in {'seed','verify'}
-            self.window.profile=SavedState(root=root);self.window.workspace_model=None
+            protection=None
+            if sys.platform=='darwin':
+                from .mac_protection import MacProtection,MacKeychain
+                protection=MacProtection(MacKeychain(root.name))
+            self.window.profile=SavedState(root=root,protection=protection);self.window.workspace_model=None
             report['loaded_schema']=self.window.profile.file.loaded_schema
             self.window.restore_preferences()
             self.window.open_study();study=self.window.study
@@ -63,7 +67,7 @@ class ProfileSmoke(QObject):
             assert report['saved_schema']==CURRENT_SCHEMA
             for plaintext in [b'PROFILE-QA-FIXTURE-KEY',b'PROFILE QA answer',b'unsent draft']:assert plaintext not in raw
             assert study.transport.reply is None and study.voice is None
-            report['checks']+=['real Windows DPAPI protected profile outside install directory','no plaintext fixture key/chat/draft in saved bytes','no provider request, microphone or speech initialization']
+            report['checks']+=[('real macOS Keychain/AES-GCM protected profile outside app bundle' if sys.platform=='darwin' else 'real Windows DPAPI protected profile outside install directory'),'no plaintext fixture key/chat/draft in saved bytes','no provider request, microphone or speech initialization']
             report['status']='passed';report['phase']=phase
         except Exception as error:report.update(status='failed',error=str(error))
         self.output.parent.mkdir(parents=True,exist_ok=True);self.output.write_text(json.dumps(report,indent=2))

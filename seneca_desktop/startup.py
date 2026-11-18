@@ -6,10 +6,17 @@ VALUE='Seneca'
 KEY=r'Software\Microsoft\Windows\CurrentVersion\Run'
 
 
-def supported():return sys.platform=='win32' and bool(getattr(sys,'frozen',False)) and (Path(sys.executable).resolve().parent/'unins000.exe').is_file()
+def supported():
+    if sys.platform=='darwin':
+        from .mac_platform import startup_supported
+        return startup_supported()
+    return sys.platform=='win32' and bool(getattr(sys,'frozen',False)) and (Path(sys.executable).resolve().parent/'unins000.exe').is_file()
 
 
 def set_enabled(enabled):
+    if sys.platform=='darwin':
+        from .mac_platform import set_startup
+        return set_startup(enabled)
     if not supported():raise OSError('Startup registration is available in the installed Windows app.')
     import winreg
     with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER,KEY,0,winreg.KEY_SET_VALUE) as key:

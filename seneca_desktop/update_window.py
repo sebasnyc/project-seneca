@@ -1,9 +1,12 @@
-"""User-opened update flow for private GitHub builds; browser owns authentication."""
+"""Platform-specific public download controls; Mac replacement stays manual."""
+import sys
+import hashlib
+from pathlib import Path
 from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QApplication, QDialog, QLabel, QMessageBox, QPushButton, QVBoxLayout,
-    QScrollArea, QWidget, QLayout, QSizePolicy, QCheckBox, QProgressBar,
+    QScrollArea, QWidget, QLayout, QSizePolicy, QCheckBox, QProgressBar, QFileDialog,
 )
 from . import __version__
 from .theme import STYLE, PanelHeader, role
@@ -38,8 +41,10 @@ class UpdateWindow(QDialog):
         layout.addWidget(role(self.version, 'section'))
         intro = QLabel('Seneca checks the official public downloads for newer releases. Installed copies can download, verify and install updates automatically when you are idle. Your private saved data stays on this PC.')
         intro.setWordWrap(True)
+        if sys.platform=='darwin':intro.setText('Seneca checks for the Mac download matching this processor and verifies it before saving. Quit Seneca and replace it in Applications manually. Your saved data stays outside the app.')
         layout.addWidget(intro)
         self.automatic=QCheckBox('Automatically check and install updates when idle')
+        if sys.platform=='darwin':self.automatic.setText('Automatically check for Mac updates')
         self.automatic.setChecked(self.updater.enabled if self.updater else True)
         if self.updater:self.automatic.toggled.connect(self.updater.set_enabled)
         layout.addWidget(self.automatic)
@@ -68,6 +73,7 @@ class UpdateWindow(QDialog):
             '3. Run the downloaded Setup.exe using the same install folder. You do not need to uninstall first. For a portable copy, extract the full new ZIP into a separate folder and run that copy.'
         )
         steps.setWordWrap(True);steps.hide()
+        if sys.platform=='darwin':steps.setText('1. Download and verify the Mac ZIP matching this processor here, then save it.\n\n2. Quit Seneca, expand the ZIP, and replace Seneca.app in Applications. Do not delete your Application Support/Seneca folder or Keychain entry.\n\n3. Open the new app. Saved connections, notes and courses stay on this Mac. Unsigned builds may require Open Anyway in System Settings → Privacy & Security; do not disable Gatekeeper.')
         manual=QPushButton('Manual installation instructions');manual.clicked.connect(lambda:steps.setVisible(not steps.isVisible()));layout.addWidget(manual)
         layout.addWidget(steps)
         self.copy_button = QPushButton('Copy download page link')
@@ -94,13 +100,36 @@ class UpdateWindow(QDialog):
         self.progress.setValue(service.progress or 0)
         self.scan_button.setEnabled(service.reply is None and service.phase not in {'ready','installing'})
         self.cancel_button.setEnabled(service.phase in {'checking','downloading','ready'})
-        self.install_button.setEnabled(service.phase in {'available','ready'} and service.install_directory() is not None)
+        self.install_button.setEnabled(service.phase in {'available','ready'} and (sys.platform=='darwin' or service.install_directory() is not None))
         self.install_button.setText('Install and restart now' if service.phase=='ready' else 'Download update')
+        if sys.platform=='darwin':self.install_button.setText('Save verified Mac ZIP…' if service.phase=='ready' else 'Download and verify Mac update')
 
     def update_now(self):
         if self.updater:
+            if sys.platform=='darwin' and self.updater.phase=='ready':
+                return self.save_mac_download()
             if self.updater.phase=='ready':self.updater.install()
             else:self.updater.download()
+
+    def save_mac_download(self):
+        service=self.updater
+        path,_=QFileDialog.getSaveFileName(self,'Save verified Mac update',service.update.url.rsplit('/',1)[-1],'ZIP (*.zip)')
+        if not path:return
+        try:
+            # Exclusive creation, then copy; never overwrite an existing file.
+            source=service.installer.read_bytes()
+            if len(source)!=service.update.size or hashlib.sha256(source).hexdigest()!=service.update.sha256:raise ValueError('Downloaded bytes changed. Check for updates again.')
+            target=Path(path)
+            from .tool_files import parent_guard
+            with parent_guard(target) as parent:
+                import os
+                fd=parent.create_fd(target.name)
+                try:
+                    with os.fdopen(fd,'wb') as stream:stream.write(source);stream.flush();os.fsync(stream.fileno())
+                except BaseException:
+                    parent.unlink(target.name);raise
+            self.status.setText('Verified Mac ZIP saved. Quit Seneca, expand it and replace Seneca.app in Applications. Your data stays saved on this Mac.')
+        except (OSError,ValueError):self.status.setText('Could not save this verified download. Choose a new filename in a local folder, or check for updates again.')
 
     def open_builds(self):
         if QDesktopServices.openUrl(QUrl(BUILDS_URL)):

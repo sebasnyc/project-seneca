@@ -1,5 +1,5 @@
 """Explicit read-only public updater QA; downloads and verifies, never installs."""
-import json
+import json,platform
 from pathlib import Path
 import sys
 import time
@@ -14,7 +14,7 @@ class UpdateSmoke(QObject):
         self.service=window.updater;self.service.enabled=False
         self.report={'version':__version__,'frozen':bool(getattr(sys,'frozen',False)),
                      'comparison':'explicit older-version fixture; real public HTTPS metadata and installer bytes',
-                     'installer_execution':False,'checks':[]}
+                     'platform':sys.platform,'machine':platform.machine(),'installer_execution':False,'checks':[]}
         self.timer=QTimer(self);self.timer.setInterval(150);self.timer.timeout.connect(self.poll)
     def start(self):self.timer.start()
     def poll(self):

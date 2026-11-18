@@ -23,13 +23,18 @@ class Update:
     sha256: str
 
 
-def latest_update(data, current):
+def latest_update(data, current, platform_name='win32', machine='x86_64'):
     if not isinstance(data, dict) or data.get('draft') is not False or data.get('prerelease') is not False:
         raise ValueError('Release metadata is not a stable published release.')
     tag = data.get('tag_name')
     newer = version(tag)
     if newer <= version(current): return None
-    name = f'Seneca-{tag.removeprefix("v")}-Windows-x64-Setup.exe'
+    if platform_name=='win32':
+        name = f'Seneca-{tag.removeprefix("v")}-Windows-x64-Setup.exe'
+    elif platform_name=='darwin' and machine in {'arm64','aarch64','x86_64','AMD64'}:
+        arch='arm64' if machine in {'arm64','aarch64'} else 'x86_64'
+        name=f'Seneca-{tag.removeprefix("v")}-macOS-{arch}.zip'
+    else:raise ValueError('Updates are unavailable for this platform or processor.')
     expected = f'https://github.com/{REPOSITORY}/releases/download/{tag}/{name}'
     assets = data.get('assets')
     if not isinstance(assets, list): raise ValueError('Release installer is unavailable.')

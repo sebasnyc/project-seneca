@@ -236,7 +236,7 @@ class CompanionWindow(QWidget):
         try:set_enabled(value)
         except OSError:
             self.startup_action.setChecked(False)
-            if self.profile:self.profile.changed.emit('Could not change Windows sign-in startup. Check Settings after installing the Windows app.')
+            if self.profile:self.profile.changed.emit('Could not change sign-in startup. Install Seneca in Applications on Mac or use the installed Windows app, then check Settings.')
             return
         self.startup_action.setChecked(bool(value))
         if self.profile:self.profile.put('startup_enabled',bool(value))

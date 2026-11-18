@@ -30,12 +30,13 @@ class SavedState(QObject):
         self.timer.stop()
         try:
             self.file.save(self.data)
-            self.message = 'Saved on this PC · Windows-protected keys, connections, settings and chats.'
+            import sys
+            self.message = ('Saved on this Mac · Keychain-protected keys, connections, settings and chats.' if sys.platform=='darwin' else 'Saved on this PC · Windows-protected keys, connections, settings and chats.')
             ok = True
         except ProfileError as error:
             self.message=str(error);ok=False
         except (OSError, ValueError):
-            self.message = 'Could not save changes. Previous saved data is kept. Check your disk or Windows account before updating.'
+            self.message = 'Could not save changes. Previous saved data is kept. Check your disk or account before updating.'
             ok = False
         self.changed.emit(self.message)
         return ok

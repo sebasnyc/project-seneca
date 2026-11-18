@@ -2,6 +2,7 @@
 from datetime import datetime,timezone
 import hashlib
 import json
+import platform
 from pathlib import Path
 import shutil
 import sys
@@ -147,7 +148,7 @@ class Updater(QObject):
             self.fail('Could not reach Seneca updates. Your current app and saved data are unchanged.'); return
         if kind == 'metadata':
             self.timeout.stop()
-            try: self.update = latest_update(json.loads(self.body), __version__)
+            try: self.update = latest_update(json.loads(self.body), __version__, sys.platform, platform.machine())
             except (ValueError, TypeError, KeyError):
                 self.fail('The release information could not be verified.'); return
             if self.update is None:
@@ -162,7 +163,7 @@ class Updater(QObject):
             self.stream = None
             if self.count != self.update.size or self.digest.hexdigest() != self.update.sha256:
                 self.fail('The update checksum did not match. The download was discarded.'); return
-            self.notify(f'Seneca {self.update.version} is verified and ready. Automatic installation waits until you are idle.', 'ready')
+            self.notify(f'Seneca {self.update.version} is verified and ready. '+('Save and open the Mac download to replace the app manually.' if sys.platform=='darwin' else 'Automatic installation waits until you are idle.'), 'ready')
             self.auto_install()
 
     def install_directory(self):
@@ -175,7 +176,7 @@ class Updater(QObject):
         self.cleanup()
         try:
             self.directory = Path(tempfile.mkdtemp(prefix='seneca-update-'))
-            self.installer = self.directory/'Seneca-Setup.exe'
+            self.installer = self.directory/('Seneca-macOS.zip' if sys.platform=='darwin' else 'Seneca-Setup.exe')
             self.stream = self.installer.open('xb')
         except OSError:
             self.fail('Could not create the update download.'); return

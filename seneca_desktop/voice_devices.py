@@ -29,7 +29,7 @@ class Microphone(QObject):
         self.audio.stateChanged.connect(self.audio_state)
         self.io=self.audio.start()
         if self.io is None or self.audio.error()!=QAudio.Error.NoError:
-            self.stop(True);self.failed.emit('Microphone access failed. Check Windows microphone privacy settings and the input device.');return
+            self.stop(True);self.failed.emit('Microphone access failed. Check system microphone privacy settings and the input device.');return
         self.recording=True;self.since=time.monotonic();self.io.readyRead.connect(self.read);self.timer.start();self.started.emit()
 
     def read(self):

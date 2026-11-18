@@ -48,7 +48,7 @@ class ProfileFile:
         self.root = Path(root)
         self.path = self.root / 'profile.dat'
         self.backup = self.root / 'profile.bak'
-        self.protection = protection or WindowsProtection()
+        self.protection = protection if protection is not None else native_protection()
         self.blocked = False
         self.recovered = False
         self.loaded_schema = None
@@ -113,3 +113,9 @@ class ProfileFile:
 
 
 # QObject/timers live outside the headless domain module.
+
+def native_protection():
+    if sys.platform == 'darwin':
+        from .mac_protection import MacProtection
+        return MacProtection()
+    return WindowsProtection()

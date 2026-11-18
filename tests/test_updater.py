@@ -16,6 +16,9 @@ class Owner(QWidget):
     profile=None;study=None;last_interaction=0;quits=0;saved=False
     def save_all(self):return self.saved
     def request_quit(self):self.quits+=1
+from types import SimpleNamespace
+import seneca_desktop.updater as updater_module
+updater_module.sys=SimpleNamespace(platform='win32')
 owner=Owner();u=Updater(owner);u.enabled=False
 fixture=b'EXPLICIT INSTALLER FIXTURE - NEVER EXECUTED'
 digest=hashlib.sha256(fixture).hexdigest()

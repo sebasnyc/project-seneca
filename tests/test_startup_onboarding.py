@@ -11,7 +11,7 @@ class StartupTests(unittest.TestCase):
                     CreateKeyEx=MagicMock(),SetValueEx=MagicMock(),DeleteValue=MagicMock())
         registry.CreateKeyEx.return_value.__enter__.return_value='OWN-RUN-KEY'
         executable=str(Path.cwd()/'Program Files'/'Seneca.exe')
-        with patch.object(startup,'supported',return_value=True),patch.object(sys,'executable',executable),patch.dict(sys.modules,{'winreg':registry}):
+        with patch.object(sys,'platform','win32'),patch.object(startup,'supported',return_value=True),patch.object(sys,'executable',executable),patch.dict(sys.modules,{'winreg':registry}):
             startup.set_enabled(True);startup.set_enabled(False)
         self.assertEqual(registry.CreateKeyEx.call_args.args[:2],('CURRENT-USER',startup.KEY))
         self.assertEqual(registry.SetValueEx.call_args.args,('OWN-RUN-KEY','Seneca',0,1,'"'+str(Path(executable).resolve())+'"'))
