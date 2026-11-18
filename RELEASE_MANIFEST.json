@@ -19,6 +19,10 @@
       "bytes": 879,
       "sha256": "db27dc4571c0c4a123d28e06b7172913f863623d6f1b60e5996fe59a379df3ef"
     },
+    ".github/workflows/release-private.yml": {
+      "bytes": 3685,
+      "sha256": "71df4dca69d2392db23b8394230296b0699766ac9f232b1969ecb688e2fbe09a"
+    },
     ".github/workflows/verify-macos-updater.yml": {
       "bytes": 1720,
       "sha256": "71e28e5594f6e4e7017a42d6bac89b650cdff374a97e4be066c825f60417845e"

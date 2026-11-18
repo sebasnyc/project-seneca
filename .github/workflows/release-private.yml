@@ -1,0 +1,62 @@
+name: Archive verified private release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        required: true
+      windows_run:
+        required: true
+      macos_run:
+        required: true
+permissions:
+  actions: read
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ inputs.version }}
+      WINDOWS_RUN: ${{ inputs.windows_run }}
+      MACOS_RUN: ${{ inputs.macos_run }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download successful architecture-specific builds
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$WINDOWS_RUN" =~ ^[0-9]+$ && "$MACOS_RUN" =~ ^[0-9]+$ ]]
+          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true
+          for build_run in "$WINDOWS_RUN" "$MACOS_RUN"; do
+            test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$build_run" --jq .conclusion)" = success
+          done
+          gh run download "$WINDOWS_RUN" --repo "$GITHUB_REPOSITORY" --name Seneca-Windows-x64 --dir release/windows
+          gh run download "$MACOS_RUN" --repo "$GITHUB_REPOSITORY" --name Seneca-macOS-arm64 --dir release/mac-arm64
+          gh run download "$MACOS_RUN" --repo "$GITHUB_REPOSITORY" --name Seneca-macOS-x86_64 --dir release/mac-intel
+      - name: Verify versions and prepare binary-only release
+        run: |
+          python - <<'PY'
+          import hashlib,json,os,pathlib,shutil,zipfile
+          v=os.environ['VERSION'];root=pathlib.Path('release');out=root/'assets';out.mkdir()
+          info=json.loads(next((root/'windows').rglob('build-info.json')).read_text());assert info['version']==v
+          for p in (root/'windows').rglob('*'):
+              if p.is_file():
+                  assert p.name in {f'Seneca-{v}-Windows-x64-Setup.exe',f'Seneca-{v}-Windows-x64-Portable.zip','SHA256SUMS.txt','build-info.json'}
+                  shutil.copyfile(p,out/p.name)
+          checks={line.split()[1]:line.split()[0] for line in (out/'SHA256SUMS.txt').read_text().splitlines()}
+          for name,sha in checks.items():assert hashlib.file_digest((out/name).open('rb'),'sha256').hexdigest()==sha
+          for folder,arch in [('mac-arm64','arm64'),('mac-intel','x86_64')]:
+              p=root/folder/f'Seneca-{v}-macOS-{arch}.zip'
+              with zipfile.ZipFile(p) as z:
+                  info=json.loads(z.read('build-info.json'));assert info['version']==v and info['architecture']==arch and info['platform']=='macOS'
+              shutil.copyfile(p,out/p.name)
+          (out/'SHA256SUMS-all.txt').write_text(''.join(hashlib.file_digest(p.open('rb'),'sha256').hexdigest()+'  '+p.name+'\n' for p in sorted(out.iterdir()) if p.suffix in {'.zip','.exe'}))
+          pathlib.Path('release/notes.md').write_text(f'Seneca {v}: Windows x64, Apple Silicon Mac and Intel Mac. This private release mirrors the verified binaries distributed publicly in project-seneca-downloads. Mac profiles use Keychain-backed encryption and manual app replacement; Windows retains its separate installer/update flow. Mac is ad-hoc signed, without Developer ID/notarization. Physical desktop/audio acceptance remains separate from CI checks. See TEST_STATUS.md and MACOS_PACKAGING.md for scope and provenance.\n')
+          PY
+      - name: Publish private release without changing repository visibility
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release create "v$VERSION" release/assets/* --repo "$GITHUB_REPOSITORY" --title "Seneca $VERSION · Windows & macOS" --notes-file release/notes.md --target "$GITHUB_SHA"
