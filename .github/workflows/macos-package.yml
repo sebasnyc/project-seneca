@@ -44,6 +44,12 @@ jobs:
           security unlock-keychain -p "$qa_password" "$qa_keychain"
           security list-keychains -d user -s "$qa_keychain"
           security default-keychain -d user -s "$qa_keychain"
+          if [[ "$SENECA_ARCH" == x86_64 ]]; then
+            # Python's _ssl and a source-built cryptography can otherwise
+            # collide on different libcrypto.3.dylib versions when frozen.
+            echo 'OPENSSL_STATIC=1' >> "$GITHUB_ENV"
+            echo "OPENSSL_DIR=$(brew --prefix openssl@3)" >> "$GITHUB_ENV"
+          fi
       - name: Install and verify source
         shell: bash
         run: |

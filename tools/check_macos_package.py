@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import plistlib
+import platform
 import shutil
 import subprocess
 import sys
@@ -30,6 +31,10 @@ def main():
     assert info['CFBundleIdentifier']=='org.senecaproject.Seneca' and info['NSMicrophoneUsageDescription']
     assert info['CFBundleShortVersionString']=='0.11.1'
     subprocess.run(['/usr/bin/codesign','--verify','--deep','--strict',str(app)],check=True)
+    if platform.machine()=='x86_64':
+        binding=next((app/'Contents/Frameworks/cryptography').rglob('_rust*.so'))
+        dependencies=subprocess.check_output(['/usr/bin/otool','-L',str(binding)],text=True)
+        assert '/libcrypto.' not in dependencies and '/libssl.' not in dependencies,'Intel cryptography must link OpenSSL statically.'
     for mode in ['package-smoke','student-smoke','voice-smoke','workspace-smoke','smoke-test','support-smoke','school-smoke']:
         run(executable,'--'+mode,out/('macos-'+mode+'.json'))
     # Repeat an encrypted session through separate launches and an app replacement.

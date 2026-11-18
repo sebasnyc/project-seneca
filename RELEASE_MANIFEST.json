@@ -12,8 +12,8 @@
       "sha256": "d135b8cbe2c7b12a6bf178af786c624c405ab3cf9d65622b95ad4e3381e29557"
     },
     ".github/workflows/macos-package.yml": {
-      "bytes": 4200,
-      "sha256": "564184e43463839f0d9771c620cf83a26f3d3fa1dc73bf99352a37ad74353a86"
+      "bytes": 4540,
+      "sha256": "84077a420fab856b914c9b5cf7ac7a9e2e06bc9c1a6b8ecfbdd908f7c6e020f6"
     },
     ".github/workflows/publish-private-release.yml": {
       "bytes": 879,
@@ -80,8 +80,8 @@
       "sha256": "2c8ef1b68e9b6a12c138738bcff5b47de12d8b3a9d545999d5ced34f73fd4db0"
     },
     "README.md": {
-      "bytes": 34332,
-      "sha256": "0b022cb1e5b5ef5cd3ae668ad289161ad052c5ee72119a90b4c9da5a64df302b"
+      "bytes": 35946,
+      "sha256": "39a127375c56cee55f52b31a4e9cbfa5c5bfed384dc5b5afa91ffc3238b34d6a"
     },
     "REFERENCE_REVIEW.md": {
       "bytes": 1418,
@@ -96,8 +96,8 @@
       "sha256": "b431327b2bb4ac27b048f56f7d1cdb8023125fafb4f648f3d9b0b21bcc0119ca"
     },
     "TEST_STATUS.md": {
-      "bytes": 42587,
-      "sha256": "6d5e8b8550b4f6b2473c96b45c3bd7469da6c2cd802bc5862d4e5716166c054d"
+      "bytes": 45733,
+      "sha256": "1fb15af8f1bc7e82fd8be1a258c6aee7da8d9a9825ed484947d72ff7b9c0607b"
     },
     "THIRD_PARTY_LICENSES/DejaVu-LICENSE.txt": {
       "bytes": 4816,
@@ -731,6 +731,10 @@
       "bytes": 2302,
       "sha256": "502e32f3a14a0e34ffed2a32138ce8fdcdf1d125be32303f4123bb74b60164b6"
     },
+    "qa/macos-port-0.11.1/arm64/provenance.json": {
+      "bytes": 842,
+      "sha256": "fc7cdf5a894ceba3fd838ec0503724e2e0a784fcb903702b20301a11cea495d3"
+    },
     "qa/windows-daily-0.9/provenance.json": {
       "bytes": 2052,
       "sha256": "f5f731712e93539b215c54430ce9b95327da3d8ccbc1627f2e67a56c29251099"
@@ -890,6 +894,10 @@
     "qa/windows-macos-port-0.11.1/binary-verification.json": {
       "bytes": 1061,
       "sha256": "f803b6c47467d7650a571d909906d50f569069344636b1e321061cf056703126"
+    },
+    "qa/windows-macos-port-0.11.1/provenance.json": {
+      "bytes": 1111,
+      "sha256": "531d8e4b83b59d6bc5f48bd600a9c78a044915446bb99c702cb8532f17dc9ac0"
     },
     "qa/windows-macos-port-0.11.1/public-updater-44403892977.json": {
       "bytes": 716,
@@ -2544,8 +2552,8 @@
       "sha256": "5e351cbf31007d89301a161e8c27c77554ef06c8ce290af9a86fb0b7489403b3"
     },
     "tools/check_macos_package.py": {
-      "bytes": 3068,
-      "sha256": "d4be61530f7ab29829a6e060f7183053c48c2f6af61d28faa167017adcfe20e4"
+      "bytes": 3431,
+      "sha256": "bb47e68ee3385130b12b5bb41edf28665824bcd7dcb3c440ee2c56feb3d4eb16"
     },
     "tools/check_windows_package.ps1": {
       "bytes": 1179,

@@ -1,4 +1,4 @@
-# Project Seneca — Student Prototype 0.11.0
+# Project Seneca — Student Prototype 0.11.1
 
 An original student-first desktop companion.
 
@@ -6,7 +6,7 @@ I’m building Seneca to make studying feel a little less solitary: a small anim
 
 His design combines an ancient-futuristic feel with restrained cyberpunk details: ivory armor, antique gold, amber optics, a sun emblem, and subtle cyan circuitry. He has two articulated legs, two feet, and no arms.
 
-**Seneca is a work in progress targeting Windows 11.** Automated checks cover Linux and actual frozen executables on Windows Server 2022, including installation and uninstallation. Full Windows 11 desktop acceptance remains pending. The repository contains runnable Python source and a Windows packaging workflow for portable and installer candidates.
+**Seneca is a work in progress for Windows 11 and macOS.** Automated checks cover Linux, frozen Windows Server 2022 executables and native Mac app bundles on macOS runners. Physical Windows 11/Mac desktop acceptance remains separate. The repository contains runnable Python source and a Windows packaging workflow for portable and installer candidates.
 
 The ivory-and-gold cyberpunk interface uses **Roguepunk** for headings and **Oxanium Medium** for buttons, with **Minecraft** for chat, input and longer explanations. Solar seals, fine gold framing, muted cyan focus accents and a dark inset conversation panel preserve Seneca’s ancient-futuristic identity. Fonts load offline; notices and font provenance are in `THIRD_PARTY_LICENSES`.
 
@@ -14,9 +14,9 @@ The ivory-and-gold cyberpunk interface uses **Roguepunk** for headings and **Oxa
 
 <p><img src="docs/images/seneca-avatar.png" alt="Seneca ivory-and-gold cyberpunk avatar" width="250"> <img src="docs/images/mainframe.png" alt="Seneca mainframe with Minecraft body text" width="420"></p>
 
-## Windows app builds
+## Desktop app builds
 
-**[Download Seneca 0.11.0 for Windows](https://github.com/sebasnyc/project-seneca-downloads/releases/tag/v0.11.0).** The actual Windows executable, upgrade from 0.10.1, encrypted-data restoration, new second-brain/school-day workflows and public updater downloads passed automated checks. Free YouTube discovery also passed a live metadata check; availability can change.
+**[Download Seneca 0.11.1](https://github.com/sebasnyc/project-seneca-downloads/releases/tag/v0.11.1).** Choose the Windows x64 Setup/portable ZIP, Apple Silicon `macOS-arm64.zip`, or Intel `macOS-x86_64.zip`. Windows and Mac select separate update assets; Mac never receives a Windows installer. The Mac downloads are added only after their individual frozen-app checks pass. See [Mac setup and acceptance](MACOS_PACKAGING.md) for the declared OS minimum and first-launch instructions.
 
 For a build that runs without Python, see [WINDOWS_PACKAGING.md](WINDOWS_PACKAGING.md). The **Windows package** workflow creates a portable ZIP and per-user installer, then checks the actual standalone and installed executables. Builds remain unsigned prototype candidates, with real Windows 11 acceptance tracked separately.
 
@@ -33,6 +33,16 @@ Installed Windows copies check for updates shortly after launch and every six ho
 The main menu has four everyday choices. Settings is grouped into **Companion**, **AI & Voice**, and **Privacy & Data**, with movement/perching previews collapsed under advanced controls. Privacy & Data contains backup/restore. **Help & About** contains updates, problem reports, diagnostics, setup and local study/security tools. **Ctrl+Comma** opens Settings directly; **Ctrl+K** can still find every action.
 
 Today and weekly summaries are reached from Courses. Course actions groups syllabus import, revision export and study-pack sharing. Changing menus never sends a question or alters my saved study work.
+
+## macOS
+
+My Mac builds use the same second-brain, school-day, course and companion features. Expand the matching ZIP and move **Seneca.app** to **Applications**. Each ZIP's README and build-info file state the minimum macOS required by its bundled native libraries. No Python or Node is needed.
+
+Mac profiles stay encrypted under `~/Library/Application Support/Seneca`, with their encryption key in the current user's **Keychain**. Quit and replace only the app when updating; keep the data folder and Keychain item. A new unsigned build may ask for Keychain access again. Password backups are the explicit way to transfer study data between devices and exclude provider keys.
+
+**Help & About → Updates** checks for this Mac's processor-specific ZIP, verifies its size/hash and lets me save it. App replacement is manual in this first Mac release. Windows retains its separate automatic idle installer flow. Login startup can be toggled after moving the app into `/Applications` or `~/Applications`. Windows window/taskbar perching, its global quick-help shortcut and Defender/connection queries are unavailable on Mac; local file hashes remain available.
+
+Mac prototypes are ad-hoc signed, without Developer ID or notarization. If blocked, review **System Settings → Privacy & Security → Open Anyway**; never disable Gatekeeper. No screen-recording or Accessibility permission is required. Live microphone/speech and physical Mac checks remain in [MACOS_PACKAGING.md](MACOS_PACKAGING.md).
 
 ## Saved connections and data
 
