@@ -1,6 +1,6 @@
 # Seneca for macOS
 
-Seneca 0.11.1 uses the same original private source and second-brain/school-day features as Windows. The `macOS package` workflow builds and tests separate native **arm64** (Apple Silicon) and **x86_64** (Intel) bundles. Minimum macOS: 14. Each architecture must pass its own frozen-app checks before distribution. Source checks on Linux do not establish Mac acceptance.
+Seneca 0.11.1 uses the same original private source and second-brain/school-day features as Windows. The `macOS package` workflow builds and tests separate native **arm64** (Apple Silicon) and **x86_64** (Intel) bundles. The build audits every bundled native library and declares its actual minimum macOS (14 or higher) in the bundle, README and build-info file. Each architecture must pass its own frozen-app checks before distribution. Source checks on Linux do not establish Mac acceptance.
 
 Download the matching ZIP from the public downloads repo, expand it and move **Seneca.app** to **Applications**. Python and Node are unnecessary. The source repo also retains the private Actions build artifacts. Never download a Windows Setup.exe for Mac.
 

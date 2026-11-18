@@ -12,8 +12,8 @@
       "sha256": "d135b8cbe2c7b12a6bf178af786c624c405ab3cf9d65622b95ad4e3381e29557"
     },
     ".github/workflows/macos-package.yml": {
-      "bytes": 3871,
-      "sha256": "b4f1029face030eeb400a473dee93b5a8c316efcb5efe0c8cf70ddf6e6f25a4f"
+      "bytes": 3933,
+      "sha256": "3e1b2ac264d8db9217fd445ec5e602594d4bc2663daa19bdf04669bf954c38c3"
     },
     ".github/workflows/publish-private-release.yml": {
       "bytes": 879,
@@ -64,8 +64,8 @@
       "sha256": "9e6d505c4833bf521f6c54ad70e28b629473b7f35a87de66bc1253febd9a1b38"
     },
     "MACOS_PACKAGING.md": {
-      "bytes": 3302,
-      "sha256": "ef9659aeb42e52188e143bd7b7e612ed7d4ceade8491034ab2563d2cc0ec4605"
+      "bytes": 3425,
+      "sha256": "025b58458e406f3fd46ef3452fb27b30305cc4992e2d7e6e2b12a7ca0a6e27c7"
     },
     "NOTICE.txt": {
       "bytes": 411,
@@ -2395,6 +2395,10 @@
       "bytes": 4013,
       "sha256": "c7502ace0b99f3abb095d9d65942e5eb5b5b230ca682cdfa3869bb647d1c2c30"
     },
+    "tools/audit_macos_runtime.py": {
+      "bytes": 1276,
+      "sha256": "d3e3e23bf674f701245fa78f9c1fb4bf2b6c7d00c367227b8ca116a01f5cf842"
+    },
     "tools/build_bundle.py": {
       "bytes": 810,
       "sha256": "5e351cbf31007d89301a161e8c27c77554ef06c8ce290af9a86fb0b7489403b3"
@@ -2412,8 +2416,8 @@
       "sha256": "3beec78cf67ba57ff4eb90aa6433888cec9fbc1c1cb57d2c26ae29dda3e380cb"
     },
     "tools/package_macos.py": {
-      "bytes": 2197,
-      "sha256": "cd58b863977a4b132869bdc23c1539a2687a4d28a16e4d7353f3d5fc6d531990"
+      "bytes": 2350,
+      "sha256": "ed20a4b89a1467d3b3bda9c0fb5e0a884b5cf0048e48e96263dff8feea0c486f"
     },
     "tools/probe_youtube.py": {
       "bytes": 2022,
