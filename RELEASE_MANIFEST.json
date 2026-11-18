@@ -93,7 +93,7 @@
     },
     "Seneca.spec": {
       "bytes": 2272,
-      "sha256": "67bf4980627bce65f96cdc88551a444c9068908750350763961bf764ce0cbb40"
+      "sha256": "b431327b2bb4ac27b048f56f7d1cdb8023125fafb4f648f3d9b0b21bcc0119ca"
     },
     "TEST_STATUS.md": {
       "bytes": 42587,
@@ -2212,12 +2212,12 @@
       "sha256": "75d07aadcc79788294d788835c30b174417b77b57a4b9057c6a4b9eecac41252"
     },
     "tools/collect_dependency_notices.py": {
-      "bytes": 1918,
-      "sha256": "6fb26471826d785d00b1680fa4f617c91ee3bb4346bbc60d527e7197ba616484"
+      "bytes": 2462,
+      "sha256": "3beec78cf67ba57ff4eb90aa6433888cec9fbc1c1cb57d2c26ae29dda3e380cb"
     },
     "tools/package_macos.py": {
       "bytes": 2197,
-      "sha256": "ae7318780b81796821e43e36e7aa7734fff39b89e4e7da021f0c08e7f168a8a7"
+      "sha256": "cd58b863977a4b132869bdc23c1539a2687a4d28a16e4d7353f3d5fc6d531990"
     },
     "tools/probe_youtube.py": {
       "bytes": 2022,

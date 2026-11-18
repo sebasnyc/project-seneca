@@ -25,6 +25,13 @@ def collect(target):
             destination.parent.mkdir(parents=True,exist_ok=True)
             shutil.copyfile(source,destination);copied.append(relative.as_posix())
         records.append({'name':name,'version':dist.version,'notices':copied})
+    if sys.platform=='darwin':
+        import subprocess
+        prefix=Path(subprocess.check_output(['/usr/bin/env','brew','--prefix','openssl@3'],text=True).strip())
+        license=prefix/'LICENSE.txt'
+        if not license.is_file():raise RuntimeError('OpenSSL license is required for the Mac distribution.')
+        destination=target/'OpenSSL';destination.mkdir(exist_ok=True);shutil.copyfile(license,destination/'LICENSE.txt')
+        records.append({'name':'OpenSSL','version':'3.x (build host dependency)','notices':['LICENSE.txt']})
     (target/'runtime-dependencies.json').write_text(json.dumps(records,indent=2)+'\n',encoding='utf-8')
     return records
 
