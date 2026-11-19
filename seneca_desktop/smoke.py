@@ -18,6 +18,7 @@ class NativeSmoke(QObject):
         self.busy = False
         self.finished = False
         self.frozen = None
+        self.startup_resumed = False
         self.since = self.started
         self.report = {'platform': platform.system(), 'python': platform.python_version(),
                        'pyside': PySide6.__version__, 'qt': qVersion(), 'checks': []}
@@ -70,17 +71,22 @@ class NativeSmoke(QObject):
             state, render = data['state'], data['render']
             if state['maxFootError'] > 1e-7 or state['maxLinkError'] > 1e-7:
                 raise AssertionError('Rigid joint/contact invariant failed')
-            if self.stage == 'load' and self.window.ready and render['frames'] > 1:
+            if self.stage == 'load' and self.window.ready:
+                if not self.startup_resumed:
+                    self.report['startup_paused']=bool(state['paused'])
+                    self.startup_resumed=True
+                    # An OS reduced-motion preference can keep startup at one painted frame.
+                    # Exercise the same explicit resume action before waiting for live animation.
+                    self.window.set_paused(False)
+                    return
+                if render['frames'] <= 1 or state['paused']:
+                    return
                 assert state['sound'] is False
                 assert render['transparent'] and render['calls'] > 0
                 assert self.window.layout().count()==1 and self.window.state.window() is self.window.controls
                 assert not self.window.controls.isVisible()
                 self.mark('avatar-only transparent window; all controls are in a separate hidden settings window')
                 self.window.set_attention(False)
-                self.report['startup_paused']=bool(state['paused'])
-                # Animation QA explicitly resumes, just like the Resume control.
-                # Production still honors the OS reduced-motion preference.
-                self.window.set_paused(False)
                 assert state['automatic'] is True
                 self.window.set_focused(True)
                 self.stage = 'focused'

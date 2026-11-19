@@ -2408,8 +2408,8 @@
       "sha256": "b5098269d67581d58eda3aa291445efedf18afe0d1f4e5d95e3301b9bb51d0f1"
     },
     "seneca_desktop/smoke.py": {
-      "bytes": 11139,
-      "sha256": "34f57b6f0e13aed243d50e400eef0d3ce7d6538186ae4eced810938a3eafb019"
+      "bytes": 11399,
+      "sha256": "516f591d1f47d896d9cf1ba47bca85e53c33e60613f1c003c8e4d3db4631f8d3"
     },
     "seneca_desktop/soak.py": {
       "bytes": 2523,
