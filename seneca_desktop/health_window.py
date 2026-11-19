@@ -1,5 +1,5 @@
 """Native recovery and sanitized diagnostics remain usable without WebEngine rendering."""
-from .theme import PanelHeader
+from .theme import PanelHeader, WORK_WINDOW
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QDialog,QVBoxLayout,QHBoxLayout,QLabel,QPlainTextEdit,QPushButton,QApplication
 from .diagnostics import ProcessSample,health_report,report_text
@@ -7,7 +7,7 @@ from .study_window import STYLE
 
 class HealthWindow(QDialog):
     def __init__(self,owner):
-        super().__init__(owner,Qt.WindowType.Tool);self.owner=owner;self.sampler=ProcessSample();self.setWindowTitle('Seneca · Help and diagnostics');self.resize(640,690);self.setStyleSheet(STYLE)
+        super().__init__(owner,WORK_WINDOW);self.owner=owner;self.sampler=ProcessSample();self.setWindowTitle('Seneca · Help and diagnostics');self.resize(640,690);self.setStyleSheet(STYLE)
         layout=QVBoxLayout(self);layout.addWidget(PanelHeader('System support','Diagnostics','Keep Seneca within reach.'))
         intro=QLabel('F1: this panel · Ctrl+Comma: Settings · Ctrl+Shift+P: pause/resume · Ctrl+Shift+H: return home. Shortcuts work only while a Seneca window has focus.');intro.setWordWrap(True);layout.addWidget(intro)
         self.report=QPlainTextEdit();self.report.setReadOnly(True);self.report.setAccessibleName('Sanitized diagnostic report');layout.addWidget(self.report,1)

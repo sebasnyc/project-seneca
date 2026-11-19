@@ -120,6 +120,10 @@ def clean_workspace(raw):
         w.data.pop('reviews',None);seed_reviews(w.data)
     w.data['next_source']=max(labels,default=0)+1
     for raw_s,clean_s in zip(raw.get('subjects',[]),w.data['subjects']):
+        order=[ident(i) for i in items(raw_s.get('learning_order',[]),200)]
+        if len(order)!=len(set(order)) or any((clean_s['id'],i) not in topics for i in order):
+            raise ValueError('Invalid course order.')
+        if order:clean_s['learning_order']=order
         for original,clean in [(raw_s,clean_s)]+list(zip(raw_s.get('topics',[]),clean_s['topics'])):
             for field,limit in [('notes',20000),('checkpoint',1000),('scratchpad',20000),('level',80),('approach',80)]:
                 if field in original:clean[field]=string(original[field],limit)
@@ -136,6 +140,27 @@ def clean_workspace(raw):
     from .school_core import clean_extended as clean_school
     w.data.update(clean_brain(raw,unique,refs,subjects|{tid for sid,tid in topics}|docs,docs))
     w.data.update(clean_school(raw,unique,refs,{t['id'] for t in w.data['tasks']},{n['id'] for n in w.data['brain_notes']}))
+    w.data['student_memory']=[]
+    for record in items(raw.get('student_memory',[]),200):
+        kind=record.get('kind')
+        if kind not in {'Goal','Explanation preference','Recurring difficulty'}:raise ValueError('Invalid student memory kind.')
+        w.data['student_memory'].append({'id':unique(record.get('id')),'kind':kind,'body':name(record.get('body'),1000),
+                                         'provenance':string(record.get('provenance','Entered by you'),80),**refs(record)})
+    known=docs|{n['id'] for n in w.data['brain_notes']}
+    w.data['connection_dismissals']=[]
+    for pair in items(raw.get('connection_dismissals',[]),1000):
+        if not isinstance(pair,list) or len(pair)!=2 or pair[0]==pair[1]:raise ValueError('Invalid dismissed relationship.')
+        if all(ident(i) in known for i in pair):w.data['connection_dismissals'].append(pair)
+    session=raw.get('guided_session',{})
+    if session:
+        minutes=number(session.get('minutes'),15,60)
+        if minutes not in {15,30,60}:raise ValueError('Invalid guided-session duration.')
+        deck=session.get('deck')
+        index=number(session.get('index',0),0,29)
+        w.data['guided_session']={'minutes':minutes,'left':number(session.get('left'),0,minutes*60),
+                                  'deck':deck if deck in decks and index<decks[deck] else None,'index':index,
+                                  'goal':string(session.get('goal',''),240),'next':string(session.get('next',''),1000),
+                                  'activity':string(session.get('activity',''),4000),**refs(session)}
     return w.data
 
 
@@ -254,14 +279,22 @@ def merge(existing,imported):
             return {(remap.get(k[:32],k[:32])+k[32:] if field=='reviews' else k):convert(v,k) for k,v in value.items()}
         if isinstance(value,list):return [convert(v,field) for v in value]
         if isinstance(value,str):
-            if field in {'id','document','deck','subject','topic','subject_id','topic_id','source_ids','active','exam','task','note','chat','from_id','to_id','fromNode','toNode','brain_note_id'}:return remap.get(value,value)
+            if field in {'id','document','deck','subject','topic','subject_id','topic_id','source_ids','active','exam','task','note','chat','from_id','to_id','fromNode','toNode','brain_note_id','learning_order','connection_dismissals'}:return remap.get(value,value)
             if field=='earned':return re.sub(r'[0-9a-f]{32}',lambda m:remap.get(m[0],m[0]),value)
             return value
         return value
     source=convert(source);chats=convert(imported['chat_library'])
     if 'school_preferences' not in target.data:target.data['school_preferences']=source.get('school_preferences',{})
-    for field in ('subjects','tasks','documents','decks','attempts','earned','sessions','resources','brain_notes','brain_boards','knowledge_links','school_classes','school_blocks','school_captures'):
+    for field in ('subjects','tasks','documents','decks','attempts','earned','sessions','resources','brain_notes','brain_boards','knowledge_links','school_classes','school_blocks','school_captures','student_memory','connection_dismissals'):
         target.data.setdefault(field,[]);target.data[field].extend(source.get(field,[]))
+    restored_session=source.get('guided_session')
+    if restored_session:
+        if not target.data.get('guided_session'):
+            target.data['guided_session']=restored_session
+        else:
+            new_note(target.data,'Restored study session · '+uuid.uuid4().hex[:8],
+                     '\n\n'.join(restored_session[field] for field in ('goal','activity','next')),
+                     restored_session['subject'],restored_session['topic'],tags=('checkpoint',),origin='import')
     from .daily_core import seed_reviews
     seed_reviews(target.data);target.data['reviews'].update(source['reviews']);result['workspace']=target.data
     library=ChatLibrary(result);library.records.extend(chats['records'])

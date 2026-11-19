@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from .geometry import Rect, clamp_position, home_position
+from .theme import restore_window
 from .web_runtime import AvatarBridge, ORIGIN, configure_web
 
 ASSETS = Path(__file__).resolve().parent / 'assets'
@@ -26,7 +27,7 @@ class CompanionWindow(QWidget):
         self.local_search=None;self.weekly=None;self.comfort=None;self.preferences=None;self.about=None;self.brain=None;self.school=None;self.personal=None;self.class_quiet=False
         from .perching import TaskbarReader
         self.taskbar_reader=TaskbarReader()
-        self.today=None;self.syllabus=None;self.backups=None;self.global_help=None
+        self.today=None;self.syllabus=None;self.backups=None;self.global_help=None;self.teach=None;self.learning=None;self.group=None
         self.quick=None;self.workspace_view=None;self.workspace_model=None;self.security=None;self.setup=None;self.focus_task=None;self.setup_prompted=False
         self._restoring_profile=True
         self.ready = False
@@ -160,6 +161,7 @@ class CompanionWindow(QWidget):
         self.profile.put('companion',values)
 
     def save_all(self):
+        if self.learning:self.learning.refresh_clock();self.learning.save_session()
         if self.brain:self.brain.save()
         self.persist_preferences()
         self.save_workspace()
@@ -219,17 +221,36 @@ class CompanionWindow(QWidget):
     def open_today(self):
         from .today_window import TodayWindow
         if self.today is None:self.today=TodayWindow(self)
-        self.today.show();self.today.raise_();self.today.activateWindow()
+        self.show_menu_panel(self.today)
+
+    def open_teach(self):
+        from .teach_window import TeachWindow
+        if self.teach is None:
+            self.teach = TeachWindow(self)
+        self.show_menu_panel(self.teach)
+
+    def open_learning(self,page='ask',subject=None,topic=None):
+        from .learning_window import LearningWindow
+        if self.learning is None:
+            self.learning=LearningWindow(self)
+        self.learning.activate(page,subject,topic)
+        self.show_menu_panel(self.learning)
+
+    def open_group(self):
+        from .group_window import GroupWindow
+        if self.group is None:
+            self.group=GroupWindow(self)
+        self.show_menu_panel(self.group)
 
     def open_syllabus(self):
         from .syllabus_window import SyllabusWindow
         if self.syllabus is None:self.syllabus=SyllabusWindow(self)
-        self.syllabus.show();self.syllabus.raise_();self.syllabus.activateWindow()
+        restore_window(self.syllabus)
 
     def open_backup(self):
         from .backup_window import BackupWindow
         if self.backups is None:self.backups=BackupWindow(self)
-        self.backups.show();self.backups.raise_();self.backups.activateWindow()
+        restore_window(self.backups)
 
     def set_startup(self,value):
         from .startup import set_enabled
@@ -305,8 +326,11 @@ class CompanionWindow(QWidget):
         self.show_menu_panel(self.about)
 
     def show_menu_panel(self,panel):
-        work=self._work_area();panel.resize(min(panel.width(),work.width-12),min(panel.height(),work.height-12))
-        panel.move(*clamp_position(self.x()-panel.width()-20,self.y(),panel.width(),panel.height(),work));panel.show();panel.raise_();panel.activateWindow()
+        if not panel.isVisible() and not panel.isMinimized():
+            work = self._work_area()
+            panel.resize(min(panel.width(), work.width-12), min(panel.height(), work.height-12))
+            panel.move(*clamp_position(self.x()-panel.width()-20, self.y(), panel.width(), panel.height(), work))
+        restore_window(panel)
 
     def open_palette(self):
         from .daily_extras import ActionPalette
@@ -350,23 +374,23 @@ class CompanionWindow(QWidget):
     def open_workspace(self):
         from .workspace_window import WorkspaceWindow
         if self.workspace_view is None:self.workspace_view=WorkspaceWindow(self)
-        self.workspace_view.refresh();self.workspace_view.show();self.workspace_view.raise_();self.workspace_view.activateWindow()
+        self.workspace_view.refresh();restore_window(self.workspace_view)
 
     def open_courses(self):
         if self.profile:self.profile.put('last_study_place','courses')
         from .course_window import CourseWindow
         if self.course_view is None:self.course_view=CourseWindow(self)
-        self.course_view.refresh();self.course_view.show();self.course_view.raise_();self.course_view.activateWindow()
+        self.course_view.refresh();restore_window(self.course_view)
 
     def open_security(self):
         from .security_window import SecurityWindow
         if self.security is None:self.security=SecurityWindow(self)
-        self.security.show();self.security.raise_();self.security.activateWindow()
+        restore_window(self.security)
 
     def open_setup(self):
         from .onboarding import SetupWindow
         if self.setup is None:self.setup=SetupWindow(self)
-        self.setup.show();self.setup.raise_();self.setup.activateWindow()
+        restore_window(self.setup)
 
     def open_quick_chat(self):
         if self.profile:self.profile.put('last_study_place','conversation')
@@ -428,7 +452,7 @@ class CompanionWindow(QWidget):
         work=self._work_area()
         self.controls.resize(min(self.controls.width(),work.width-12),min(self.controls.height(),work.height-12))
         self.controls.move(*clamp_position(self.x()-self.controls.width()-20,self.y(),self.controls.width(),self.controls.height(),work))
-        self.controls.show();self.controls.raise_();self.controls.activateWindow()
+        restore_window(self.controls)
 
     def open_updates(self):
         from .update_window import UpdateWindow
@@ -436,12 +460,12 @@ class CompanionWindow(QWidget):
         work=self._work_area()
         self.updates.resize(min(self.updates.width(),work.width-12),min(self.updates.height(),work.height-12))
         self.updates.move(*clamp_position(self.x()-self.updates.width()-20,self.y(),self.updates.width(),self.updates.height(),work))
-        self.updates.show();self.updates.raise_();self.updates.activateWindow()
+        restore_window(self.updates)
 
     def open_health(self):
         from .health_window import HealthWindow
         if self.health is None:self.health=HealthWindow(self)
-        self.health.refresh();self.health.show();self.health.raise_();self.health.activateWindow()
+        self.health.refresh();restore_window(self.health)
 
     def enter_safe_mode(self):
         self.safe_mode=True
@@ -548,12 +572,7 @@ class CompanionWindow(QWidget):
 
     def open_study(self):
         if self.profile:self.profile.put('last_study_place','conversation')
-        study=self.ensure_study();work=self._work_area()
-        x=self.x()-study.width()-16
-        if x<work.x:x=self.x()+self.width()+16
-        y=self.y()+self.height()//2-study.height()//2
-        study.move(*clamp_position(x,y,study.width(),study.height(),work))
-        study.show();study.raise_();study.activateWindow()
+        self.show_menu_panel(self.ensure_study())
 
     def set_student_activity(self, value):
         if value not in {'idle','thinking','success','error','listening','speaking'}:
@@ -628,12 +647,12 @@ class CompanionWindow(QWidget):
     def open_reports(self):
         from .crash_window import CrashWindow
         if self.reports is None:self.reports=CrashWindow(self)
-        self.reports.refresh();self.reports.show();self.reports.raise_();self.reports.activateWindow()
+        self.reports.refresh();restore_window(self.reports)
 
     def open_privacy(self):
         from .privacy_window import PrivacyWindow
         if self.privacy_panel is None:self.privacy_panel=PrivacyWindow(self)
-        self.privacy_panel.show();self.privacy_panel.raise_();self.privacy_panel.activateWindow()
+        restore_window(self.privacy_panel)
 
     def choose_perch(self):
         if not self.ready:return
@@ -723,8 +742,8 @@ class CompanionWindow(QWidget):
         self.next_teleport=time.monotonic()+random.uniform(25,50)
         if (self.quiet or getattr(self,'class_quiet',False) or not self.roaming or not self.ready or self.user_paused or self.focused
                 or self.student_activity in {'thinking','listening','speaking'} or self.perch or self.perch_pending
-                or any(panel and panel.isVisible() for panel in (getattr(self,'today',None),getattr(self,'syllabus',None),getattr(self,'backups',None),getattr(self,'course_view',None),getattr(self,'palette',None),getattr(self,'local_search',None),getattr(self,'preferences',None),getattr(self,'about',None),getattr(self,'brain',None),getattr(self,'school',None),getattr(self,'personal',None)))
-                or self.controls.isVisible() or (self.study and self.study.isVisible()) or (self.quick and self.quick.isVisible()) or (self.workspace_view and self.workspace_view.isVisible()) or (self.security and self.security.isVisible())
+                or any(panel and panel.isVisible() and not panel.isMinimized() for panel in (getattr(self,'teach',None),getattr(self,'today',None),getattr(self,'syllabus',None),getattr(self,'backups',None),getattr(self,'course_view',None),getattr(self,'palette',None),getattr(self,'local_search',None),getattr(self,'preferences',None),getattr(self,'about',None),getattr(self,'brain',None),getattr(self,'school',None),getattr(self,'personal',None)))
+                or (self.controls.isVisible() and not self.controls.isMinimized()) or (self.study and self.study.isVisible() and not self.study.isMinimized()) or (self.quick and self.quick.isVisible()) or (self.workspace_view and self.workspace_view.isVisible() and not self.workspace_view.isMinimized()) or (self.security and self.security.isVisible() and not self.security.isMinimized())
                 or self.menu.isVisible() or not self.isVisible()):return
         self.teleport_random()
 
@@ -801,7 +820,7 @@ class CompanionWindow(QWidget):
         self.save_all()
         self.updater.shutdown()
         if self.global_help:self.global_help.close()
-        for panel in (self.today,self.syllabus,self.backups,self.reports,self.privacy_panel,self.course_view,self.palette,self.local_search,self.weekly,self.comfort,self.preferences,self.about,self.brain,self.school,self.personal):
+        for panel in (self.today,self.syllabus,self.backups,self.reports,self.privacy_panel,self.course_view,self.palette,self.local_search,self.weekly,self.comfort,self.preferences,self.about,self.brain,self.school,self.personal,self.teach,self.learning,self.group):
             if panel:panel.close()
         self._quitting = True
         self.save_timer.stop();self.reminder_timer.stop();self.school_timer.stop()

@@ -1,5 +1,5 @@
 """User-operated study tools, with a separate review for every file/app action."""
-from .theme import PanelHeader
+from .theme import PanelHeader, WORK_WINDOW
 import sys
 from pathlib import Path
 from PySide6.QtCore import Qt
@@ -28,7 +28,7 @@ class ActionReview(QDialog):
 
 class ToolsWindow(QDialog):
     def __init__(self,study):
-        super().__init__(study,Qt.WindowType.Tool);self.study=study;self.setWindowTitle('Seneca · Study tools');self.resize(680,760);self.setMinimumSize(480,510);self.setStyleSheet(STYLE)
+        super().__init__(study,WORK_WINDOW);self.study=study;self.setWindowTitle('Seneca · Study tools');self.resize(680,760);self.setMinimumSize(480,510);self.setStyleSheet(STYLE)
         self.gate=ApprovalGate();self.audit=AuditLog();self.runner=ToolRunner(self.gate,self);self.runner.finished.connect(self.receive_result)
         self.snapshot=None;self.review=None;self.epoch=0;self.job_epoch=0
         layout=QVBoxLayout(self);layout.addWidget(PanelHeader('Study utilities','Tools','A few useful tools. Every action stays yours.'))

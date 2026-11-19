@@ -1,5 +1,5 @@
 """Explicit opt-in voice panel. Audio never enters the web avatar or saved files."""
-from .theme import PanelHeader
+from .theme import PanelHeader, WORK_WINDOW
 from .conversation_view import spoken_response
 import uuid
 from PySide6.QtCore import Qt,QEvent,QMicrophonePermission,QByteArray,QBuffer,QIODevice,QUrl
@@ -58,7 +58,7 @@ class VoiceWindow(QDialog):
     draftReady=Signal(str)
     activity=Signal(str)
     def __init__(self,parent=None,profile=None):
-        super().__init__(parent,Qt.WindowType.Tool);self.setWindowTitle('Seneca · Voice');self.resize(620,730);self.setStyleSheet(STYLE)
+        super().__init__(parent,WORK_WINDOW);self.setWindowTitle('Seneca · Voice');self.resize(620,730);self.setStyleSheet(STYLE)
         self.profile=profile;self.quick_host=None;self.speech_review=None
         self.config=None;self.pending=None;self.review=None;self.queued_clip=None;self.held=False;self.epoch=0;self.tutor_busy=False;self.last_reply='';self.activity_state='idle';self.speech_voices=[]
         self.capture=Microphone(self);self.transport=TranscriptionTransport(self);self.speech=SystemSpeech(self)

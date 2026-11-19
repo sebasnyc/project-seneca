@@ -9,7 +9,7 @@ from PySide6.QtWidgets import (
     QScrollArea, QWidget, QLayout, QSizePolicy, QCheckBox, QProgressBar, QFileDialog,
 )
 from . import __version__
-from .theme import STYLE, PanelHeader, role
+from .theme import STYLE, PanelHeader, role, WORK_WINDOW
 
 # Fixed project destination; never accepts URLs/commands from the avatar or model.
 from .update_core import RELEASES_URL
@@ -18,7 +18,7 @@ BUILDS_URL = RELEASES_URL
 
 class UpdateWindow(QDialog):
     def __init__(self, owner):
-        super().__init__(owner, Qt.WindowType.Tool)
+        super().__init__(owner, WORK_WINDOW)
         self.owner = owner
         self.updater=getattr(owner,"updater",None)
         self.setWindowTitle('Seneca · Updates')

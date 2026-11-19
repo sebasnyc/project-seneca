@@ -1,7 +1,7 @@
 """Reviewed connection test and explicit disconnect/credential deletion."""
 from PySide6.QtCore import Qt,Signal
 from PySide6.QtWidgets import QDialog,QVBoxLayout,QLabel,QPushButton,QMessageBox
-from .theme import STYLE,PanelHeader,role
+from .theme import STYLE,PanelHeader,role, WORK_WINDOW
 from .tutor_core import Conversation
 from .tutor_transport import TutorTransport
 
@@ -9,7 +9,7 @@ from .tutor_transport import TutorTransport
 class ConnectionWindow(QDialog):
     tested=Signal(bool)
     def __init__(self,study):
-        super().__init__(study,Qt.WindowType.Tool);self.study=study
+        super().__init__(study,WORK_WINDOW);self.study=study
         self.setWindowTitle('Seneca · Connection');self.resize(540,650);self.setStyleSheet(STYLE)
         layout=QVBoxLayout(self);layout.addWidget(PanelHeader('Your AI connection','Connection','Choose, check, and stay in control.'))
         self.summary=QLabel();self.summary.setWordWrap(True);self.summary.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.summary)

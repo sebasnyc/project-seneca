@@ -21,10 +21,12 @@ def delete_scope(model,subject,topic=None):
     if topic:model.topic(subject,topic)
     original=deepcopy(model.data);record=model.subject(subject)
     topics={topic} if topic else {t['id'] for t in record['topics']}
-    if topic:record['topics']=[t for t in record['topics'] if t['id']!=topic]
+    if topic:
+        record['topics']=[t for t in record['topics'] if t['id']!=topic]
+        if 'learning_order' in record:record['learning_order']=[identity for identity in record['learning_order'] if identity!=topic]
     else:model.data['subjects']=[s for s in model.data['subjects'] if s['id']!=subject]
     links=[]
-    for field in ('tasks','documents','decks','attempts','sessions','resources','brain_notes','brain_boards','school_classes','school_blocks','school_captures'):
+    for field in ('tasks','documents','decks','attempts','sessions','resources','brain_notes','brain_boards','school_classes','school_blocks','school_captures','student_memory'):
         for item in model.data.get(field,[]):
             if (not topic and item.get('subject')==subject) or item.get('topic') in topics:
                 links.append((field,item['id'],item.get('subject'),item.get('topic')))
@@ -36,6 +38,10 @@ def delete_scope(model,subject,topic=None):
     removed_nodes=topics|({subject} if not topic else set())
     knowledge=[e for e in model.data.get('knowledge_links',[]) if e['from_id'] in removed_nodes or e['to_id'] in removed_nodes]
     model.data['knowledge_links']=[e for e in model.data.get('knowledge_links',[]) if e not in knowledge]
+    session=model.data.get('guided_session',{})
+    if session.get('subject')==subject and (not topic or session.get('topic')==topic):
+        if not topic:session['subject']=None
+        session['topic']=None
     draft=model.data.get('school_capture_draft',{})
     if draft.get('subject')==subject and (not topic or draft.get('topic')==topic):
         if not topic:draft['subject']=None

@@ -8,8 +8,8 @@ from .document_core import context
 
 
 class StudyRequest(QDialog):
-    def __init__(self,study,prompt,excerpts,review,parent=None):
-        super().__init__(parent);self.study=study;self.excerpts=excerpts;self.review=review;self.token=None
+    def __init__(self,study,prompt,excerpts,review,parent=None,*,mode='Explain'):
+        super().__init__(parent);self.study=study;self.excerpts=list(excerpts);self.submitted_excerpts=[];self.review=review;self.token=None;self.mode=mode
         self.setWindowTitle('Seneca · Generate study material');self.resize(680,720);self.setStyleSheet(STYLE);self.setWindowModality(Qt.WindowModality.ApplicationModal)
         layout=QVBoxLayout(self);note=QLabel('Review the task below. A cloud request shows its exact context before sending. Generated topics and answer keys need your review before they enter the workspace.');note.setWordWrap(True);layout.addWidget(note)
         self.prompt=QPlainTextEdit();self.prompt.setPlainText(prompt);self.prompt.setAccessibleName('Study generation task');layout.addWidget(self.prompt,1)
@@ -26,19 +26,20 @@ class StudyRequest(QDialog):
         if self.study.config is None:self.study.configure()
         if self.study.config is None:return
         from .study_window import RequestPreview
-        try:turn=Conversation().prepare(self.prompt.toPlainText(),'Explain',context(self.excerpts),len(self.excerpts))
+        try:turn=Conversation().prepare(self.prompt.toPlainText(),self.mode,context(self.excerpts),len(self.excerpts))
         except ValueError as error:self.status.setText(str(error));return
         config=self.study.config
         from .privacy import protect_turn
         try:turn,_=protect_turn(config,turn,self)
         except ValueError as error:self.status.setText(str(error));return
+        shared=self.excerpts
         if config.kind=='cloud':
             from dataclasses import replace
             from .privacy import scrub,policy
             terms=policy(self)['terms']+([config.api_key] if config.api_key else [])
-            self.excerpts[:]=[replace(e,text=scrub(e.text,terms)[0],name=scrub(e.name,terms)[0]) for e in self.excerpts]
+            shared=[replace(e,text=scrub(e.text,terms)[0],name=scrub(e.name,terms)[0]) for e in self.excerpts]
         if config.kind=='cloud' and RequestPreview(config,turn,self).exec()!=QDialog.DialogCode.Accepted:self.status.setText('Request cancelled. Nothing was sent.');return
-        self.token=turn.token;self.send.setEnabled(False);self.apply.setEnabled(False);self.status.setText('Generating from the reviewed task…');self.transport.send(config,turn)
+        self.submitted_excerpts=shared;self.token=turn.token;self.send.setEnabled(False);self.apply.setEnabled(False);self.status.setText('Generating from the reviewed task…');self.transport.send(config,turn)
     def success(self,token,result):
         if token!=self.token:return
         self.token=None;self.result.setPlainText(result);self.send.setEnabled(True);self.apply.setEnabled(True);self.status.setText('Review the generated content and answer keys. Nothing has been added automatically.')
@@ -50,7 +51,7 @@ class StudyRequest(QDialog):
         self.token=None;self.send.setEnabled(True);self.status.setText('Generation cancelled. Nothing was added.')
     def show_sources(self):
         from .document_window import SourceWindow
-        self.source_window=SourceWindow(self.excerpts,self.result.toPlainText(),self);self.source_window.show()
+        self.source_window=SourceWindow(self.submitted_excerpts if self.result.toPlainText() else self.excerpts,self.result.toPlainText(),self);self.source_window.show()
     def apply_result(self):
         try:self.review(self.result.toPlainText())
         except ValueError as error:self.status.setText(str(error));return

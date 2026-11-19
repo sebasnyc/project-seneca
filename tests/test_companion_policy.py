@@ -57,7 +57,13 @@ class CompanionPolicyTests(TestCase):
     def test_automatic_roaming_yields_to_study_pause_and_perch(self):
         base=dict(quiet=False,next_teleport=0,roaming=True,ready=True,user_paused=False,focused=False,student_activity='idle',perch=None,perch_pending=False,
                   controls=NS(isVisible=lambda:False),study=None,quick=None,workspace_view=None,security=None,menu=NS(isVisible=lambda:False),isVisible=lambda:True)
-        for field,value in [('quiet',True),('roaming',False),('ready',False),('user_paused',True),('focused',True),('student_activity','thinking'),('student_activity','listening'),('student_activity','speaking'),('perch',object()),('perch_pending',True),('controls',NS(isVisible=lambda:True)),('study',NS(isVisible=lambda:True)),('quick',NS(isVisible=lambda:True)),('workspace_view',NS(isVisible=lambda:True)),('security',NS(isVisible=lambda:True)),('isVisible',lambda:False)]:
+        visible=NS(isVisible=lambda:True,isMinimized=lambda:False)
+        for field,value in [('quiet',True),('roaming',False),('ready',False),('user_paused',True),('focused',True),('student_activity','thinking'),('student_activity','listening'),('student_activity','speaking'),('perch',object()),('perch_pending',True),('controls',visible),('study',visible),('quick',visible),('workspace_view',visible),('security',visible),('isVisible',lambda:False)]:
             calls=[];obj=NS(**(base|{field:value}),teleport_random=lambda:calls.append(True))
             CompanionWindow._roam(obj);self.assertEqual(calls,[],field)
         calls=[];obj=NS(**base,teleport_random=lambda:calls.append(True));CompanionWindow._roam(obj);self.assertEqual(calls,[True])
+        calls.clear()
+        obj.study=NS(isVisible=lambda:True,isMinimized=lambda:True)
+        obj.next_teleport=0
+        CompanionWindow._roam(obj)
+        self.assertEqual(calls,[True])

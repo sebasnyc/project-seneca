@@ -1,7 +1,7 @@
 """A small launcher, grouped preferences and a separate support panel."""
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QLabel,QCheckBox,QHBoxLayout,QPushButton,QComboBox,QGroupBox,QScrollArea,QWidget,QTabWidget,QLayout)
-from .theme import STYLE,PanelHeader,role
+from .theme import STYLE,PanelHeader,role, WORK_WINDOW
 
 
 def button(layout,text,callback,primary=False):
@@ -18,7 +18,7 @@ def toggle(layout,text,action):
 
 class ControlsWindow(QDialog):
     def __init__(self,owner):
-        super().__init__(owner,Qt.WindowType.Tool);self.owner=owner
+        super().__init__(owner,WORK_WINDOW);self.owner=owner
         self.setWindowTitle('Seneca · Menu');self.resize(430,550);self.setMinimumSize(360,360);self.setStyleSheet(STYLE)
         outer=QVBoxLayout(self);scroll=QScrollArea();scroll.setWidgetResizable(True);outer.addWidget(scroll);body=QWidget();body.setObjectName('settingsContent');scroll.setWidget(body)
         layout=QVBoxLayout(body);layout.setContentsMargins(22,18,22,18);layout.setSpacing(12)
@@ -33,7 +33,7 @@ class ControlsWindow(QDialog):
 
 class PreferencesWindow(QDialog):
     def __init__(self,owner):
-        super().__init__(owner,Qt.WindowType.Tool);self.owner=owner
+        super().__init__(owner,WORK_WINDOW);self.owner=owner
         self.setWindowTitle('Seneca · Settings');self.resize(570,640);self.setMinimumSize(430,360);self.setStyleSheet(STYLE)
         layout=QVBoxLayout(self);layout.addWidget(PanelHeader('Your preferences','Settings','A few choices. Your own pace.'))
         self.tabs=QTabWidget();layout.addWidget(self.tabs,1)
@@ -74,7 +74,7 @@ class PreferencesWindow(QDialog):
 
 class AboutWindow(QDialog):
     def __init__(self,owner):
-        super().__init__(owner,Qt.WindowType.Tool);self.setWindowTitle('Seneca · Help & About');self.resize(470,590);self.setMinimumSize(380,360);self.setStyleSheet(STYLE)
+        super().__init__(owner,WORK_WINDOW);self.setWindowTitle('Seneca · Help & About');self.resize(470,590);self.setMinimumSize(380,360);self.setStyleSheet(STYLE)
         outer=QVBoxLayout(self);scroll=QScrollArea();scroll.setWidgetResizable(True);outer.addWidget(scroll);body=QWidget();scroll.setWidget(body);layout=QVBoxLayout(body)
         from . import __version__
         layout.addWidget(PanelHeader('Support and updates','Help & About','Seneca '+__version__))

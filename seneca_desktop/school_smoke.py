@@ -62,14 +62,182 @@ class SchoolSmoke(QObject):
                 school.mode.setCurrentIndex(2);school.calendar_day();original_due=task['due']
                 plan=catch_up_plan(model.data,days=2,daily_minutes=90);apply_plan(model.data,plan);assert task['due']==original_due;school.refresh();school.blocks.setCurrentRow(0);school.start_block();assert w.focus_task and w.focus_task.get('school_block');study.focus.clock.started=None;study.focus.clock.left=0;w.record_focus();assert model.data['school_blocks'][0]['done']
                 self.mark('native check-in becomes a dated note; assignment checklist/board/calendar share status; reviewed plan preserves deadlines; synthetic completion updates the assigned block; class quiet boundaries work')
+                # Verify the redesigned entry points with today’s synthetic timetable.
+                noon=now_dt.replace(hour=12,minute=0,second=0,microsecond=0)
+                model.data['school_classes'].append({
+                    'id':key(),'name':'Biology seminar','subject':s['id'],'topic':t['id'],
+                    'meetings':[{'start':noon.isoformat(),'end':(noon+timedelta(minutes=50)).isoformat()}],
+                })
+                school.refresh()
+                at_noon=next(row for row in range(school.week_table.rowCount()) if school.week_table.verticalHeaderItem(row).text()=='12:00')
+                assert 'Biology seminar' in school.week_table.item(at_noon,noon.weekday()).text()
+                first_week=school.week_title.text()
+                school.move_week(1)
+                assert school.week_title.text()!=first_week
+                school.move_week(0)
+                assert school.week_title.text()==first_week
+                brain.refresh_views()
+                brain.map_focus.setCurrentIndex(brain.map_focus.findData(a['id']))
+                brain.map_depth.setCurrentIndex(1)
+                assert any(label.toPlainText()==b['title'] for label in brain.map_labels)
+                self.mark('weekly timetable shows dated classes and navigates weeks; focused note map shows the connected note')
+
+                from .practice_review import PracticeSources,PracticeReview
+                sources=PracticeSources(model.data,s['id'],t['id'],'Cell cycle',set(),b['id'],brain)
+                sources.passage.setPlainText('LOCAL WEB EXCERPT FIXTURE. Cell division follows DNA replication.')
+                sources.confirm()
+                assert len(sources.excerpts)==2 and sources.excerpts[1].document==b['id']
+                review=PracticeReview('quiz',[{'question':'LOCAL FIXTURE','choices':['Choice A','Choice B'],'answer':0,'explanation':'Fixture'}],sources.excerpts,brain)
+                review.entries[0][2].setCurrentIndex(1)
+                review.checked.setChecked(True)
+                review.confirm()
+                title,questions,checked=review.validated
+                assert checked and questions[0]['answer']==1
+                from dataclasses import asdict
+                model.add_deck(title,'quiz',questions,s['id'],t['id'],checked,[asdict(e) for e in sources.excerpts])
+                self.mark('practice accepts an explicitly selected note and a pasted web excerpt; the corrected answer and source snapshots save locally')
+
+                w.open_teach()
+                teach=w.teach
+                teach.course.setCurrentIndex(teach.course.findData(s['id']))
+                teach.topic.setCurrentIndex(teach.topic.findData(t['id']))
+                teach.question.setText('Why do chromosomes get copied before division?')
+                teach.explanation.setPlainText('ORIGINAL EXPLANATION FIXTURE')
+                teach.save_revision()
+                note=teach.saved_note()
+                assert note and 'ORIGINAL EXPLANATION FIXTURE' in note['original']['body']
+                teach.explanation.setPlainText('REVISED EXPLANATION FIXTURE')
+                teach.save_revision()
+                assert teach.saved_note()['id']==note['id'] and note['revisions']
+                from PySide6.QtTest import QTest
+                assert teach.windowFlags() & Qt.WindowType.WindowMinimizeButtonHint
+                teach.showMinimized()
+                QTest.qWait(450 if sys.platform=='darwin' else 60)
+                w.open_teach()
+                for _ in range(30):
+                    if not teach.isMinimized() and teach.isVisible():break
+                    QTest.qWait(50)
+                assert not teach.isMinimized() and teach.isVisible()
+                assert teach.explanation.toPlainText()=='REVISED EXPLANATION FIXTURE'
+                self.mark('Teach Seneca saves original and revised student explanations to Second Brain; minimizing and reopening retains the editor')
+                w.open_learning('ask',s['id'],t['id'])
+                learning=w.learning
+                aid=Qt.ItemDataRole.UserRole
+                topic2=model.add_topic(s['id'],'Mitosis')
+                from .brain_core import add_relationship
+                add_relationship(model.data,t['id'],topic2['id'],'prerequisite')
+                physics=model.add_subject('Physics · LOCAL QA')
+                pnote=new_note(model.data,'Reproduction patterns','Replication checkpoints and division fidelity matter in both models.',physics['id'])
+                brain.open_note(b['id'])
+                brain.body.setPlainText('Replication checkpoints keep division fidelity high.')
+                assert brain.save()
+                learning.refresh_courses(s['id'],t['id'])
+                item=next(learning.source_list.item(i) for i in range(learning.source_list.count()) if learning.source_list.item(i).data(aid)==b['id'])
+                item.setCheckState(Qt.CheckState.Checked)
+                learning.query.setText('replication checkpoints')
+                learning.find_passages()
+                assert learning.matches and learning.matches[0].document==b['id'] and 'division fidelity' in learning.passage_text.toPlainText()
+                learning.query.setText('unmatched moon landing')
+                learning.find_passages()
+                assert not learning.matches and 'No matching evidence' in learning.status.text()
+                deck=model.data['decks'][-1]
+                model.attempt(deck['id'],0,0)
+                model.attempt(deck['id'],0,0)
+                learning.activate('gaps',s['id'],t['id'])
+                assert '2/2 recent misses' in learning.gap_list.item(0).text()
+                self.mark('selected passages open locally, unmatched queries report insufficient evidence and two reviewed-key errors surface as a gap')
+
+                learning.activate('inbox',s['id'],t['id'])
+                learning.capture.setPlainText('Preserve this complete inbox quote.')
+                learning.capture_source.setText('Class handout page 2')
+                learning.capture_quote()
+                learning.inbox.setCurrentRow(0)
+                learning.file_capture()
+                assert any(n['topic']==t['id'] and 'Class handout page 2' in n['body'] for n in model.data['brain_notes'])
+                learning.activate('writing',s['id'],t['id'])
+                learning.writing_title.setText('A writing project')
+                learning.writing.setPlainText('# Claim without support')
+                learning.check_writing()
+                assert 'Claim without support' in learning.writing_review.toPlainText()
+                learning.save_writing()
+                learning.writing.appendPlainText('A second version')
+                learning.compare_writing()
+                assert '+A second version' in learning.writing_review.toPlainText()
+                learning.save_writing()
+                assert learning.writing_original()['revisions']
+                self.mark('capture keeps its reference when filed, and Writing studio flags missing citations and saves revisions')
+
+                memory={'id':key(),'kind':'Goal','body':'Improve explanations','subject':s['id'],'topic':None,'provenance':'Entered by you'}
+                model.data['student_memory']=[memory]
+                learning.activate('memory',s['id'])
+                assert 'Improve explanations' in learning.memory.item(0).text()
+                learning.activate('path',s['id'],t['id'])
+                learning.path_budget.setCurrentIndex(1)
+                # Clear timed fixture classes for the offline session and path.
+                timed_classes=model.data['school_classes'];model.data['school_classes']=[]
+                learning.refresh_path()
+                assert [learning.path_list.item(i).data(aid) for i in range(2)]==[t['id'],topic2['id']]
+                learning.activate('session',s['id'],t['id'])
+                learning.plan_session()
+                assert learning.session['deck']==deck['id'] and learning.session['left']==900
+                learning.start_session()
+                assert learning.running_session and w.updater.busy()
+                learning.pause_session()
+                learning.session_next.setPlainText('Practice the next stage.')
+                learning.finish_session()
+                assert model.topic(s['id'],t['id'])['checkpoint']=='Practice the next stage.' and not learning.session
+                model.data['school_classes']=timed_classes
+                self.mark('course paths respect prerequisites, guided sessions pause and save a checkpoint, and memories show editable provenance')
+
+                learning.activate('lab',s['id'],t['id'])
+                learning.prediction.setText('Seven')
+                assert learning.run_lab()=='y = 7'
+                learning.save_lab()
+                learning.activate('connections')
+                learning.find_connections()
+                idx=next(i for i,(_,_,_,pair) in enumerate(learning.connection_rows) if set(pair)=={b['id'],pnote['id']})
+                learning.connections.setCurrentRow(idx)
+                assert 'division fidelity' in learning.connection_evidence.toPlainText()
+                learning.resolve_connection(True)
+                assert any({e['from_id'],e['to_id']}=={b['id'],pnote['id']} for e in model.data['knowledge_links'])
+                w.open_group()
+                group=w.group
+                from .group_core import Room,request
+                from dataclasses import replace
+                room=Room('127.0.0.1','LOCAL QA ROOM','Host')
+                try:
+                    invite=room.issue()
+                    joined=request(invite,'join',alias='Student')
+                    guest=replace(invite,token=joined['session'])
+                    room.act(None,'share',{'material':{'type':'note','title':'Review together','body':'No profile data here.'}})
+                    peer=request(guest,'message',body='Reviewed the note.')
+                    group.render(peer)
+                    group.materials.setCurrentRow(0)
+                    assert 'No profile data here.' in group.content.toPlainText()
+                    room.remove(joined['members'][0]['id'])
+                    try:
+                        request(guest,'state')
+                    except PermissionError:
+                        pass
+                    else:
+                        raise AssertionError('Removed guest still had room access')
+                finally:
+                    room.close()
+                self.mark('three concept lab options include a plotted offline function, inspected cross-course evidence creates a graph link, and a local TLS room restricts selected content to active guests')
                 w.open_personal();w.personal.accent.setCurrentText('Solar gold');w.personal.pose.setCurrentIndex(1);w.personal.rewards.setChecked(True);w.personal.save();assert w.profile.data['personal_touches']['accent']=='Solar gold';assert w.profile.data['personal_touches']['earned']
                 from .backup_core import encode,decode,read_backup,write_backup
                 from .backup_crypto import encrypt
                 w.save_all();backup=encode(w.profile.data);backup_path=Path(temp)/'school.seneca-backup';write_backup(str(backup_path),encrypt(backup,'SCHOOL QA password'));assert read_backup(str(backup_path),'SCHOOL QA password')==decode(backup)
-                again=SavedState(root=temp,protection=protection);assert again.data['workspace']['brain_notes'][0]['body']==a['body'] and again.data['workspace']['school_captures'];assert again.data['workspace']['brain_boards'];assert again.data['personal_touches']['pose']=='sit'
+                again=SavedState(root=temp,protection=protection);assert again.data['workspace']['brain_notes'][0]['body']==a['body'] and again.data['workspace']['school_captures'];assert again.data['workspace']['brain_boards'];assert decode(backup)['workspace']['student_memory'][0]['id']==memory['id'];assert again.data['personal_touches']['pose']=='sit'
                 self.mark('new note/board/timetable/capture/plan data roundtrip through a real password backup and protected reload; cosmetic preferences and earned effort milestones persist')
                 self.output.parent.mkdir(parents=True,exist_ok=True);brain.refresh_list();brain.refresh_views();brain.tabs.setCurrentIndex(0);brain.show();QApplication.processEvents();brain.grab().save(str(self.output.with_name(self.output.stem+'-notes.png')));brain.tabs.setCurrentIndex(2);QApplication.processEvents();brain.grab().save(str(self.output.with_name(self.output.stem+'-map.png')))
                 school.show();school.tabs.setCurrentIndex(2);school.mode.setCurrentIndex(1);QApplication.processEvents();school.grab().save(str(self.output.with_name(self.output.stem+'-assignments.png')));school.tabs.setCurrentIndex(3);QApplication.processEvents();school.grab().save(str(self.output.with_name(self.output.stem+'-plan.png')))
+                school.tabs.setCurrentIndex(0)
+                w.open_today()
+                w.open_study()
+                for key,panel in [('timetable',school),('today',w.today),('mainframe',study),('teach',teach),('learning',learning)]:
+                    QApplication.processEvents()
+                    assert panel.grab().save(str(self.output.with_name(self.output.stem+'-'+key+'.png')))
                 w.save_all();w.study.shutdown();w.study.profile=None;w.profile.timer.stop();w.profile=None
             self.report['status']='passed'
         except Exception as error:self.report.update(status='failed',error=type(error).__name__+': '+str(error),trace=traceback.format_exc())

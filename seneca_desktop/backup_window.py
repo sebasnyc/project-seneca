@@ -2,14 +2,14 @@
 import json
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QDialog,QVBoxLayout,QLabel,QPushButton,QFileDialog,QPlainTextEdit,QDialogButtonBox,QCheckBox,QLineEdit,QFormLayout
-from .theme import STYLE,PanelHeader,role
+from .theme import STYLE,PanelHeader,role, WORK_WINDOW
 from .profile import ProfileError
 from .backup_core import encode,read_backup,write_backup,merge
 
 
 class BackupWindow(QDialog):
     def __init__(self,owner):
-        super().__init__(owner,Qt.WindowType.Tool);self.owner=owner;self.setWindowTitle('Seneca · Backup and restore');self.resize(590,500);self.setStyleSheet(STYLE)
+        super().__init__(owner,WORK_WINDOW);self.owner=owner;self.setWindowTitle('Seneca · Backup and restore');self.resize(590,500);self.setStyleSheet(STYLE)
         layout=QVBoxLayout(self);layout.addWidget(PanelHeader('Your work, kept close','Backup','Keep a copy. Carry your studies with you.'))
         note=QLabel('Export subjects, documents, assignments, practice schedules, chats and note drafts. Password protection is on by default. Keep the password: it cannot be recovered. Saved AI/Fish/transcription keys and all connection, device, startup and update settings are excluded. Restoring merges a separate copy without replacing your existing work or connections.');note.setWordWrap(True);layout.addWidget(note)
         self.protect=QCheckBox('Protect exported backups with a password');self.protect.setChecked(True);layout.addWidget(self.protect)
@@ -88,5 +88,6 @@ class BackupWindow(QDialog):
             if self.owner.brain.board_window:self.owner.brain.board_window.close();self.owner.brain.board_window=None
             self.owner.brain.refresh_scope();self.owner.brain.refresh_list();self.owner.brain.refresh_views()
         if self.owner.school:self.owner.school.refresh()
+        if getattr(self.owner,'learning',None):self.owner.learning.load_session();self.owner.learning.refresh_courses()
         if self.owner.course_view:self.owner.course_view.refresh()
         self.owner.refresh_class_quiet()

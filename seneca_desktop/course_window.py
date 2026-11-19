@@ -3,14 +3,14 @@ from datetime import datetime
 from copy import deepcopy
 from PySide6.QtCore import Qt,QDateTime
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QComboBox,QPushButton,QTabWidget,QWidget,QPlainTextEdit,QListWidget,QListWidgetItem,QInputDialog,QMessageBox,QFileDialog,QDateTimeEdit,QSpinBox,QFormLayout,QDialogButtonBox,QCheckBox,QScrollArea,QLayout,QToolButton,QMenu)
-from .theme import STYLE,PanelHeader,role
+from .theme import STYLE,PanelHeader,role, WORK_WINDOW
 from .workspace_core import key,text
 from .course_core import LEVELS,APPROACHES,make_revision,study_pack
 
 
 class CourseWindow(QDialog):
     def __init__(self,owner):
-        super().__init__(owner,Qt.WindowType.Tool);self.owner=owner;self.loading=False;self.player=None;self.lookup=None
+        super().__init__(owner,WORK_WINDOW);self.owner=owner;self.loading=False;self.player=None;self.lookup=None
         self.setWindowTitle('Seneca · My courses');self.resize(900,760);self.setMinimumSize(600,450);self.setStyleSheet(STYLE)
         layout=QVBoxLayout(self);layout.addWidget(PanelHeader('A place for your learning','Courses','Continue at your own pace.'))
         row=QHBoxLayout();self.courses=QComboBox();self.courses.setAccessibleName('Saved courses');self.courses.currentIndexChanged.connect(self.select_course);row.addWidget(self.courses,1)
@@ -21,6 +21,10 @@ class CourseWindow(QDialog):
         row=QHBoxLayout();self.button('Manage classes && study material',owner.open_workspace,row)
         more=QToolButton();more.setText('Course actions');more.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup);menu=QMenu(more)
         for name,callback in [('Import syllabus',owner.open_syllabus),('Export revision pack',self.export_revision),('Share study pack',self.export_pack)]:menu.addAction(name,callback)
+        menu.addAction('Adaptive course path',lambda:self.owner.open_learning('path',*self.selection()))
+        menu.addAction('Learning gaps',lambda:self.owner.open_learning('gaps',*self.selection()))
+        menu.addAction('Concept lab',lambda:self.owner.open_learning('lab',*self.selection()))
+        menu.addAction('Writing studio',lambda:self.owner.open_learning('writing',*self.selection()))
         more.setMenu(menu);row.addWidget(more);layout.addLayout(row)
         self.tabs.currentChanged.connect(self.remember_tab)
         self.status=role(QLabel('Your courses stay on this PC and resume when you return.'),'status');self.status.setWordWrap(True);self.status.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.status)

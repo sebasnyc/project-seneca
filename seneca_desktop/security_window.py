@@ -5,7 +5,7 @@ from PySide6.QtWidgets import QDialog,QVBoxLayout,QHBoxLayout,QLabel,QPlainTextE
 from .security_core import SCRIPTS,hash_plan,hash_file
 from .windows_tools import powershell
 from .tool_files import ToolCancelled
-from .theme import STYLE,PanelHeader
+from .theme import STYLE,PanelHeader, WORK_WINDOW
 
 
 class SecurityRunner(QObject):
@@ -70,7 +70,7 @@ class SecurityRunner(QObject):
 
 class SecurityWindow(QDialog):
     def __init__(self,owner):
-        super().__init__(owner,Qt.WindowType.Tool);self.setWindowTitle('Seneca · Security terminal');self.resize(760,670);self.setMinimumSize(530,450);self.setStyleSheet(STYLE)
+        super().__init__(owner,WORK_WINDOW);self.setWindowTitle('Seneca · Security terminal');self.resize(760,670);self.setMinimumSize(530,450);self.setStyleSheet(STYLE)
         self.runner=SecurityRunner(self);self.token=None
         self.runner.result.connect(self.receive);self.runner.error.connect(self.failure)
         layout=QVBoxLayout(self);layout.addWidget(PanelHeader('Local device checks','Security','Know what your device reports.'))

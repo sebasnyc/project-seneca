@@ -1,4 +1,4 @@
-# Project Seneca — Student Prototype 0.11.1
+# Project Seneca — Student Prototype 0.12.0
 
 An original student-first desktop companion.
 
@@ -16,7 +16,7 @@ The ivory-and-gold cyberpunk interface uses **Roguepunk** for headings and **Oxa
 
 ## Desktop app builds
 
-**[Download Seneca 0.11.1](https://github.com/sebasnyc/project-seneca-downloads/releases/tag/v0.11.1).** Choose the Windows x64 Setup/portable ZIP, Apple Silicon `macOS-arm64.zip`, or Intel `macOS-x86_64.zip`. Windows and Mac select separate update assets; Mac never receives a Windows installer. Both Mac downloads passed their individual frozen-app checks and require macOS 14 or newer. See [Mac setup and acceptance](MACOS_PACKAGING.md) for the declared OS minimum and first-launch instructions.
+**[Download the latest Seneca release](https://github.com/sebasnyc/project-seneca-downloads/releases/latest).** Choose the Windows x64 Setup/portable ZIP, Apple Silicon `macOS-arm64.zip`, or Intel `macOS-x86_64.zip`. Windows and Mac select separate update assets; Mac never receives a Windows installer. Both Mac downloads passed their individual frozen-app checks and require macOS 14 or newer. See [Mac setup and acceptance](MACOS_PACKAGING.md) for the declared OS minimum and first-launch instructions.
 
 For Windows packaging details, see [WINDOWS_PACKAGING.md](WINDOWS_PACKAGING.md). The **Windows package** workflow creates a portable ZIP and per-user installer, then checks the actual standalone and installed executables. Builds remain unsigned prototype candidates, with real Windows 11 acceptance tracked separately.
 
@@ -71,6 +71,18 @@ If the renderer fails, a native recovery window offers Retry, Safe mode/Settings
 ## Connect an AI tutor
 
 Seneca starts **disconnected**. The avatar and focus timer work without an AI service. Optional voice transcription uses a separate, explicitly configured service. Tutoring uses the provider you configure; Seneca does not generate placeholder answers or connect automatically.
+
+### Studying in 0.12
+
+I redesigned the companion as Moonstone, keeping Seneca’s two-legged silhouette, ivory shell and gold details. Today, Mainframe and the weekly timetable now have clearer navigation. Regular work windows can minimize and reopen to the same draft.
+
+- **Today** opens Study with me with 15-, 30- or 60-minute sessions, the capture inbox, and live study rooms for classmates on the same local network. Rooms use one-time invites and keep individual practice local.
+- **Second Brain** searches checked notes and documents for exact passages, keeps Teach Seneca revisions, and lets me follow or create links on the map after inspecting evidence. **Across classes** suggests connections between two source passages.
+- **Course actions** opens the adaptive course path, learning-gap coach, writing studio and interactive concept lab. **Mainframe → Memory for next send** lets me review and select individually saved goals and preferences.
+- **Practice** accepts checked notes and documents, pasted passages and exercises from a selected public OpenStax page. I can edit the questions and answer key before saving. **Add screen text** takes one reviewed snapshot. Extracting text from it requires local Tesseract, and I can type or paste corrections.
+- A reviewed microphone transcript can request Calculator or Notepad on Windows, and Calculator or TextEdit on macOS. Seneca asks before opening or closing an app. On macOS the system may request Automation permission for closing. Voice capture and AI provider sends still use their own review steps.
+
+[Student experience review and remaining acceptance checks](PRODUCT_REVIEW.md)
 
 ### Free cloud tutoring with OpenRouter
 

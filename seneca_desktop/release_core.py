@@ -10,6 +10,10 @@ REQUIRED.update({'seneca_desktop/'+n+'.py' for n in ['backup_crypto','course_cor
 REQUIRED.update({'THIRD_PARTY_LICENSES/cryptography-LICENSE','THIRD_PARTY_LICENSES/cryptography-LICENSE.APACHE','THIRD_PARTY_LICENSES/cryptography-LICENSE.BSD','THIRD_PARTY_LICENSES/cffi-LICENSE','THIRD_PARTY_LICENSES/pycparser-LICENSE'})
 REQUIRED.update({'seneca_desktop/'+n+'.py' for n in ['brain_core','brain_window','board_window','school_core','school_window','personal_window','exchange_files','school_smoke']})
 REQUIRED.update({'THIRD_PARTY_LICENSES/JSON-Canvas-FORMAT-NOTICE.txt','THIRD_PARTY_LICENSES/tzdata-LICENSE','THIRD_PARTY_LICENSES/tzdata-LICENSE_APACHE'})
+REQUIRED.update({'seneca_desktop/'+name+'.py' for name in (
+    'app_commands','graph_layout','group_core','group_window','learning_core','learning_window',
+    'open_practice','practice_review','screen_context','teach_window')})
+REQUIRED.add('websrc/moonstone.js')
 SKIP={'.venv','node_modules','__pycache__','.git','build','dist'}
 MANIFEST='RELEASE_MANIFEST.json'
 

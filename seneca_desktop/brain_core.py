@@ -151,7 +151,7 @@ def timeline(data):
 
 
 def clean_extended(raw,unique,refs,known_nodes,known_docs):
-    from .backup_core import items,ident,string,name,date
+    from .backup_core import items,ident,string,name,date,excerpt
     result={};notes=[]
     for n in items(raw.get('brain_notes',[]),1000):
         r={'id':unique(n.get('id')),'title':name(n.get('title'),120),'body':string(n.get('body',''),40000),**refs(n),'tags':clean_tags(n.get('tags',[])),'source_ids':[ident(v) for v in items(n.get('source_ids',[]),20)],'created_at':date(n.get('created_at')),'updated_at':date(n.get('updated_at')),'origin':n.get('origin','student'),'revisions':[],'interpretations':[]}
@@ -160,7 +160,13 @@ def clean_extended(raw,unique,refs,known_nodes,known_docs):
         def revision(v):return {'title':name(v.get('title'),120),'body':string(v.get('body',''),40000),'when':date(v.get('when'))}
         r['original']=revision(n.get('original',{'title':r['title'],'body':r['body'],'when':r['created_at']}))
         r['revisions']=[revision(v) for v in items(n.get('revisions',[]),19)]
-        for a in items(n.get('interpretations',[]),20):r['interpretations'].append({'id':unique(a.get('id')),'body':string(a.get('body'),40000),'when':date(a.get('when')),'chat':ident(a.get('chat')),'label':string(a.get('label','Tutor response'),120)})
+        for a in items(n.get('interpretations',[]),20):
+            interpretation={'id':unique(a.get('id')),'body':string(a.get('body'),40000),'when':date(a.get('when')),
+                            'label':string(a.get('label','Tutor response'),120)}
+            if 'chat' in a:interpretation['chat']=ident(a['chat'])
+            if 'sources' in a:interpretation['sources']=[excerpt(e) for e in items(a['sources'],6)]
+            if 'chat' not in interpretation and 'sources' not in interpretation:raise ValueError('Invalid note interpretation.')
+            r['interpretations'].append(interpretation)
         notes.append(r)
     result['brain_notes']=notes;known_nodes=known_nodes|{n['id'] for n in notes}
     result['knowledge_links']=[]

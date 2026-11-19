@@ -1,18 +1,18 @@
 """A local school day: timetable, quick capture, assignment views and reviewed replanning."""
-from datetime import datetime,timedelta
+from datetime import datetime,time,timedelta
 from PySide6.QtCore import Qt,QDate,QDateTime,QTime,QMimeData
 from PySide6.QtGui import QDrag
-from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QFormLayout,QLabel,QPushButton,QComboBox,QSpinBox,QTabWidget,QWidget,QListWidget,QListWidgetItem,QTreeWidget,QTreeWidgetItem,QCalendarWidget,QStackedWidget,QPlainTextEdit,QLineEdit,QDateTimeEdit,QDateEdit,QTimeEdit,QDialogButtonBox,QCheckBox,QMessageBox,QFileDialog,QInputDialog,QScrollArea,QLayout,QAbstractItemView)
-from .theme import STYLE,PanelHeader,role
+from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QFormLayout,QLabel,QPushButton,QComboBox,QSpinBox,QTabWidget,QWidget,QListWidget,QListWidgetItem,QTreeWidget,QTreeWidgetItem,QCalendarWidget,QStackedWidget,QPlainTextEdit,QLineEdit,QDateTimeEdit,QDateEdit,QTimeEdit,QDialogButtonBox,QCheckBox,QMessageBox,QFileDialog,QInputDialog,QScrollArea,QLayout,QAbstractItemView,QHeaderView,QTableWidget,QTableWidgetItem)
+from .theme import WORK_WINDOW,WORKSPACE_STYLE,PanelHeader,role,workspace_card
 from .school_core import DAYS,manual_class,import_ics,meetings,catch_up_plan,apply_plan,aware
 from .brain_core import new_note,stamp
 from .workspace_core import key,text
 
 class SchoolWindow(QDialog):
     def __init__(self,owner):
-        super().__init__(owner,Qt.WindowType.Tool);self.owner=owner;self.loading=False;self.active_assignment=None
-        self.setWindowTitle('Seneca · My school day');self.resize(940,800);self.setMinimumSize(650,500);self.setStyleSheet(STYLE)
-        layout=QVBoxLayout(self);layout.addWidget(PanelHeader('Room for real life','School day','A realistic next step, with room to breathe.'))
+        super().__init__(owner,WORK_WINDOW);self.owner=owner;self.loading=False;self.active_assignment=None
+        self.setWindowTitle('Seneca · School Day');self.resize(1080,800);self.setMinimumSize(650,500);self.setStyleSheet(WORKSPACE_STYLE)
+        layout=QVBoxLayout(self);layout.addWidget(PanelHeader('Study workspace','School Day','Your week at a glance.'))
         self.tabs=QTabWidget();layout.addWidget(self.tabs,1);self.build_timetable();self.build_capture();self.build_assignments();self.build_plan()
         self.status=role(QLabel('Classes and planning stay local. New plans require review; assignment deadlines are never moved automatically.'),'status');self.status.setWordWrap(True);self.status.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.status)
         self.refresh()
@@ -28,11 +28,81 @@ class SchoolWindow(QDialog):
         for s in self.data['subjects']:combo.addItem(s['name'],s['id'])
         combo.setCurrentIndex(max(0,combo.findData(selected)))
     def build_timetable(self):
-        layout=self.page('Timetable');layout.addWidget(QLabel('Next seven days · calendar import is a selected local file, not account access. Class meetings include their actual dates.'))
-        self.classes=QListWidget();layout.addWidget(self.classes,1)
+        layout=self.page('Timetable')
+        self.week_offset=0
+        week_bar=QHBoxLayout()
+        self.button(week_bar,'‹ Previous week',lambda:self.move_week(-1))
+        self.week_title=role(QLabel(),'cardTitle')
+        self.week_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        week_bar.addWidget(self.week_title,1)
+        self.button(week_bar,'This week',lambda:self.move_week(0))
+        self.button(week_bar,'Next week ›',lambda:self.move_week(1))
+        layout.addLayout(week_bar)
+        body=QHBoxLayout()
+        self.week_table=QTableWidget(0,7)
+        self.week_table.setAccessibleName('Weekly class and focus timetable')
+        self.week_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.week_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        self.week_table.horizontalHeader().setMinimumSectionSize(60)
+        self.week_table.setMinimumHeight(232)
+        body.addWidget(self.week_table,1)
+        card,plan=workspace_card('Catch-up plan')
+        card.setMaximumWidth(230)
+        self.plan_summary=role(QLabel(),'reading')
+        self.plan_summary.setTextFormat(Qt.TextFormat.PlainText)
+        self.plan_summary.setWordWrap(True)
+        plan.addWidget(self.plan_summary)
+        plan.addStretch()
+        role(self.button(plan,'Review plan…',lambda:self.tabs.setCurrentIndex(3)),'primary')
+        body.addWidget(card)
+        layout.addLayout(body,1)
+        layout.addWidget(role(QLabel('Class meetings'),'section'))
+        self.classes=QListWidget()
+        self.classes.setMaximumHeight(94)
+        layout.addWidget(self.classes)
         row=QHBoxLayout();self.button(row,'Add weekly class',self.add_class);self.button(row,'Import calendar (.ics)',self.import_calendar);self.button(row,'Link class to course',self.link_class);layout.addLayout(row)
         row=QHBoxLayout();self.button(row,'Edit selected meeting',self.edit_meeting);self.button(row,'Remove class series',self.remove_class);self.button(row,'Capture selected class',self.capture_class);layout.addLayout(row)
         self.class_quiet=QCheckBox('Keep the companion quiet during classes');self.class_quiet.setChecked(self.data.get('school_preferences',{}).get('quiet_during_class',False));self.class_quiet.toggled.connect(self.save_preferences);layout.addWidget(self.class_quiet)
+
+    def move_week(self,step):
+        self.week_offset=max(-52,min(52,self.week_offset+step)) if step else 0
+        self.refresh()
+
+    def week_start(self, now):
+        first=now.date()-timedelta(days=now.weekday())+timedelta(weeks=self.week_offset)
+        return datetime.combine(first,time.min).astimezone()
+
+    def refresh_week(self,now):
+        from PySide6.QtGui import QColor
+        start=self.week_start(now)
+        dates=[start.date()+timedelta(days=i) for i in range(7)]
+        end=datetime.combine(start.date()+timedelta(days=7),time.min).astimezone()
+        self.week_title.setText(f'{dates[0]:%b %d} – {dates[-1]:%b %d, %Y}')
+        blocks=[b for b in self.data.get('school_blocks',[]) if not b.get('done')]
+        slots={}
+        rows=[(m['name'],m['start'],m['end'],False) for m in meetings(self.data,start,end)]
+        rows.extend((b['name'],aware(b['start']),aware(b['end']),True) for b in blocks if start<=aware(b['start'])<end)
+        for name,begins,ends,focus in sorted(rows,key=lambda row:row[1]):
+            local=max(begins.astimezone(),start)
+            day=(local.date()-start.date()).days
+            if 0<=day<7:
+                slots.setdefault((local.hour,day),[]).append((name,begins.astimezone(),ends.astimezone(),focus))
+        first=min([8,*[hour for hour,_ in slots]])
+        last=max([17,*[hour for hour,_ in slots]])
+        self.week_table.clearContents()
+        self.week_table.setRowCount(last-first+1)
+        self.week_table.setHorizontalHeaderLabels([f'{d:%a %d}' for d in dates])
+        self.week_table.setVerticalHeaderLabels([f'{hour:02d}:00' for hour in range(first,last+1)])
+        for (hour,day),items in slots.items():
+            lines=[f'{begins:%H:%M}–{ends:%H:%M}\n{"Focus · " if focus else ""}{name}' for name,begins,ends,focus in items]
+            cell=QTableWidgetItem('\n\n'.join(lines))
+            cell.setToolTip(cell.text())
+            cell.setBackground(QColor('#d9ece7' if all(item[3] for item in items) else '#f2e5c7'))
+            cell.setForeground(QColor('#3a362d'))
+            self.week_table.setItem(hour-first,day,cell)
+        self.week_table.resizeRowsToContents()
+        upcoming=sorted((b for b in blocks if aware(b['end'])>now),key=lambda b:aware(b['start']))[:3]
+        self.plan_summary.setText('\n\n'.join(f'{b["name"]}\n{aware(b["start"]).astimezone():%a %H:%M} · {b["minutes"]} min' for b in upcoming) or 'No upcoming study blocks. Review a plan to schedule time around class.')
     def add_class(self):
         d=QDialog(self);d.setWindowTitle('Add weekly class');form=QFormLayout(d);name=QLineEdit();course=QComboBox();self.subjects(course);weekday=QComboBox();weekday.addItems(DAYS);weekday.setCurrentIndex(QDate.currentDate().dayOfWeek()-1)
         start=QTimeEdit(QTime(9,0));end=QTimeEdit(QTime(10,0));start.setDisplayFormat('HH:mm');end.setDisplayFormat('HH:mm');first=QDateEdit(QDate.currentDate());last=QDateEdit(QDate.currentDate().addDays(112));first.setCalendarPopup(True);last.setCalendarPopup(True)
@@ -206,13 +276,17 @@ class SchoolWindow(QDialog):
         if task:task['minutes']=max(0,task['minutes']-b['minutes'])
         self.owner.save_workspace();self.refresh()
     def refresh(self,*_):
-        self.loading=True;now=datetime.now().astimezone();end=now+timedelta(days=7);self.classes.clear()
+        self.loading=True;now=datetime.now().astimezone()
+        start=self.week_start(now)
+        end=datetime.combine(start.date()+timedelta(days=7),time.min).astimezone()
+        self.refresh_week(now)
+        self.classes.clear()
         for c in self.data.get('school_classes',[]):
             visible=False
             for index,m in enumerate(c['meetings']):
                 a=aware(m['start']);b=aware(m['end'])
-                if a<end and b>now:item=QListWidgetItem(a.astimezone().strftime('%a %b %d %H:%M')+'–'+b.astimezone().strftime('%H:%M')+' · '+c['name']);item.setData(Qt.ItemDataRole.UserRole,(c['id'],index));self.classes.addItem(item);visible=True
-            if not visible:item=QListWidgetItem(c['name']+' · no meeting in the next seven days');item.setData(Qt.ItemDataRole.UserRole,(c['id'],0));self.classes.addItem(item)
+                if a<end and b>start:item=QListWidgetItem(a.astimezone().strftime('%a %b %d %H:%M')+'–'+b.astimezone().strftime('%H:%M')+' · '+c['name']);item.setData(Qt.ItemDataRole.UserRole,(c['id'],index));self.classes.addItem(item);visible=True
+            if not visible and c['meetings']:item=QListWidgetItem(c['name']+' · no meeting this week');item.setData(Qt.ItemDataRole.UserRole,(c['id'],0));self.classes.addItem(item)
         draft=self.data.get('school_capture_draft',{});self.subjects(self.capture_course,draft.get('subject'));self.clicked.setPlainText(draft.get('clicked',''));self.unclear.setPlainText(draft.get('unclear',''));self.next.setPlainText(draft.get('next',''))
         self.tasks.clear()
         for c in self.columns:c.clear()

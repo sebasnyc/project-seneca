@@ -60,6 +60,43 @@ QToolTip {background:#302e29;color:#fff0ce;border:1px solid #c09a50;padding:6px;
 '''
 STYLE = STYLE.replace('$ASSET_DIR', (Path(__file__).resolve().parent / 'assets' / 'interface').as_posix())
 
+WORK_WINDOW = Qt.WindowType.Window | Qt.WindowType.WindowMinimizeButtonHint | Qt.WindowType.WindowCloseButtonHint
+
+WORKSPACE_STYLE = STYLE + """
+QFrame[role="card"] {background:#fffcf5;border:1px solid #d7c6a0;border-radius:10px;}
+QFrame[role="resume"] {background:#f5ebd5;border:1px solid #c5a260;border-radius:10px;}
+QLabel[role="cardTitle"] {color:#493719;font-size:18px;font-weight:600;}
+QLabel[role="cardTitle"], QLabel[role="reading"] {font-family:"Segoe UI","Helvetica Neue","DejaVu Sans";}
+QLabel[role="reading"] {font-size:14px;}
+QLabel[role="muted"] {font-family:"Segoe UI","Helvetica Neue","DejaVu Sans";}
+QListWidget[role="flat"] {background:transparent;border:0;border-radius:4px;}
+QPushButton[role="primary"] {background:#5b421c;color:#fff8e5;border:1px solid #a27b35;border-radius:6px;}
+QPushButton[role="primary"]:hover {background:#755723;}
+QPushButton[role="primary"]:focus {border:2px solid #39858a;}
+QPushButton[role="primary"]:disabled {background:#dedbd2;color:#655e50;}
+QPlainTextEdit#teachExplanation, QPlainTextEdit#sourcePassage {font-family:"Segoe UI","Helvetica Neue","DejaVu Sans";font-size:15px;}
+"""
+
+
+def workspace_card(title, kind='card'):
+    frame = role(QFrame(), kind)
+    layout = QVBoxLayout(frame)
+    layout.setContentsMargins(14, 12, 14, 12)
+    layout.setSpacing(8)
+    heading = role(QLabel(title), 'cardTitle')
+    heading.setTextFormat(Qt.TextFormat.PlainText)
+    heading.setWordWrap(True)
+    layout.addWidget(heading)
+    return frame, layout
+
+
+def restore_window(window):
+    if window.isMinimized():
+        window.setWindowState(window.windowState() & ~Qt.WindowState.WindowMinimized)
+    window.show()
+    window.raise_()
+    window.activateWindow()
+
 
 def role(widget, name):
     widget.setProperty('role', name)

@@ -1,4 +1,54 @@
-# Seneca roadmap position — prototype 0.7
+# Seneca roadmap
+
+## Study roadmap for 0.12.0
+
+Seneca already has linked notes, reviewed document imports, quizzes, a timetable, a catch-up planner, avatar chat, protected local storage, and Windows and Mac builds. Connect those features around one student workflow. A student can open Today, see which class needs attention, spend the time they have on one goal, and leave with a saved checkpoint for next time.
+
+### 0.12 implementation
+
+All 11 features below have an initial app workflow. Today, Second Brain, Course actions and Mainframe provide entry points. Search and connections use local terminology matching. Writing studio and learning-gap feedback are evidence-based aids, and Teach Seneca can optionally request one AI follow-up. Group study rooms use the same local network and temporary one-time invites. See [the student experience review](PRODUCT_REVIEW.md) for the checked student flows and remaining acceptance work.
+
+### The 11 student features
+
+| Feature | What the student can do | What to build on |
+| --- | --- | --- |
+| **1. Ask your second brain** | Ask a question across notes, slides and readings they select. Click a citation to see the exact passage in context. See when their sources cannot answer the question. | Extend the existing selected-document retrieval, source snapshots and note links with a local search index and stable passage references. |
+| **2. Teach Seneca** | Explain a concept in their own words. Get one follow-up at a time, see which claims need clarification and revise the explanation. | Use text first, optional held dictation later, and rubrics tied to reviewed course sources. Save the original and revised explanations separately. |
+| **3. Learning-gap coach** | See which mistakes recur, practice a targeted question and revisit the idea later. | Collect scored attempts and explanation revisions by topic. Show the evidence behind each recommendation and distinguish it from XP and self-rated confidence. |
+| **4. Study with me** | Pick 15, 30 or 60 minutes. Get a goal, a focused activity, a short check and a saved next step. | Join Today, the course checkpoint, the focus timer, class availability and the due review queue. Support a useful offline session. |
+| **5. Quick-capture inbox** | Save a selected quote or idea with a source, then file it under a course later. | Add an explicit capture action for pasted text and selected materials. Reuse source snapshots and linked notes. |
+| **6. Writing studio** | Outline an argument, attach evidence to a claim and see where a citation is missing or weak. Compare revisions. | Use the existing notes, source references and revision history. Offer evidence suggestions and editorial feedback that the student can accept or dismiss. |
+| **7. Memory you control** | View, correct, export or delete saved goals, explanation preferences and recurring difficulties. Choose which memories a tutoring session can use. | Add an editable memory view with provenance, per-course scope and per-item sharing choices. Store it locally under the same account protection. |
+| **8. Adaptive course path** | Follow a learning sequence based on reviewed course materials, available time and demonstrated understanding. Inspect and reorder the recommendation. | Combine the prerequisite map, school timetable, attempt history and due reviews. Keep assignments and instructor deadlines authoritative. |
+| **9. Interactive concept lab** | Predict an outcome, adjust the inputs and compare the result to the prediction. Save the setup as a course note. | Start with authored simulations for functions, probability and introductory mechanics. Use deterministic calculations and validate against known examples. |
+| **10. Connections across classes** | Find a relationship between ideas from two courses, inspect both sources, then save or dismiss the suggestion. | Extend the local index and topic map. Label suggested relationships and show the source passages before creating a link. |
+| **11. Group study rooms** | Invite classmates to share selected materials, solve practice questions and leave with an individual review plan. | Start with reviewed study-pack sharing. Build live rooms once invite expiry, removal, ownership, school privacy and moderation behavior have been designed. Give shared rooms their own content scope. |
+
+### Improvements across the app
+
+**Interface.** Make Today the quickest route back to work. Keep the avatar menu compact. Give the main Study window a consistent course navigator, a central workspace and an optional source panel. On smaller screens, open sources as a drawer. Use Roguepunk for titles, Oxanium for controls and a readable body font setting for long notes and answers, with Minecraft available as a style choice. Keep ivory and gold as the default palette and cyan for focus and state. Add visible keyboard focus, readable math and charts, remembered layout, and native minimize and restore for regular work windows. Keep review prompts modal where the student needs to finish a choice.
+
+**Avatar and animation.** Keep the approved silhouette, two legs, two feet, no arms and recognizable face. Give the existing shell more depth through softly lit ivory, antique-gold seams and restrained light around the optics. Use eye direction, head tilt, a short settling motion and a small change in light to signal listening, thinking, waiting and success. Improve movement through contact-aware landing, stable foot plants and better interruption blends. Refine teleporting into a brief glow, a fully hidden relocation and a grounded reappearance. Offer calmer reduced-motion variants and make each state legible even with sound muted.
+
+**AI and learning quality.** Build scoped, offline search first. Improve ranking with full-text search and compare optional local semantic retrieval against it on a known set of course questions. Extend today's page-level source labels into stable passage links and verify any quoted text against the referenced excerpt. Keep source coverage and unsupported claims visible. Preserve exact cloud request review and provider choice, including the existing cost limits for the free preset. Use validated response schemas for proposed quizzes, study plans and note edits, with a readable change preview and explicit Apply.
+
+**Scripting and runtime.** Move course, session, persistence and companion commands out of the large window controller as each feature needs them. Let Qt panels read and update shared application state through the same commands so they agree after edits, undo and restore. Separate the JS renderer's input, animation and drawing responsibilities. Coalesce high-rate pointer messages, send detailed joint telemetry only when a feature needs it, and render less often while idle. Measure total application process usage, including WebEngine, before choosing a new renderer or increasing graphical effects.
+
+**Storage and migrations.** The current protected JSON profile rewrites a bounded snapshot. As new materials and histories grow, measure save and search performance on realistic libraries. Design versioned records and incremental writes with the same protection on Windows and Mac. Treat derived search indexes as private study content. Verify that old profiles migrate, IDs and links survive export and restore, and a failed or interrupted migration leaves the original readable.
+
+**Reliability and distribution.** Add acceptance flows for the real student journey from capture to session resume, plus offline use, interrupted saves, keyboard-only navigation, small screens, mixed DPI and sleep/wake. Check Windows and both Mac architectures. Use framebuffer or compositor evidence for avatar rendering and physical machines for Dock, taskbar, input and audio behavior. Test update asset selection, interrupted downloads and saved-data retention. Carry publisher signing and Mac notarization as distribution milestones once signing access is available.
+
+### Delivery order
+
+1. **Window and navigation polish.** Finish minimize and restore for work windows, streamline Today and improve keyboard access and reading comfort. Verify that re-opening a minimized window returns to the same draft, scroll position and focus session where applicable.
+2. **Study from your own materials.** Ship Ask your second brain, Teach Seneca and the learning-gap coach as one connected flow. Use a small reference set covering exact citations, insufficient evidence, incorrect student claims and reopened sessions. Track evidence accuracy, first useful action and successful resume.
+3. **Make it useful every day.** Connect Study with me, the capture inbox, writing studio and editable memory to the same course context. Check the core workflow offline and with free-model quota failures. Run realistic library and update migration checks before expanding storage.
+4. **Add deeper learning.** Build the adaptive course path, concept lab and cross-course connections on the evidence, practice and scheduling foundations. Measure whether students can answer new questions on the topic after using them.
+5. **Add collaboration.** Validate small group workflows with controlled sharing before introducing live rooms. Test invitation and removal, what each participant can see, and return from a shared session to private study.
+
+## Earlier roadmap milestones
+
+### Prototype 0.7 baseline
 
 The uploaded project plan is a milestone sequence with acceptance gates. Later user direction selected a full 3D avatar in an illustrated 2D art style, Windows 11 first, and original implementation rather than copied reference-repository code.
 

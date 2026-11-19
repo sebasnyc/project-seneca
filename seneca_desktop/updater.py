@@ -186,7 +186,11 @@ class Updater(QObject):
         self.request(self.update.url, 'installer')
 
     def busy(self):
-        for panel in (getattr(self.owner,'workspace_view',None),getattr(self.owner,'syllabus',None)):
+        learning=getattr(self.owner,'learning',None)
+        if learning and learning.running_session:return True
+        group=getattr(self.owner,'group',None)
+        if group and (group.room or group.remote or group.pending):return True
+        for panel in (getattr(self.owner,'workspace_view',None),getattr(self.owner,'syllabus',None),getattr(self.owner,'teach',None)):
             request=getattr(panel,'request',None)
             if request and request.transport.reply is not None:return True
         course=getattr(self.owner,'course_view',None)

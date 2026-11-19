@@ -15229,76 +15229,6 @@
       return this;
     }
   };
-  var MeshToonMaterial = class extends Material {
-    /**
-     * Constructs a new mesh toon material.
-     *
-     * @param {Object} [parameters] - An object with one or more properties
-     * defining the material's appearance. Any property of the material
-     * (including any property from inherited materials) can be passed
-     * in here. Color values can be passed any type of value accepted
-     * by {@link Color#set}.
-     */
-    constructor(parameters) {
-      super();
-      this.isMeshToonMaterial = true;
-      this.defines = { "TOON": "" };
-      this.type = "MeshToonMaterial";
-      this.color = new Color(16777215);
-      this.map = null;
-      this.gradientMap = null;
-      this.lightMap = null;
-      this.lightMapIntensity = 1;
-      this.aoMap = null;
-      this.aoMapIntensity = 1;
-      this.emissive = new Color(0);
-      this.emissiveIntensity = 1;
-      this.emissiveMap = null;
-      this.bumpMap = null;
-      this.bumpScale = 1;
-      this.normalMap = null;
-      this.normalMapType = TangentSpaceNormalMap;
-      this.normalScale = new Vector2(1, 1);
-      this.displacementMap = null;
-      this.displacementScale = 1;
-      this.displacementBias = 0;
-      this.alphaMap = null;
-      this.wireframe = false;
-      this.wireframeLinewidth = 1;
-      this.wireframeLinecap = "round";
-      this.wireframeLinejoin = "round";
-      this.fog = true;
-      this.setValues(parameters);
-    }
-    copy(source) {
-      super.copy(source);
-      this.color.copy(source.color);
-      this.map = source.map;
-      this.gradientMap = source.gradientMap;
-      this.lightMap = source.lightMap;
-      this.lightMapIntensity = source.lightMapIntensity;
-      this.aoMap = source.aoMap;
-      this.aoMapIntensity = source.aoMapIntensity;
-      this.emissive.copy(source.emissive);
-      this.emissiveMap = source.emissiveMap;
-      this.emissiveIntensity = source.emissiveIntensity;
-      this.bumpMap = source.bumpMap;
-      this.bumpScale = source.bumpScale;
-      this.normalMap = source.normalMap;
-      this.normalMapType = source.normalMapType;
-      this.normalScale.copy(source.normalScale);
-      this.displacementMap = source.displacementMap;
-      this.displacementScale = source.displacementScale;
-      this.displacementBias = source.displacementBias;
-      this.alphaMap = source.alphaMap;
-      this.wireframe = source.wireframe;
-      this.wireframeLinewidth = source.wireframeLinewidth;
-      this.wireframeLinecap = source.wireframeLinecap;
-      this.wireframeLinejoin = source.wireframeLinejoin;
-      this.fog = source.fog;
-      return this;
-    }
-  };
   var MeshDepthMaterial = class extends Material {
     /**
      * Constructs a new mesh depth material.
@@ -31835,8 +31765,11 @@ void main() {
       if (!e) return pose;
       const state = e.sample(this.time);
       if (this.action === "idle" && !e.focus && state !== "resting") {
-        pose.bodyY -= Math.sin(this.time * 2.2) * 0.018;
-        pose.roll = Math.sin(this.time * 1.1) * 0.014;
+        const drift = Math.sin(this.time * 0.88) + 0.25 * Math.sin(this.time * 1.63);
+        pose.bodyX += drift * 0.012;
+        pose.bodyY -= Math.sin(this.time * 1.65) * 0.014;
+        pose.roll += drift * 0.015;
+        pose.headYaw += Math.sin(this.time * 0.73) * 0.018;
       }
       if (!["idle", "sit"].includes(this.action)) return pose;
       if (state === "thinking") {
@@ -31846,8 +31779,9 @@ void main() {
         pose.gazeX = Math.sin(this.time * 0.7) * 0.18;
         pose.gazeY = 0.1;
       } else if (state === "listening") {
-        pose.headPitch = -0.025;
-        pose.headYaw = this.gaze.x * 0.1;
+        pose.headPitch = -0.036;
+        pose.headYaw = this.gaze.x * 0.15;
+        pose.roll = 0.026;
         pose.glow = 0.24;
         pose.gazeY = 0.12;
       } else if (state === "speaking") {
@@ -31875,7 +31809,7 @@ void main() {
       this.restLid = 0;
       super.applyPose();
       if (this.headRestScale) {
-        const squash = Math.max(-0.075, Math.min(0.075, -this.velocity.bodyY * 0.055 - this.velocity.jump * 0.03));
+        const squash = Math.max(-0.034, Math.min(0.034, -this.velocity.bodyY * 0.032 - this.velocity.jump * 0.02));
         this.head.scale.set(this.headRestScale.x * (1 + squash), this.headRestScale.y * (1 - squash), this.headRestScale.z);
         this.head.rotation.z += Math.max(-0.045, Math.min(0.045, -this.velocity.roll * 0.06));
       }
@@ -31889,95 +31823,122 @@ void main() {
     }
   };
 
-  // websrc/illustration.js
-  var IllustrationStyle = class {
-    constructor(renderer2) {
-      this.enabled = true;
-      this.wireframe = false;
-      this.renderer = renderer2;
-      this.meshes = [];
-      const levels = [200, 200, 255, 255], rgba = new Uint8Array(16);
-      for (let i = 0; i < 4; i++) rgba.set([levels[i], levels[i], levels[i], 255], i * 4);
-      this.gradient = new DataTexture(rgba, 4, 1);
-      this.gradient.minFilter = NearestFilter;
-      this.gradient.magFilter = NearestFilter;
-      this.gradient.needsUpdate = true;
-      this.resolution = new Vector2(1, 1);
-      this.ink = new MeshBasicMaterial({ color: 3423032, side: BackSide });
-      this.ink.onBeforeCompile = (shader) => {
-        shader.uniforms.inkResolution = { value: this.resolution };
-        shader.vertexShader = "uniform vec2 inkResolution;\n" + shader.vertexShader;
-        shader.vertexShader = shader.vertexShader.replace("#include <project_vertex>", `#include <project_vertex>
-    vec3 inkNormal=normalize(normalMatrix*normal);
-    vec2 inkDirection=(projectionMatrix*vec4(inkNormal,0.)).xy;
-    inkDirection/=max(length(inkDirection),.0001);
-    gl_Position.xy+=inkDirection*(2.0/inkResolution)*gl_Position.w*.85;`);
-      };
-    }
-    palette(name) {
-      if (/ivory|ceramic/i.test(name)) return 16380642;
-      if (/gold/i.test(name)) return 13939051;
-      if (/graphite/i.test(name)) return 3423804;
-      if (/barrel/i.test(name)) return 2370604;
-      if (/centres/i.test(name)) return 4206368;
-      if (/amber.*glass/i.test(name)) return 14131785;
-      if (/reflection/i.test(name)) return 16773585;
-      if (/seams/i.test(name)) return 6910312;
-      return 13943966;
-    }
-    material(source) {
-      const m = new MeshToonMaterial({ color: this.palette(source.name), gradientMap: this.gradient });
-      m.name = source.name + " \u2014 illustrated";
-      if (/reflection/i.test(source.name)) {
-        m.emissive.setHex(14927763);
-        m.emissiveIntensity = 0.2;
-      }
-      m.onBeforeCompile = (shader) => {
-        shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `
-    float softLight=smoothstep(-.35,.8,dot(normal,normalize(vec3(-.35,.65,.8))));
-    float pearl=pow(1.0-abs(normal.z),3.0);
-    outgoingLight=diffuseColor.rgb*mix(.76,1.04,softLight)+vec3(.10,.13,.12)*pearl+totalEmissiveRadiance;
-    #include <opaque_fragment>`);
-      };
-      return m;
+  // websrc/moonstone.js
+  var finishes = {
+    moonstone: { ivory: 15853786, gold: 13408337, graphite: 3355188, rim: 1, grain: 0.018, roughness: 0.27 },
+    porcelain: { ivory: 15985112, gold: 13869912, graphite: 3618613, rim: 0.28, grain: 0.012, roughness: 0.24 },
+    relic: { ivory: 15524039, gold: 11829826, graphite: 3682088, rim: 0.12, grain: 0.042, roughness: 0.42 },
+    sketch: { ivory: 15983821, gold: 13804628, graphite: 3683115, rim: 0.05, grain: 0.075, roughness: 0.72 }
+  };
+  var MoonstoneStyle = class {
+    constructor(finish = "moonstone") {
+      this.finish = finishes[finish] ?? finishes.moonstone;
+      this.materials = /* @__PURE__ */ new Map();
     }
     add(mesh) {
-      const smooth = mesh.material;
-      const illustrated = Array.isArray(smooth) ? smooth.map((m) => this.material(m)) : this.material(smooth);
-      if (/^Sun_Ray_/.test(mesh.name)) for (const material of [illustrated].flat()) material.side = DoubleSide;
-      const outline = new Mesh(mesh.geometry, this.ink);
-      outline.name = "Ink_" + mesh.name;
-      outline.renderOrder = -1;
-      outline.userData.ink = true;
-      mesh.add(outline);
-      const outlined = !/^Sun_Ray_/.test(mesh.name);
-      this.meshes.push({ mesh, smooth, illustrated, outline, outlined });
-      mesh.material = this.enabled ? illustrated : smooth;
-      outline.visible = outlined && this.enabled && !this.wireframe;
-    }
-    setEnabled(enabled) {
-      this.enabled = enabled;
-      for (const x of this.meshes) {
-        x.mesh.material = enabled ? x.illustrated : x.smooth;
-        x.outline.visible = x.outlined && enabled && !this.wireframe;
+      const kneeRim = /^Knee_[LR]_Rim$/.test(mesh.name);
+      mesh.material = Array.isArray(mesh.material) ? mesh.material.map((material) => this.material(material.name)) : this.material(kneeRim ? "Satin antique gold" : mesh.material.name);
+      if (mesh.name.startsWith("Sun_Ray_")) {
+        for (const material of [mesh.material].flat()) material.side = DoubleSide;
       }
     }
-    setWireframe(on) {
-      this.wireframe = on;
-      for (const x of this.meshes) {
-        for (const material of [x.smooth, x.illustrated].flat()) material.wireframe = on;
-        x.outline.visible = x.outlined && this.enabled && !on;
+    material(name) {
+      if (this.materials.has(name)) return this.materials.get(name);
+      const finish = this.finish;
+      let material;
+      if (/ivory|ceramic/i.test(name)) {
+        material = new MeshPhysicalMaterial({
+          color: finish.ivory,
+          roughness: finish.roughness,
+          metalness: 0.07,
+          clearcoat: 0.6,
+          clearcoatRoughness: 0.24,
+          side: DoubleSide
+        });
+        this.surface(material, "pearl");
+      } else if (/gold/i.test(name)) {
+        material = new MeshPhysicalMaterial({
+          color: finish.gold,
+          metalness: 0.54,
+          roughness: 0.26,
+          clearcoat: 0.36
+        });
+        this.surface(material, "gold");
+      } else if (/amber optical glass/i.test(name)) {
+        material = new MeshPhysicalMaterial({
+          color: 15575863,
+          metalness: 0.06,
+          roughness: 0.2,
+          clearcoat: 0.76,
+          clearcoatRoughness: 0.12,
+          emissive: 12682276,
+          emissiveIntensity: 0.14
+        });
+        this.surface(material, "iris");
+      } else if (/reflection/i.test(name)) {
+        material = new MeshBasicMaterial({ color: 16775141 });
+      } else {
+        const color = /centres/i.test(name) ? 2101514 : /barrels/i.test(name) ? 2366744 : /seams/i.test(name) ? 7432024 : finish.graphite;
+        material = new MeshStandardMaterial({ color, metalness: 0.14, roughness: 0.48 });
       }
+      this.materials.set(name, material);
+      return material;
     }
-    resize(w, h) {
-      this.resolution.set(w, h);
+    surface(material, kind) {
+      material.customProgramCacheKey = () => "seneca-material-" + kind;
+      material.onBeforeCompile = (shader) => {
+        shader.uniforms.senecaRim = { value: this.finish.rim };
+        shader.uniforms.senecaGrain = { value: this.finish.grain };
+        shader.vertexShader = "varying vec3 vSenecaLocal;\n" + shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvSenecaLocal = position;");
+        shader.fragmentShader = "varying vec3 vSenecaLocal;\nuniform float senecaRim;\nuniform float senecaGrain;\n" + shader.fragmentShader;
+        const light = {
+          pearl: `
+          float edge = pow(1.0 - abs(normal.z), 2.25);
+          float vein = sin(21.0 * vSenecaLocal.x + 14.0 * vSenecaLocal.y
+            + 1.7 * sin(vSenecaLocal.y * 13.0 + vSenecaLocal.z * 8.0));
+          float ribbon = pow(max(0.0, vein), 6.0);
+          float colorShift = .5 + .5 * sin(normal.x * 5.0 + normal.y * 7.0);
+          vec3 pearl = mix(vec3(.22,.31,.58), vec3(.65,.36,.13), colorShift);
+          float grain = sin(vSenecaLocal.x * 258.0 + vSenecaLocal.y * 200.0);
+          outgoingLight *= 1.0 + grain * senecaGrain;
+          outgoingLight += pearl * edge * senecaRim * (.54 + .48 * ribbon);
+          outgoingLight += vec3(.39,.23,.09) * pow(1.0-abs(normal.z), 8.0) * senecaRim;
+        `,
+          gold: `
+          float reflection = .16 + .40 * smoothstep(.25,.85,normal.y);
+          outgoingLight += vec3(.63,.36,.11) * reflection;
+        `,
+          iris: `
+          float theta = atan(vSenecaLocal.y,vSenecaLocal.x);
+          float fibers = sin(theta*78.0 + 2.2*sin(theta*23.0));
+          float lensRadius = length(vSenecaLocal.xy);
+          float ring = smoothstep(.50,.86,lensRadius) * (1.0-smoothstep(.88,1.0,lensRadius));
+          outgoingLight *= .84 + .07 * fibers + .25 * ring;
+          outgoingLight += vec3(.27,.12,.014) * clamp(lensRadius,0.0,1.0);
+        `
+        }[kind];
+        shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", light + "\n#include <opaque_fragment>");
+      };
+    }
+    resize() {
     }
     dispose() {
-      this.ink.dispose();
-      this.gradient.dispose();
-      for (const x of this.meshes) for (const m of [x.illustrated].flat()) m.dispose();
+      for (const material of this.materials.values()) material.dispose();
+      this.materials.clear();
     }
   };
+  function lightSeneca(scene) {
+    scene.add(new HemisphereLight(16775149, 8880272, 1.45));
+    for (const [position, color, power] of [
+      [[-3, 6, 5], 16772578, 2.1],
+      [[4, 4, 2], 14806783, 0.65],
+      [[0, 5, -4], 16768419, 1.55]
+    ]) {
+      const light = new DirectionalLight(color, power);
+      light.position.set(...position);
+      scene.add(light);
+    }
+  }
 
   // websrc/render_policy.js
   var RenderPolicy = class {
@@ -32111,13 +32072,8 @@ void main() {
     const scene = new Scene(), camera = new OrthographicCamera(-3, 3, 3.05, -3.05, 0.1, 50);
     camera.position.set(0.45, 2.55, 12);
     camera.lookAt(0, 2.18, 0);
-    style = new IllustrationStyle(renderer);
-    scene.add(new HemisphereLight(16774616, 9668721, 0.8));
-    for (const [position, color, power] of [[[-3, 7, 5], 16773849, 1.7], [[4, 4, 1], 16775399, 0.35], [[0, 5, -4], 16771005, 0.5]]) {
-      const light = new DirectionalLight(color, power);
-      light.position.set(...position);
-      scene.add(light);
-    }
+    style = new MoonstoneStyle();
+    lightSeneca(scene);
     new GLTFLoader().load("models/seneca.glb", (gltf) => {
       const model = gltf.scene, meshes = [];
       scene.add(model);

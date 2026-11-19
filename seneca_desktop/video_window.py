@@ -6,13 +6,13 @@ from PySide6.QtCore import Qt,QUrl,QByteArray,QTimer
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QDialog,QVBoxLayout,QHBoxLayout,QPushButton,QLabel,QLineEdit,QListWidget,QListWidgetItem,QMessageBox,QGroupBox
 from PySide6.QtNetwork import QNetworkAccessManager,QNetworkRequest,QNetworkReply
-from .theme import STYLE,PanelHeader,role
+from .theme import STYLE,PanelHeader,role, WORK_WINDOW
 from .video_core import video_id,watch_url,embed_url,metadata_url,allowed_media_url,search_url,public_search_results,MAX_SEARCH_BYTES
 
 
 class VideoWindow(QDialog):
     def __init__(self,identity,parent=None):
-        super().__init__(parent,Qt.WindowType.Tool);self.identity=video_id(identity);self.setStyleSheet(STYLE);self.setWindowTitle('Seneca · Course video');self.resize(900,650)
+        super().__init__(parent,WORK_WINDOW);self.identity=video_id(identity);self.setStyleSheet(STYLE);self.setWindowTitle('Seneca · Course video');self.resize(900,650)
         layout=QVBoxLayout(self);note=QLabel('YouTube will receive this playback request. The player uses a separate temporary browser profile and starts only after your click. Some videos cannot be embedded; use Open in browser if needed.');note.setWordWrap(True);layout.addWidget(note)
         self.play=QPushButton('Load YouTube player');self.play.clicked.connect(self.load);layout.addWidget(self.play)
         self.area=QVBoxLayout();layout.addLayout(self.area,1);self.web=None;self.profile=None

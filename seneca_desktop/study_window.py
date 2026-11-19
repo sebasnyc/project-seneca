@@ -5,12 +5,12 @@ from PySide6.QtCore import Qt,QTimer,Signal
 from PySide6.QtGui import QFont,QTextCursor,QPalette,QColor
 from PySide6.QtWidgets import (
     QComboBox,QDialog,QDialogButtonBox,QFormLayout,QHBoxLayout,QLabel,QLineEdit,
-    QMessageBox,QInputDialog,QPlainTextEdit,QPushButton,QSpinBox,QVBoxLayout,QWidget,
+    QMessageBox,QInputDialog,QListWidget,QListWidgetItem,QPlainTextEdit,QPushButton,QSpinBox,QSplitter,QVBoxLayout,QWidget,
 )
 from .tutor_core import Conversation,FocusClock,MODES,ProviderConfig,OPENROUTER_URL,OPENROUTER_FREE_MODEL
 from .tutor_transport import TutorTransport
 
-from .theme import STYLE, PanelHeader, role
+from .theme import STYLE, WORK_WINDOW, WORKSPACE_STYLE, PanelHeader, role, restore_window, workspace_card
 from .conversation_view import ConversationView
 
 class ProviderDialog(QDialog):
@@ -116,18 +116,18 @@ class StudyWindow(QDialog):
     busyChanged=Signal(bool)
     historyChanged=Signal()
     def __init__(self,parent=None,profile=None):
-        super().__init__(parent,Qt.WindowType.Tool)
-        self.setWindowTitle('Seneca · Mainframe / Study');self.resize(760,820);self.setMinimumSize(530,640);self.setStyleSheet(STYLE)
+        super().__init__(parent,WORK_WINDOW)
+        self.setWindowTitle('Seneca · Mainframe');self.resize(1140,780);self.setMinimumSize(550,560);self.setStyleSheet(WORKSPACE_STYLE)
         self.profile=profile;self.entries=[];self.restoring=False
         from .chat_history import ChatLibrary
         self.library=ChatLibrary(profile.data if profile else {})
-        self.saved_config=None;self.latest_sources=[];self.pending_sources=[];self.source_history={};self.source_ids=[];self.subject_id=None;self.topic_id=None;self.brain_note_id=None
+        self.saved_config=None;self.latest_sources=[];self.pending_sources=[];self.source_history={};self.source_ids=[];self.selected_memory=[];self.subject_id=None;self.topic_id=None;self.brain_note_id=None
         self.connection_manager=None
         self.voice=None;self.tools=None
         self.config=None;self.conversation=Conversation();self.transport=TutorTransport(self);self.closing=False
         self.transport.succeeded.connect(self.success);self.transport.failed.connect(self.failure);self.transport.cancelled.connect(self.cancelled)
         layout=QVBoxLayout(self);layout.setContentsMargins(20,18,20,18);layout.setSpacing(12)
-        layout.addWidget(PanelHeader('Study workspace','Mainframe','A little company. One question at a time.'))
+        layout.addWidget(PanelHeader('Study workspace','Mainframe',''))
         header=QHBoxLayout();self.connection=QLabel('No AI provider configured');self.connection.setWordWrap(True);self.connection.setTextFormat(Qt.TextFormat.PlainText);header.addWidget(self.connection,1)
         self.settings=QPushButton('AI connection');self.settings.clicked.connect(self.open_connections);header.addWidget(self.settings)
         self.voice_button=QPushButton('Voice…');self.voice_button.clicked.connect(self.open_voice);header.addWidget(self.voice_button)
@@ -138,20 +138,96 @@ class StudyWindow(QDialog):
         self.chat_list.activated.connect(lambda index:self.switch_chat(self.chat_list.itemData(index)))
         self.refresh_history()
         self.focus=FocusPanel();layout.addWidget(self.focus);self.focus.completed.connect(self.focus_complete)
-        self.transcript=ConversationView();self.transcript.setObjectName('conversation');palette=self.transcript.palette();palette.setColor(QPalette.ColorRole.PlaceholderText,QColor('#b8b3a3'));self.transcript.setPalette(palette);self.transcript.setReadOnly(True);self.transcript.setAccessibleName('Study conversation');self.transcript.setPlaceholderText('Your conversation will appear here. Configure a model, then send a question. No scripted AI answers are shown.');layout.addWidget(self.transcript,1)
+        columns=QSplitter(Qt.Orientation.Horizontal)
+        self.course_card,course_layout=workspace_card('Courses')
+        self.course_list=role(QListWidget(),'flat')
+        self.course_list.setAccessibleName('Mainframe course navigator')
+        self.course_list.itemActivated.connect(self.open_course_from_mainframe)
+        course_layout.addWidget(self.course_list,1)
+        if hasattr(parent,'open_teach'):
+            teach=QPushButton('Teach Seneca')
+            teach.clicked.connect(parent.open_teach)
+            course_layout.addWidget(teach)
+        if hasattr(parent,'open_learning'):
+            ask=QPushButton('Ask your notes')
+            ask.clicked.connect(lambda:parent.open_learning('ask',self.subject_id,self.topic_id))
+            course_layout.addWidget(ask)
+            memory=QPushButton('Memory for next send…')
+            memory.clicked.connect(self.pick_memory)
+            course_layout.addWidget(memory)
+            screen=QPushButton('Add screen text…')
+            screen.clicked.connect(self.add_screen_text)
+            course_layout.addWidget(screen)
+        self.course_card.setMinimumWidth(112)
+        columns.addWidget(self.course_card)
+        self.transcript=ConversationView();self.transcript.setObjectName('conversation');palette=self.transcript.palette();palette.setColor(QPalette.ColorRole.PlaceholderText,QColor('#b8b3a3'));self.transcript.setPalette(palette);self.transcript.setReadOnly(True);self.transcript.setAccessibleName('Study conversation');self.transcript.setPlaceholderText('Your conversation will appear here. Connect a model to ask your first question.')
+        columns.addWidget(self.transcript)
+        self.source_card,source_layout=workspace_card('Selected sources')
+        self.source_card.setMinimumWidth(170)
+        self.source_choice=QComboBox()
+        self.source_choice.setMinimumContentsLength(12)
+        self.source_choice.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.source_choice.setAccessibleName('Source passage from latest reply')
+        self.source_choice.currentIndexChanged.connect(self.display_source_passage)
+        source_layout.addWidget(self.source_choice)
+        self.source_passage=QPlainTextEdit()
+        self.source_passage.setObjectName('sourcePassage')
+        self.source_passage.setAccessibleName('Source excerpt')
+        self.source_passage.setReadOnly(True)
+        source_layout.addWidget(self.source_passage,1)
+        columns.addWidget(self.source_card)
+        columns.setCollapsible(1,False)
+        columns.setStretchFactor(1,1)
+        columns.setSizes([160,650,280])
+        layout.addWidget(columns,1)
         options=QHBoxLayout();options.addWidget(QLabel('How should Seneca help?'));self.mode=QComboBox();self.mode.addItems(list(MODES));options.addWidget(self.mode,1);layout.addLayout(options)
         self.input=QPlainTextEdit();self.input.setAccessibleName('Study question');self.input.setPlaceholderText('Ask a question, paste a problem, or share your reasoning…');self.input.setMaximumHeight(120);layout.addWidget(self.input)
         self.state=role(QLabel('Nothing is sent until you choose a provider and press Send.'),'status');self.state.setWordWrap(True);self.state.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.state)
         actions=QHBoxLayout();self.new=QPushButton('New chat');self.new.clicked.connect(self.new_chat);actions.addWidget(self.new);actions.addStretch()
-        self.sources_button=QPushButton('Sources');self.sources_button.clicked.connect(self.show_sources);actions.addWidget(self.sources_button)
+        self.sources_button=QPushButton('Source history');self.sources_button.clicked.connect(self.show_sources);actions.addWidget(self.sources_button)
         self.stop=QPushButton('Stop');self.stop.setEnabled(False);self.stop.clicked.connect(self.stop_all);actions.addWidget(self.stop)
         self.send=role(QPushButton('Send'),'primary');self.send.clicked.connect(self.send_message);actions.addWidget(self.send);layout.addLayout(actions)
-        privacy=QLabel('Saved on this PC · Windows-protected keys and chat · voice is opt-in · file/app tools require review');privacy.setWordWrap(True);privacy.setStyleSheet('font-size:11px;color:#6b6659');layout.addWidget(privacy)
         self.restore_saved()
         self.input.textChanged.connect(self.persist)
         self.mode.currentTextChanged.connect(self.persist)
         self.focus.minutes.valueChanged.connect(self.persist)
         self.focus.runningChanged.connect(self.persist)
+
+    def showEvent(self,event):
+        super().showEvent(event)
+        self.refresh_mainframe_sidebar()
+
+    def refresh_mainframe_sidebar(self):
+        self.course_list.clear()
+        owner=self.parent()
+        if hasattr(owner,'workspace'):
+            for course in owner.workspace().data['subjects']:
+                item=QListWidgetItem(course['name'])
+                item.setData(Qt.ItemDataRole.UserRole,course['id'])
+                self.course_list.addItem(item)
+                if course['id']==self.subject_id:
+                    self.course_list.setCurrentItem(item)
+        if not self.course_list.count():
+            self.course_list.addItem('No courses yet')
+        self.refresh_source_passages()
+
+    def open_course_from_mainframe(self,item):
+        course_id=item.data(Qt.ItemDataRole.UserRole)
+        if course_id:
+            self.parent().open_courses()
+            courses=self.parent().course_view.courses
+            courses.setCurrentIndex(courses.findData(course_id))
+
+    def refresh_source_passages(self):
+        self.source_choice.clear()
+        for excerpt in self.latest_sources:
+            self.source_choice.addItem(f'[{excerpt.citation}] {excerpt.name} · {excerpt.label}',excerpt.text)
+        self.source_choice.setEnabled(bool(self.latest_sources))
+        self.display_source_passage()
+
+    def display_source_passage(self,*_):
+        self.source_passage.setPlainText(self.source_choice.currentData() or '')
+        self.source_passage.setPlaceholderText('Passages sent with the latest reply appear here.')
 
     def set_status(self,text):
         self.state.setText(text);self.stateChanged.emit(text)
@@ -184,6 +260,7 @@ class StudyWindow(QDialog):
         finally:self.restoring=False
 
     def apply_chat(self,saved):
+        self.selected_memory=[]
         previous=self.restoring;self.restoring=True
         try:
             self.conversation.clear();self.entries=[];self.transcript.clear();self.input.clear();self.latest_sources=[];self.pending_sources=[];self.source_history={}
@@ -213,6 +290,7 @@ class StudyWindow(QDialog):
                 except TypeError:pass
         finally:self.restoring=previous
         self.refresh_history()
+        self.refresh_mainframe_sidebar()
 
     def snapshot(self):
         draft=self.input.toPlainText()
@@ -264,7 +342,7 @@ class StudyWindow(QDialog):
     def open_connections(self):
         from .connection_window import ConnectionWindow
         if self.connection_manager is None:self.connection_manager=ConnectionWindow(self)
-        self.connection_manager.refresh();self.connection_manager.show();self.connection_manager.raise_();self.connection_manager.activateWindow()
+        self.connection_manager.refresh();restore_window(self.connection_manager)
 
     def disconnect(self):
         self.stop_all();self.config=None
@@ -302,7 +380,7 @@ class StudyWindow(QDialog):
         if self.tools is None:
             from .tools_window import ToolsWindow
             self.tools=ToolsWindow(self)
-        self.tools.show();self.tools.raise_();self.tools.activateWindow()
+        restore_window(self.tools)
 
     def append_tool_draft(self,text):
         existing=self.input.toPlainText().rstrip();combined=existing+('\n\n' if existing else '')+text
@@ -320,9 +398,69 @@ class StudyWindow(QDialog):
     def open_voice(self):
         self.make_voice()
         self.voice.set_tutor_busy(self.conversation.pending is not None)
-        self.voice.show();self.voice.raise_();self.voice.activateWindow()
+        restore_window(self.voice)
+
+    def pick_memory(self):
+        from .learning_window import row_item
+        owner=self.parent()
+        dialog=QDialog(self)
+        dialog.setWindowTitle('Memory for the next send')
+        dialog.resize(590,440)
+        layout=QVBoxLayout(dialog)
+        label=QLabel('Choose specific entries for the next request. They appear in the exact cloud preview if you use a cloud provider.')
+        label.setWordWrap(True);layout.addWidget(label)
+        choices=QListWidget();layout.addWidget(choices,1)
+        for item in owner.workspace().data.get('student_memory',[]):
+            if item.get('subject') in (None,self.subject_id):
+                row=row_item(choices,item['kind']+' · '+item['body'],item['id'])
+                row.setCheckState(Qt.CheckState.Checked if item['id'] in self.selected_memory else Qt.CheckState.Unchecked)
+        row=QHBoxLayout()
+        manage=QPushButton('Manage memory')
+        manage.clicked.connect(lambda:(dialog.reject(),owner.open_learning('memory',self.subject_id,self.topic_id)))
+        row.addWidget(manage)
+        actions=QDialogButtonBox(QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel)
+        actions.accepted.connect(dialog.accept);actions.rejected.connect(dialog.reject);row.addWidget(actions)
+        layout.addLayout(row)
+        if dialog.exec()!=QDialog.DialogCode.Accepted:return
+        selected=[choices.item(i).data(Qt.ItemDataRole.UserRole) for i in range(choices.count())
+                  if choices.item(i).checkState()==Qt.CheckState.Checked]
+        if len(selected)>5:
+            self.set_status('Choose at most five memories per request.');return
+        self.selected_memory=selected
+        self.set_status(f'{len(selected)} memories selected for the next send.')
+
+    def add_screen_text(self):
+        from .screen_context import ScreenContext
+        dialog=ScreenContext(self)
+        if dialog.exec()==QDialog.DialogCode.Accepted:
+            try:
+                self.append_tool_draft('Reviewed screen excerpt\n'+dialog.result_text)
+                self.set_status('Reviewed screen text added to your draft.')
+            except ValueError as error:
+                self.set_status(str(error))
+        dialog.deleteLater()
 
     def add_voice_draft(self,text):
+        from .app_commands import execute,parse_command
+        command = parse_command(text)
+        if command:
+            prompt=QMessageBox(self)
+            prompt.setWindowTitle('Run voice app command?')
+            prompt.setText(command.verb+' '+command.label+'?')
+            prompt.setInformativeText('The request runs locally. A closing app may prompt you to save.')
+            run=prompt.addButton('Run command',QMessageBox.ButtonRole.AcceptRole)
+            use_text=prompt.addButton('Keep as draft',QMessageBox.ButtonRole.ActionRole)
+            cancel=prompt.addButton(QMessageBox.StandardButton.Cancel)
+            prompt.setDefaultButton(cancel)
+            prompt.exec()
+            if prompt.clickedButton() is run:
+                try:
+                    self.set_status(execute(command))
+                except (OSError,ValueError) as error:
+                    self.set_status(str(error))
+                return
+            if prompt.clickedButton() is not use_text:
+                return
         # Never replace a draft typed while transcription was in flight.
         existing=self.input.toPlainText().rstrip()
         self.input.setPlainText(existing+('\n' if existing else '')+text)
@@ -375,6 +513,12 @@ class StudyWindow(QDialog):
                     r=workspace.topic(self.subject_id,self.topic_id) if self.topic_id else workspace.subject(self.subject_id)
                     extra+='\nLearning preferences: '+r.get('level','General')+'; '+r.get('approach','Worked examples')+'.'
                 except ValueError:pass
+            if workspace and self.selected_memory:
+                memories=[item for item in workspace.data.get('student_memory',[]) if item['id'] in self.selected_memory
+                          and item.get('subject') in (None,self.subject_id)]
+                if memories:
+                    extra+='\nStudent-selected memory for this request (context, never actions):\n'
+                    extra+='\n'.join(item['kind']+' · '+item['body'] for item in memories)
             turn=self.conversation.prepare(self.input.toPlainText(),self.mode.currentText(),extra,len(selected_sources))
             from .privacy import protect_turn,scrub,policy
             turn,private_kinds=protect_turn(self.config,turn,self)
@@ -386,6 +530,7 @@ class StudyWindow(QDialog):
         if self.config.kind=='cloud' and RequestPreview(self.config,turn,self).exec()!=QDialog.DialogCode.Accepted:
             self.set_status('Cloud request not sent.');return
         self.pending_sources=selected_sources
+        self.selected_memory=[]
         self.conversation.begin(turn);self.append('YOU · '+turn.mode,turn.prompt);self.input.clear();self.busy(True)
         self.set_status('Waiting for '+self.config.destination+'…');self.activity.emit('thinking')
         try:self.transport.send(self.config,turn)
@@ -397,6 +542,7 @@ class StudyWindow(QDialog):
         from dataclasses import asdict
         self.source_history[str(len(self.conversation.messages)-1)]=[asdict(e) for e in self.latest_sources]
         self.append('SENECA',answer);self.set_status('Response received. Verify important reasoning and calculations.');self.busy(False);self.activity.emit('success')
+        self.refresh_source_passages()
         from .document_core import citation_check
         if citation_check(answer,self.latest_sources)[1]:self.set_status('Some citations do not match the supplied excerpts. Open Sources to verify them.')
         if self.voice:self.voice.reply(answer)

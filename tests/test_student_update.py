@@ -20,7 +20,7 @@ class StudentUpdateTests(unittest.TestCase):
         owner=SimpleNamespace(workspace_view=SimpleNamespace(study_topic=lambda:True),ensure_study=lambda:study,open_quick_chat=lambda:None)
         view=SimpleNamespace(record=lambda:{'name':'Algebra'},sync_workspace=lambda:None,owner=owner)
         CourseWindow.template(view,'Quiz me');self.assertIn('My unfinished reasoning',drafts[-1]);self.assertIn('Quiz me about Algebra',drafts[-1])
-    def test_generated_practice_sources_keep_the_same_redacted_list_as_the_cloud_preview(self):
+    def test_cancelled_practice_preview_preserves_selected_sources(self):
         from unittest.mock import patch
         from seneca_desktop.study_request import StudyRequest
         from seneca_desktop.study_window import RequestPreview
@@ -32,10 +32,11 @@ class StudentUpdateTests(unittest.TestCase):
         class Preview:
             def __init__(self,config,turn,parent):messages.extend(turn.messages)
             def exec(self):return QDialog.DialogCode.Rejected
-        owner=SimpleNamespace(profile=None,study=SimpleNamespace(config=config),transport=SimpleNamespace(reply=None),prompt=SimpleNamespace(toPlainText=lambda:'Create practice'),excerpts=excerpts,status=SimpleNamespace(setText=lambda _:None))
+        owner=SimpleNamespace(profile=None,study=SimpleNamespace(config=config),transport=SimpleNamespace(reply=None),prompt=SimpleNamespace(toPlainText=lambda:'Create practice'),excerpts=excerpts,mode='Explain',submitted_excerpts=[],status=SimpleNamespace(setText=lambda _:None))
         with patch('seneca_desktop.study_window.RequestPreview',Preview):StudyRequest.generate(owner)
-        self.assertNotIn('person@example.org',excerpts[0].text)
-        self.assertTrue(any(excerpts[0].text in m['content'] for m in messages))
+        self.assertIn('person@example.org',excerpts[0].text)
+        self.assertNotIn('person@example.org',' '.join(m['content'] for m in messages))
+        self.assertEqual(owner.submitted_excerpts,[])
     def test_authenticated_backups_randomized_and_refuse_wrong_password_tampering_kdf(self):
         raw=b'PRIVATE STUDY CONTENT';password='A long private password'
         a=encrypt(raw,password);b=encrypt(raw,password);self.assertNotEqual(a,b);self.assertNotIn(raw,a);self.assertEqual(decrypt(a,password),raw)

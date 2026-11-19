@@ -5,7 +5,7 @@ from PySide6.QtCore import Qt,QDateTime
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,QTabWidget,QWidget,
     QTreeWidget,QTreeWidgetItem,QListWidget,QListWidgetItem,QInputDialog,QMessageBox,QCheckBox,QProgressBar,
     QScrollArea,QLayout,QComboBox,QSpinBox,QDateTimeEdit,QDialogButtonBox,QFormLayout,QFileDialog,QPlainTextEdit,QRadioButton,QButtonGroup,QHeaderView)
-from .theme import STYLE,PanelHeader,role
+from .theme import STYLE,PanelHeader,role, WORK_WINDOW
 from .workspace_core import MISSIONS,parse_practice
 from .document_core import retrieve
 
@@ -66,7 +66,7 @@ class PracticeSession(QDialog):
 
 class WorkspaceWindow(QDialog):
     def __init__(self,owner):
-        super().__init__(owner,Qt.WindowType.Tool);self.owner=owner;self.model=owner.workspace();self.refreshing=False;self.request=None;self.undo_operation=None;self.undo_chats=[]
+        super().__init__(owner,WORK_WINDOW);self.owner=owner;self.model=owner.workspace();self.refreshing=False;self.request=None;self.undo_operation=None;self.undo_chats=[]
         self.setWindowTitle('Seneca · Study workspace');self.resize(900,760);self.setMinimumSize(650,500);self.setStyleSheet(STYLE)
         layout=QVBoxLayout(self);layout.addWidget(PanelHeader('Your subjects, your pace','Workspace','Study. Practice. Come back a little stronger.'))
         self.tabs=QTabWidget();layout.addWidget(self.tabs,1)
@@ -118,11 +118,11 @@ class WorkspaceWindow(QDialog):
         self.button('Set deadline for selected assignment…',self.schedule_assignment,layout)
         self.button('Start selected focus block',self.start_block,layout);self.add_tab(widget,'Daily plan')
     def build_practice(self):
-        widget=QWidget();layout=QVBoxLayout(widget);intro=QLabel('Generate practice from the selected topic and checked source snapshots, then review the content and answer key before saving it. Recall and answer-key matches stay separate from activity progress.');intro.setWordWrap(True);layout.addWidget(intro)
+        widget=QWidget();layout=QVBoxLayout(widget);intro=QLabel('Create a set from notes, documents or a pasted web passage. Edit each question and answer before saving it.');intro.setWordWrap(True);layout.addWidget(intro)
         self.decks=QListWidget();self.decks.setAccessibleName('Saved practice decks');layout.addWidget(self.decks,1)
         row=QHBoxLayout();self.kind=QComboBox();self.kind.addItem('Multiple-choice quiz','quiz');self.kind.addItem('Flashcards','flashcards');row.addWidget(self.kind)
         self.count=QSpinBox();self.count.setRange(1,20);self.count.setValue(5);row.addWidget(self.count);self.button('Generate practice…',self.generate_practice,row);layout.addLayout(row)
-        row=QHBoxLayout();self.button('Import/edit practice JSON…',self.import_practice,row);self.button('Start practice',self.start_practice,row);self.button('Review misses / Again',self.review_missed,row);self.button('Delete deck…',self.delete_deck,row);layout.addLayout(row);self.add_tab(widget,'Practice')
+        row=QHBoxLayout();self.button('Write a flashcard…',self.write_flashcard,row);self.button('Import JSON…',self.import_practice,row);self.button('Start practice',self.start_practice,row);self.button('Review misses / Again',self.review_missed,row);self.button('Delete deck…',self.delete_deck,row);layout.addLayout(row);self.add_tab(widget,'Practice')
     def refresh(self):
         previous=self.selected() if hasattr(self,'tree') else (None,None);self.refreshing=True
         self.tree.clear();chosen=None
@@ -339,13 +339,32 @@ class WorkspaceWindow(QDialog):
                 self.save();self.refresh();self.status.setText('Reviewed topics added. No activity or mastery was marked complete.')
         from .study_request import StudyRequest
         self.request=StudyRequest(self.owner.ensure_study(),prompt,self.excerpts(name),review,self);self.request.show()
-    def generate_practice(self):
-        subject,topic=self.selected();name=self.model.topic(subject,topic)['name'] if subject and topic else self.model.subject(subject)['name'] if subject else 'my selected study material'
-        kind=self.kind.currentData();format='{"kind":"quiz","items":[{"question":"...","choices":["...","..."],"answer":0,"explanation":"..."}]}' if kind=='quiz' else '{"kind":"flashcards","items":[{"front":"...","back":"..."}]}'
-        prompt=f'Create {self.count.value()} {kind} for {name}. Base them on the supplied study excerpts when present, cite source/page markers in explanations or backs, and avoid unsupported claims. Return only JSON in this shape: '+format+' The quiz answer is a zero-based choice index. This is draft practice; the student will review its answer key.'
+    def generate_practice(self,*,note_id=None,selection=None):
+        if self.request and self.request.isVisible():
+            self.request.raise_()
+            return
+        subject,topic=selection if selection is not None else self.selected()
+        note=next((n for n in self.model.data.get('brain_notes',[]) if n['id']==note_id),None)
+        name=note['title'] if note else self.model.topic(subject,topic)['name'] if subject and topic else self.model.subject(subject)['name'] if subject else 'Study material'
+        from .practice_review import PracticeSources
+        sources=PracticeSources(self.model.data,subject,topic,name,set(self.selected_sources()),note_id,self)
+        if sources.exec()!=QDialog.DialogCode.Accepted:
+            return
+        kind=self.kind.currentData()
+        template='{"kind":"quiz","items":[{"question":"...","choices":["...","..."],"answer":0,"explanation":"..."}]}' if kind=='quiz' else '{"kind":"flashcards","items":[{"front":"...","back":"..."}]}'
+        grounding='Use only claims supported by the supplied excerpts. Cite their bracketed source markers in the answers; use fewer items if the material is too short.' if sources.excerpts else 'No course excerpts were supplied. Use general subject knowledge and do not invent citations.'
+        prompt=(f'Create up to {self.count.value()} {kind} for {name}. {grounding} '
+                'Write clear questions and plausible choices with exactly one best answer per question. '
+                'Use a zero-based quiz answer index. Return only JSON formatted as '+template)
         from .study_request import StudyRequest
-        excerpts=self.excerpts(name)
-        self.request=StudyRequest(self.owner.ensure_study(),prompt,excerpts,lambda raw:self.review_practice(raw,subject,topic,excerpts),self);self.request.show()
+        def review(raw):
+            if self.review_practice(raw,subject,topic,self.request.submitted_excerpts):
+                self.request.accept()
+        self.request=StudyRequest(self.owner.ensure_study(),prompt,sources.excerpts,review,self)
+        self.request.show()
+
+    def write_flashcard(self):
+        self.save_practice('flashcards',[{'front':'','back':''}],*self.selected())
     def import_practice(self):
         raw,ok=QInputDialog.getMultiLineText(self,'Import/edit practice JSON','Paste reviewed quiz or flashcard JSON')
         if ok:
@@ -353,16 +372,28 @@ class WorkspaceWindow(QDialog):
             except ValueError as error:self.message(error)
     def review_practice(self,raw,subject=None,topic=None,excerpts=None):
         kind,items=parse_practice(raw)
-        dialog=QDialog(self);dialog.setWindowTitle('Review practice and answer key');dialog.resize(630,650);layout=QVBoxLayout(dialog)
-        preview=QPlainTextEdit();preview.setReadOnly(True);preview.setPlainText(json.dumps({'kind':kind,'items':items},indent=2,ensure_ascii=False));layout.addWidget(preview,1)
-        reviewed=QCheckBox('I checked these answers against my material');layout.addWidget(reviewed)
-        note=QLabel('Unchecked answer keys remain labeled unreviewed. Matches and recall never automatically mark a topic mastered.');note.setWordWrap(True);layout.addWidget(note)
-        buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Save|QDialogButtonBox.StandardButton.Cancel);buttons.accepted.connect(dialog.accept);buttons.rejected.connect(dialog.reject);layout.addWidget(buttons)
-        if dialog.exec()!=QDialog.DialogCode.Accepted:return
-        name,ok=QInputDialog.getText(self,'Name practice deck','Deck name',text=('Quiz' if kind=='quiz' else 'Flashcards'))
-        if ok:
-            from dataclasses import asdict
-            self.model.add_deck(name,kind,items,subject,topic,reviewed.isChecked(),[asdict(e) for e in excerpts or []]);self.save();self.refresh()
+        return self.save_practice(kind,items,subject,topic,excerpts)
+
+    def save_practice(self,kind,items,subject=None,topic=None,excerpts=None):
+        from dataclasses import asdict
+        from .practice_review import PracticeReview
+        dialog=PracticeReview(kind,items,excerpts or [],self)
+        if dialog.exec()!=QDialog.DialogCode.Accepted:
+            return False
+        name,questions,reviewed=dialog.validated
+        try:
+            deck=self.model.add_deck(name,kind,questions,subject,topic,reviewed,[asdict(e) for e in excerpts or []])
+        except ValueError as error:
+            self.message(error)
+            return False
+        self.save()
+        self.refresh()
+        for index in range(self.decks.count()):
+            if self.decks.item(index).data(Qt.ItemDataRole.UserRole)==deck['id']:
+                self.decks.setCurrentRow(index)
+                break
+        self.status.setText('Practice saved. Start the selected deck when you’re ready.')
+        return True
     def start_practice(self):
         item=self.decks.currentItem()
         if item is None:self.message('Choose a saved practice deck.');return

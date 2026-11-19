@@ -29,7 +29,8 @@ def main():
     if args.updater:run(executable,'--update-smoke',out/'macos-public-updater.json');return
     info=plistlib.loads((app/'Contents/Info.plist').read_bytes())
     assert info['CFBundleIdentifier']=='org.senecaproject.Seneca' and info['NSMicrophoneUsageDescription']
-    assert info['CFBundleShortVersionString']=='0.11.1'
+    from seneca_desktop import __version__
+    assert info['CFBundleShortVersionString']==__version__
     subprocess.run(['/usr/bin/codesign','--verify','--deep','--strict',str(app)],check=True)
     if platform.machine()=='x86_64':
         binding=next((app/'Contents/Frameworks/cryptography').rglob('_rust*.so'))
