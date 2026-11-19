@@ -1,4 +1,6 @@
 """A user-triggered screen snapshot, locally cropped and transcribed."""
+from .ui import tokens
+
 import shutil
 from pathlib import Path
 
@@ -9,7 +11,6 @@ from PySide6.QtWidgets import (
     QSizePolicy,QVBoxLayout,QWidget,
 )
 
-from .theme import WORKSPACE_STYLE
 
 
 class RegionPreview(QWidget):
@@ -30,15 +31,15 @@ class RegionPreview(QWidget):
 
     def paintEvent(self,event):
         painter = QPainter(self)
-        painter.fillRect(self.rect(),QColor('#181c20'))
+        painter.fillRect(self.rect(),QColor(tokens.CAPTURE_CANVAS))
         if self.image:
             bounds = self.bounds()
             painter.drawPixmap(bounds,self.image)
             if not self.selection.isEmpty():
-                painter.setPen(QPen(QColor('#45ebdb'),2))
+                painter.setPen(QPen(QColor(tokens.CAPTURE_REGION),2))
                 painter.drawRect(self.selection.intersected(bounds))
         else:
-            painter.setPen(QColor('#ffefd0'))
+            painter.setPen(QColor(tokens.CAPTURE_LABEL))
             painter.drawText(self.rect(),Qt.AlignmentFlag.AlignCenter,'Take a snapshot to select a region')
 
     def resizeEvent(self,event):
@@ -76,7 +77,7 @@ class ScreenContext(QDialog):
     def __init__(self,parent):
         super().__init__(parent)
         self.setWindowTitle('Seneca · Screen context')
-        self.setStyleSheet(WORKSPACE_STYLE)
+
         self.resize(800,720)
         self.process = None
         self.snapshot_timer = QTimer(self)

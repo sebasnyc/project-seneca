@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (
 from .brain_core import new_note, update_note
 from .document_core import retrieve
 from .study_request import StudyRequest
-from .theme import WORK_WINDOW, WORKSPACE_STYLE, PanelHeader, role, workspace_card
+from .theme import WORK_WINDOW, PanelHeader, role, workspace_card
 
 
 class TeachWindow(QDialog):
@@ -21,7 +21,7 @@ class TeachWindow(QDialog):
         self.setWindowTitle('Seneca · Teach Seneca')
         self.resize(980, 700)
         self.setMinimumSize(540, 450)
-        self.setStyleSheet(WORKSPACE_STYLE)
+
         self.request = None
         self.loading = True
         saved = owner.profile.data.get('teach_draft', {}) if owner.profile else {}

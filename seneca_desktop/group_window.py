@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (
 from .brain_core import new_note
 from .group_core import Invite, Room, address, material, request
 from .learning_window import button, editor, row_item, selection
-from .theme import WORK_WINDOW, WORKSPACE_STYLE, PanelHeader, role
+from .theme import WORK_WINDOW, PanelHeader, role
 from .workspace_core import key
 
 
@@ -28,7 +28,7 @@ class GroupWindow(QDialog):
         self.state = {}
         self.imported = {}
         self.setWindowTitle('Seneca · Study room')
-        self.setStyleSheet(WORKSPACE_STYLE)
+
         self.resize(850,680)
         layout = QVBoxLayout(self)
         layout.addWidget(PanelHeader('Study workspace','Study room','Share selected material with classmates on the same local network.'))

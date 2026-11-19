@@ -1,10 +1,8 @@
 """Local convenience panels. Searching and actions never send AI requests."""
-import re,sys
 from datetime import datetime
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QDialog,QVBoxLayout,QHBoxLayout,QLineEdit,QListWidget,QListWidgetItem,QLabel,QPushButton,QSpinBox,QCheckBox,QFormLayout,QTimeEdit,QApplication,QPlainTextEdit
-from .theme import STYLE,PanelHeader
+from .theme import PanelHeader
 
 
 def quiet_hours(data,hour):
@@ -34,7 +32,7 @@ def search_local(data,query):
 
 class ActionPalette(QDialog):
     def __init__(self,owner):
-        super().__init__(owner);self.owner=owner;self.setWindowTitle('Seneca · Quick actions');self.resize(560,460);self.setStyleSheet(STYLE)
+        super().__init__(owner);self.owner=owner;self.setWindowTitle('Seneca · Quick actions');self.resize(560,460)
         layout=QVBoxLayout(self);self.query=QLineEdit();self.query.setPlaceholderText('Find an action…');layout.addWidget(self.query);self.list=QListWidget();layout.addWidget(self.list)
         self.actions=[('Teach Seneca',owner.open_teach),('Second brain',owner.open_brain),('School day',owner.open_school),('Personal touches',owner.open_personal),('Today',owner.open_today),('My courses',owner.open_courses),('Search my study material',owner.open_search),('Quick question',owner.open_quick_chat),('Subjects and documents',owner.open_workspace),('Weekly study summary',owner.open_weekly),('Quiet Study on / off',lambda:owner.set_quiet(not owner.quiet)),('Privacy controls',owner.open_privacy),('Backup and restore',owner.open_backup),('Transcription and voice',lambda:owner.ensure_study().open_voice()),('Report a problem',owner.open_reports),('Updates',owner.open_updates),('Settings',owner.open_preferences),('Menu',owner.open_controls),('Perch on taskbar',owner.perch_taskbar)]
         self.query.textChanged.connect(self.refresh);self.query.returnPressed.connect(self.run);self.list.itemActivated.connect(self.run);self.refresh()
@@ -51,7 +49,7 @@ class ActionPalette(QDialog):
 
 class LocalSearch(QDialog):
     def __init__(self,owner):
-        super().__init__(owner);self.owner=owner;self.rows=[];self.setWindowTitle('Seneca · Search my study material');self.resize(740,680);self.setStyleSheet(STYLE)
+        super().__init__(owner);self.owner=owner;self.rows=[];self.setWindowTitle('Seneca · Search my study material');self.resize(740,680)
         layout=QVBoxLayout(self);layout.addWidget(QLabel('Local search · conversations, notes and source snapshots. No internet request.'))
         self.query=QLineEdit();self.query.setPlaceholderText('Words to find…');layout.addWidget(self.query);self.list=QListWidget();layout.addWidget(self.list);self.preview=QPlainTextEdit();self.preview.setReadOnly(True);layout.addWidget(self.preview)
         open_button=QPushButton('Open selected course / conversation');open_button.clicked.connect(self.open_result);layout.addWidget(open_button)
@@ -75,7 +73,7 @@ class LocalSearch(QDialog):
 
 class WeeklyWindow(QDialog):
     def __init__(self,owner):
-        super().__init__(owner);self.owner=owner;self.setWindowTitle('Seneca · This week');self.resize(560,450);self.setStyleSheet(STYLE);layout=QVBoxLayout(self);layout.addWidget(PanelHeader('Your effort adds up','This week','A reflection, never a ranking.'));self.body=QLabel();self.body.setWordWrap(True);self.body.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.body);refresh=QPushButton('Refresh');refresh.clicked.connect(self.refresh);layout.addWidget(refresh);self.refresh()
+        super().__init__(owner);self.owner=owner;self.setWindowTitle('Seneca · This week');self.resize(560,450);layout=QVBoxLayout(self);layout.addWidget(PanelHeader('Your effort adds up','This week','A reflection, never a ranking.'));self.body=QLabel();self.body.setWordWrap(True);self.body.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.body);refresh=QPushButton('Refresh');refresh.clicked.connect(self.refresh);layout.addWidget(refresh);self.refresh()
     def refresh(self):
         from .course_core import weekly_summary
         r=weekly_summary(self.owner.workspace().data)
@@ -83,21 +81,13 @@ class WeeklyWindow(QDialog):
 
 
 def apply_scale(percent):
-    from . import theme
-    app=QApplication.instance();base=getattr(app,'_seneca_base_style',None)
-    if base is None:base=theme.STYLE;app._seneca_base_style=base
-    scale=max(100,min(150,int(percent)))/100
-    style=re.sub(r'font-size:(\d+)px',lambda m:'font-size:'+str(round(int(m[1])*scale))+'px',base)
-    for module_name,module in list(sys.modules.items()):
-        if module_name.startswith('seneca_desktop.') and hasattr(module,'STYLE'):module.STYLE=style
-    app.setProperty('senecaScale',int(scale*100));font=QFont(app.font());font.setPointSizeF(10*scale);app.setFont(font)
-    for window in app.topLevelWidgets():
-        if window.styleSheet():window.setStyleSheet(style)
+    from .ui.typography import apply_scale as apply_theme_scale
+    apply_theme_scale(QApplication.instance(), percent)
 
 
 class ComfortWindow(QDialog):
     def __init__(self,owner):
-        super().__init__(owner);self.owner=owner;self.setWindowTitle('Seneca · Reading and quiet hours');self.setStyleSheet(STYLE);form=QFormLayout(self);data=owner.profile.data if owner.profile else {}
+        super().__init__(owner);self.owner=owner;self.setWindowTitle('Seneca · Reading and quiet hours');form=QFormLayout(self);data=owner.profile.data if owner.profile else {}
         self.scale=QSpinBox();self.scale.setRange(100,150);self.scale.setSingleStep(10);self.scale.setSuffix('%');self.scale.setValue(data.get('interface_scale',100));form.addRow('Text size',self.scale)
         self.hours=QCheckBox('Keep reminders quiet during these hours');self.hours.setChecked(data.get('quiet_hours_enabled',False));form.addRow(self.hours)
         self.start=QSpinBox();self.start.setRange(0,23);self.start.setValue(data.get('quiet_hours_start',22));form.addRow('From hour (local)',self.start)

@@ -3,12 +3,11 @@ import json
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QDialog,QVBoxLayout,QFormLayout,QLabel,QLineEdit,QComboBox,QDialogButtonBox,QPlainTextEdit
 from .fish_audio import FishConfig,MODELS,ENDPOINT
-from .theme import STYLE
 
 
 class FishDialog(QDialog):
     def __init__(self,current=None,parent=None):
-        super().__init__(parent);self.config=None;self.setWindowTitle('Seneca · Fish Audio');self.resize(540,410);self.setStyleSheet(STYLE)
+        super().__init__(parent);self.config=None;self.setWindowTitle('Seneca · Fish Audio');self.resize(540,410)
         layout=QVBoxLayout(self);note=QLabel('Fish Audio turns reviewed reply text into speech. It uses its own API key, separate from tutoring and transcription. Account/model charges or quotas may apply. Unknown models and redirects are blocked; no fallback is requested.');note.setWordWrap(True);layout.addWidget(note)
         form=QFormLayout();layout.addLayout(form)
         self.key=QLineEdit();self.key.setEchoMode(QLineEdit.EchoMode.Password);form.addRow('Fish Audio API key',self.key)
@@ -26,7 +25,7 @@ class FishDialog(QDialog):
 
 class SpeechReview(QDialog):
     def __init__(self,config,text,parent=None):
-        super().__init__(parent);self.setWindowTitle('Review text for Fish Audio');self.resize(570,500);self.setStyleSheet(STYLE);self.config=config;self.value=None
+        super().__init__(parent);self.setWindowTitle('Review text for Fish Audio');self.resize(570,500);self.config=config;self.value=None
         layout=QVBoxLayout(self);label=QLabel('Send only this text to '+ENDPOINT+'\nModel: '+config.model+' · Voice: '+(config.voice or 'provider default')+'\nNo chat history, documents, microphone audio or API key is included in the JSON body. The key is a native authorization header.');label.setWordWrap(True);label.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(label)
         self.text=QPlainTextEdit();self.text.setPlainText(text);self.text.setAccessibleName('Exact speech text');layout.addWidget(self.text,1)
         self.error=QLabel();self.error.setWordWrap(True);layout.addWidget(self.error)

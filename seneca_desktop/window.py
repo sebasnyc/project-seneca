@@ -2,6 +2,7 @@
 import time
 import random
 from pathlib import Path
+from .ui.components import role
 from .perching import WindowsSurfaceReader, logical_bounds, perch_position, screen_index
 from .teleport import destination
 from PySide6.QtCore import QEvent, QPoint, Qt, QTimer
@@ -72,7 +73,7 @@ class CompanionWindow(QWidget):
         self.setFixedSize(200,256)
         layout=QVBoxLayout(self);layout.setContentsMargins(0,0,0,0);layout.setSpacing(0)
         self.web=QWebEngineView();self.setAcceptDrops(True);self.web.setAcceptDrops(False)
-        self.web.setStyleSheet('background:transparent')
+        role(self.web, 'avatarRenderer')
         self.web.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.web.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.web.customContextMenuRequested.connect(lambda _:self.open_controls())
@@ -421,8 +422,7 @@ class CompanionWindow(QWidget):
             from PySide6.QtWidgets import QDialog,QPushButton
             popup=QDialog(self,Qt.WindowType.Tool|Qt.WindowType.WindowStaysOnTopHint);popup.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
             popup.setWindowTitle(title);popup.resize(380,170)
-            from .theme import STYLE
-            popup.setStyleSheet(STYLE);layout=QVBoxLayout(popup);label=QLabel(message);label.setTextFormat(Qt.TextFormat.PlainText);label.setWordWrap(True);layout.addWidget(label)
+            layout=QVBoxLayout(popup);label=QLabel(message);label.setTextFormat(Qt.TextFormat.PlainText);label.setWordWrap(True);layout.addWidget(label)
             close=QPushButton('Dismiss');close.clicked.connect(popup.close);layout.addWidget(close);self.notification=popup;popup.show()
 
     def check_reminders(self):

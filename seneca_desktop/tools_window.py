@@ -4,14 +4,13 @@ import sys
 from pathlib import Path
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,QPlainTextEdit,QFileDialog,QDialogButtonBox,QTabWidget,QWidget,QTableWidget,QTableWidgetItem,QHeaderView)
-from .study_window import STYLE
 from .tools_core import ApprovalGate,AuditLog,ReadPlan,SavePlan,CalculatorPlan,prepare_read,prepare_save,prepare_calculator,target
 from .tool_files import MAX_FILE_BYTES
 from .tools_runner import ToolRunner
 
 class ActionReview(QDialog):
     def __init__(self,plan,parent=None):
-        super().__init__(parent);self.setWindowTitle('Review this action');self.resize(540,410 if isinstance(plan,SavePlan) else 270);self.setStyleSheet(STYLE)
+        super().__init__(parent);self.setWindowTitle('Review this action');self.resize(540,410 if isinstance(plan,SavePlan) else 270)
         self.plan=plan;layout=QVBoxLayout(self)
         summary=QLabel(plan.action+'\n'+target(plan));summary.setTextFormat(Qt.TextFormat.PlainText);summary.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse);summary.setWordWrap(True);layout.addWidget(summary)
         if isinstance(plan,ReadPlan):
@@ -28,7 +27,7 @@ class ActionReview(QDialog):
 
 class ToolsWindow(QDialog):
     def __init__(self,study):
-        super().__init__(study,WORK_WINDOW);self.study=study;self.setWindowTitle('Seneca · Study tools');self.resize(680,760);self.setMinimumSize(480,510);self.setStyleSheet(STYLE)
+        super().__init__(study,WORK_WINDOW);self.study=study;self.setWindowTitle('Seneca · Study tools');self.resize(680,760);self.setMinimumSize(480,510)
         self.gate=ApprovalGate();self.audit=AuditLog();self.runner=ToolRunner(self.gate,self);self.runner.finished.connect(self.receive_result)
         self.snapshot=None;self.review=None;self.epoch=0;self.job_epoch=0
         layout=QVBoxLayout(self);layout.addWidget(PanelHeader('Study utilities','Tools','A few useful tools. Every action stays yours.'))

@@ -1,4 +1,6 @@
 """Connected, local-first study tools using the workspace's existing notes and practice."""
+from .ui import tokens
+
 import json
 from dataclasses import asdict
 
@@ -12,7 +14,7 @@ from PySide6.QtWidgets import (
 from .brain_core import add_relationship, new_note, update_note
 from .document_core import citation_check
 from .learning_core import LABS, PassageIndex, course_path, learning_gaps, simulate, sources
-from .theme import WORK_WINDOW, WORKSPACE_STYLE, PanelHeader, role
+from .theme import WORK_WINDOW, PanelHeader, role
 from .workspace_core import key, text
 
 USER = Qt.ItemDataRole.UserRole
@@ -51,7 +53,7 @@ class LearningWindow(QDialog):
         super().__init__(owner, WORK_WINDOW)
         self.owner = owner
         self.setWindowTitle('Seneca · Study tools')
-        self.setStyleSheet(WORKSPACE_STYLE)
+
         self.resize(940, 700)
         layout = QVBoxLayout(self)
         layout.addWidget(PanelHeader('Study workspace', 'Study tools', 'Use your courses and saved sources to decide what to work on next.'))
@@ -901,8 +903,8 @@ class LearningWindow(QDialog):
         low_x, high_x = min(x for x,_ in points),max(x for x,_ in points)
         low_y, high_y = min(y for _,y in points),max(y for _,y in points)
         scaled = [(55+500*(x-low_x)/(high_x-low_x or 1),210-180*(y-low_y)/(high_y-low_y or 1)) for x,y in points]
-        axis = QPen(QColor('#635840'))
-        line = QPen(QColor('#178586'),3)
+        axis = QPen(QColor(tokens.MUTED))
+        line = QPen(QColor(tokens.TEAL),3)
         self.lab_scene.addLine(52,210,560,210,axis)
         self.lab_scene.addLine(52,26,52,212,axis)
         for value,x,y in [(x_name,270,230),(y_name,50,0),(f'{low_y:.4g}',0,200),(f'{high_y:.4g}',0,18),
@@ -918,7 +920,7 @@ class LearningWindow(QDialog):
         selected_x=55+500*(x-low_x)/(high_x-low_x or 1)
         selected_y=210-180*(y-low_y)/(high_y-low_y or 1)
         self.lab_point=self.lab_scene.addEllipse(selected_x-4,selected_y-4,8,8,
-                                                QPen(QColor('#84551a')),QColor('#d8aa55'))
+                                                QPen(QColor(tokens.MAP_OUTLINE)),QColor(tokens.GOLD))
         self.lab_point.setToolTip(result)
         self.lab_plot.fitInView(self.lab_scene.itemsBoundingRect(),Qt.AspectRatioMode.KeepAspectRatio)
         return result

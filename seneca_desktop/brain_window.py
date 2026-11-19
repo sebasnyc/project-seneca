@@ -1,9 +1,11 @@
 """Local second-brain notebook, native graph and student-owned chronology."""
+from .ui import tokens
+
 from datetime import datetime
 from PySide6.QtCore import Qt,QTimer,QPointF
 from PySide6.QtGui import QColor,QPen,QPainterPath
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,QComboBox,QLineEdit,QPlainTextEdit,QListWidget,QListWidgetItem,QSplitter,QWidget,QTabWidget,QInputDialog,QMessageBox,QFormLayout,QDialogButtonBox,QGraphicsScene,QFileDialog,QToolButton,QMenu)
-from .theme import WORKSPACE_STYLE,PanelHeader,role, WORK_WINDOW
+from .theme import PanelHeader, role, WORK_WINDOW
 from .workspace_core import key
 from .brain_core import new_note,update_note,LINK,resolve_link,backlinks,graph_nodes,graph_edges,add_relationship,timeline,stamp,drafts,link_index
 from .graph_layout import arrange_map,neighbors
@@ -13,7 +15,7 @@ from .map_view import MapNode,StudyMapView,NODE_WIDTH,NODE_HEIGHT
 class BrainWindow(QDialog):
     def __init__(self,owner):
         super().__init__(owner,WORK_WINDOW);self.owner=owner;self.loading=False;self.current=None;self.resume_note=(owner.profile.data.get('last_brain_note') if owner.profile else None) or owner.workspace().data.get('brain_editor_draft',{}).get('note');self.trash=None;self.board_window=None
-        self.setWindowTitle('Seneca · Second Brain');self.resize(1000,800);self.setMinimumSize(650,450);self.setStyleSheet(WORKSPACE_STYLE)
+        self.setWindowTitle('Seneca · Second Brain');self.resize(1000,800);self.setMinimumSize(650,450)
         layout=QVBoxLayout(self);layout.addWidget(PanelHeader('Notes workspace','Second Brain',''))
         row=QHBoxLayout();self.scope=QComboBox();self.scope.addItem('All courses',None)
         for s in owner.workspace().data['subjects']:self.scope.addItem(s['name'],s['id'])
@@ -587,8 +589,6 @@ class BrainWindow(QDialog):
         self.relations.clear()
         self.map_remove.setEnabled(False)
         highlighted={active,*links.get(active,())} if active and depth is None else positions
-        palette={'prerequisite':'#9b6925','source':'#397a71','note link':'#756c5e',
-                 'related':'#8a653e','course association':'#958264'}
         labels={'prerequisite':'Prerequisite','source':'Source used','note link':'Note link',
                 'related':'Related','course association':'Course / topic'}
         drawn=set()
@@ -602,7 +602,7 @@ class BrainWindow(QDialog):
                 continue
             drawn.add(category)
             a,b=positions[source],positions[target]
-            color=QColor(palette[kind])
+            color=QColor(tokens.MAP_EDGES[kind])
             if active and active not in (source,target):
                 color.setAlpha(112)
             style=Qt.PenStyle.DashLine if kind=='course association' else Qt.PenStyle.SolidLine

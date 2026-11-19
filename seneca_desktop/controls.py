@@ -1,7 +1,8 @@
 """A small launcher, grouped preferences and a separate support panel."""
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QLabel,QCheckBox,QHBoxLayout,QPushButton,QComboBox,QGroupBox,QScrollArea,QWidget,QTabWidget,QLayout,QToolButton)
-from .theme import STYLE,PanelHeader,role, WORK_WINDOW
+from .ui.components import panel_layout
+from .theme import PanelHeader, role, WORK_WINDOW
 
 
 def button(layout,text,callback,primary=False):
@@ -20,7 +21,7 @@ def toggle(layout,text,action):
 class ControlsWindow(QDialog):
     def __init__(self,owner):
         super().__init__(owner,WORK_WINDOW);self.owner=owner
-        self.setWindowTitle('Seneca · Menu');self.resize(380,465);self.setMinimumSize(330,360);self.setStyleSheet(STYLE)
+        self.setWindowTitle('Seneca · Menu');self.resize(380,465);self.setMinimumSize(330,360)
         outer=QVBoxLayout(self);scroll=QScrollArea();scroll.setWidgetResizable(True);outer.addWidget(scroll);body=QWidget();body.setObjectName('settingsContent');scroll.setWidget(body)
         layout=QVBoxLayout(body);layout.setContentsMargins(16,12,16,14);layout.setSpacing(8)
         layout.addWidget(PanelHeader('Companion menu','Seneca',''))
@@ -47,8 +48,8 @@ class ControlsWindow(QDialog):
 class PreferencesWindow(QDialog):
     def __init__(self,owner):
         super().__init__(owner,WORK_WINDOW);self.owner=owner
-        self.setWindowTitle('Seneca · Settings');self.resize(570,640);self.setMinimumSize(430,360);self.setStyleSheet(STYLE)
-        layout=QVBoxLayout(self);layout.addWidget(PanelHeader('Settings','Settings',''))
+        self.setWindowTitle('Seneca · Settings');self.resize(570,640);self.setMinimumSize(430,360)
+        layout=panel_layout(self);layout.addWidget(PanelHeader('Settings','Settings',''))
         self.tabs=QTabWidget();layout.addWidget(self.tabs,1)
         companion=self.page('Companion')
         self.quiet_box=QCheckBox('Quiet Study');self.quiet_box.setToolTip('Temporarily mute companion sounds and reminders, and pause roaming and pointer tracking.');self.quiet_box.setChecked(owner.quiet);self.quiet_box.toggled.connect(owner.set_quiet);companion.addWidget(self.quiet_box)
@@ -101,7 +102,7 @@ class PreferencesWindow(QDialog):
 
 class AboutWindow(QDialog):
     def __init__(self,owner):
-        super().__init__(owner,WORK_WINDOW);self.setWindowTitle('Seneca · Help & About');self.resize(470,590);self.setMinimumSize(380,360);self.setStyleSheet(STYLE)
+        super().__init__(owner,WORK_WINDOW);self.setWindowTitle('Seneca · Help & About');self.resize(470,590);self.setMinimumSize(380,360)
         outer=QVBoxLayout(self);scroll=QScrollArea();scroll.setWidgetResizable(True);outer.addWidget(scroll);body=QWidget();scroll.setWidget(body);layout=QVBoxLayout(body)
         from . import __version__
         layout.addWidget(PanelHeader('Support and updates','Help & About','Seneca '+__version__))

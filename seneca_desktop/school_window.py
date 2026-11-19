@@ -1,9 +1,12 @@
 """A local school day: timetable, quick capture, assignment views and reviewed replanning."""
+from .ui import tokens
+
 from datetime import datetime,time,timedelta
 from PySide6.QtCore import Qt,QDate,QDateTime,QTime,QMimeData,QTimer
 from PySide6.QtGui import QColor,QDrag,QPainter,QPen
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QFormLayout,QLabel,QPushButton,QComboBox,QSpinBox,QTabWidget,QWidget,QListWidget,QListWidgetItem,QTreeWidget,QTreeWidgetItem,QCalendarWidget,QStackedWidget,QPlainTextEdit,QLineEdit,QDateTimeEdit,QDateEdit,QTimeEdit,QDialogButtonBox,QCheckBox,QMessageBox,QFileDialog,QInputDialog,QScrollArea,QLayout,QAbstractItemView,QHeaderView,QTableWidget,QTableWidgetItem)
-from .theme import WORK_WINDOW,WORKSPACE_STYLE,PanelHeader,role,workspace_card
+from .ui.components import panel_layout
+from .theme import WORK_WINDOW, PanelHeader, role, workspace_card
 from .school_core import DAYS,manual_class,import_ics,meetings,catch_up_plan,apply_plan,aware,schedule_study_block
 from .brain_core import new_note,stamp
 from .workspace_core import key,text
@@ -23,15 +26,15 @@ class TimetableGrid(QTableWidget):
         rect = self.visualRect(self.model().index(row, now.weekday()))
         y = rect.top() + round(rect.height() * now.minute / 60)
         painter = QPainter(self.viewport())
-        painter.setPen(QPen(QColor('#2f7f86'), 2))
+        painter.setPen(QPen(QColor(tokens.TEAL), 2))
         painter.drawLine(rect.left(), y, rect.right(), y)
         painter.end()
 
 class SchoolWindow(QDialog):
     def __init__(self,owner):
         super().__init__(owner,WORK_WINDOW);self.owner=owner;self.loading=False;self.active_assignment=None
-        self.setWindowTitle('Seneca · School Day');self.resize(1080,800);self.setMinimumSize(650,500);self.setStyleSheet(WORKSPACE_STYLE)
-        layout=QVBoxLayout(self);layout.addWidget(PanelHeader('Study workspace','School Day','Your week at a glance.'))
+        self.setWindowTitle('Seneca · School Day');self.resize(1080,800);self.setMinimumSize(650,500)
+        layout=panel_layout(self);layout.addWidget(PanelHeader('Study workspace','School Day','Your week at a glance.'))
         self.tabs=QTabWidget();layout.addWidget(self.tabs,1);self.build_timetable();self.build_capture();self.build_assignments();self.build_plan()
         self.status=role(QLabel('Classes and planning stay local. New plans require review; assignment deadlines are never moved automatically.'),'status');self.status.setWordWrap(True);self.status.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.status)
         self.refresh()
@@ -141,15 +144,15 @@ class SchoolWindow(QDialog):
             header.setToolTip(f'{now:%A, %B %d}')
             for row in range(self.week_table.rowCount()):
                 item=QTableWidgetItem()
-                item.setBackground(QColor('#f5ebd4'))
+                item.setBackground(QColor(tokens.GOLD_WASH))
                 self.week_table.setItem(row,column,item)
         for (hour,day),items in slots.items():
             lines=[f'{begins:%H:%M}–{ends:%H:%M}\n{"Focus · " if focus else ""}{name}' if first_slot else f'↳ {name}'
                    for name,begins,ends,focus,first_slot in items]
             cell=QTableWidgetItem('\n\n'.join(lines))
             cell.setToolTip(cell.text())
-            cell.setBackground(QColor('#d9ece7' if all(item[3] for item in items) else '#f2e5c7'))
-            cell.setForeground(QColor('#3a362d'))
+            cell.setBackground(QColor(tokens.TEAL_WASH if all(item[3] for item in items) else tokens.GOLD_WASH))
+            cell.setForeground(QColor(tokens.INK))
             self.week_table.setItem(hour-first,day,cell)
         self.week_table.resizeRowsToContents()
         upcoming=sorted((b for b in blocks if aware(b['end'])>now),key=lambda b:aware(b['start']))[:3]
@@ -400,6 +403,6 @@ class SchoolWindow(QDialog):
         from PySide6.QtGui import QTextCharFormat,QColor
         self.calendar.setDateTextFormat(QDate(),QTextCharFormat())
         for task in self.data['tasks']:
-            day=aware(task['due']).astimezone().date();fmt=QTextCharFormat();fmt.setBackground(QColor('#eee1bb' if not task.get('done') else '#eeeae0'));fmt.setForeground(QColor('#544329'));self.calendar.setDateTextFormat(QDate(day.year,day.month,day.day),fmt)
+            day=aware(task['due']).astimezone().date();fmt=QTextCharFormat();fmt.setBackground(QColor(tokens.GOLD_WASH if not task.get('done') else tokens.WASH));fmt.setForeground(QColor(tokens.INK));self.calendar.setDateTextFormat(QDate(day.year,day.month,day.day),fmt)
         self.calendar_day();self.loading=False
     def showEvent(self,event):super().showEvent(event);self.refresh()

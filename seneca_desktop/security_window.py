@@ -2,10 +2,11 @@
 import json,threading
 from PySide6.QtCore import Qt,QObject,QProcess,QTimer,Signal
 from PySide6.QtWidgets import QDialog,QVBoxLayout,QHBoxLayout,QLabel,QPlainTextEdit,QLineEdit,QPushButton,QFileDialog,QMessageBox,QApplication
+from .ui.components import role
 from .security_core import SCRIPTS,hash_plan,hash_file
 from .windows_tools import powershell
 from .tool_files import ToolCancelled
-from .theme import STYLE,PanelHeader, WORK_WINDOW
+from .theme import PanelHeader, WORK_WINDOW
 
 
 class SecurityRunner(QObject):
@@ -70,7 +71,7 @@ class SecurityRunner(QObject):
 
 class SecurityWindow(QDialog):
     def __init__(self,owner):
-        super().__init__(owner,WORK_WINDOW);self.setWindowTitle('Seneca · Security terminal');self.resize(760,670);self.setMinimumSize(530,450);self.setStyleSheet(STYLE)
+        super().__init__(owner,WORK_WINDOW);self.setWindowTitle('Seneca · Security terminal');self.resize(760,670);self.setMinimumSize(530,450)
         self.runner=SecurityRunner(self);self.token=None
         self.runner.result.connect(self.receive);self.runner.error.connect(self.failure)
         layout=QVBoxLayout(self);layout.addWidget(PanelHeader('Local device checks','Security','Know what your device reports.'))
@@ -78,7 +79,7 @@ class SecurityWindow(QDialog):
         row=QHBoxLayout()
         for name,command in [('Security status','security'),('Connection information','connections'),('File SHA-256…','hash')]:
             button=QPushButton(name);button.clicked.connect(lambda _,c=command:self.run(c));row.addWidget(button)
-        layout.addLayout(row);self.output=QPlainTextEdit();self.output.setReadOnly(True);self.output.document().setMaximumBlockCount(2000);self.output.setAccessibleName('Local security results');self.output.setStyleSheet('background:#242827;color:#f2e9d5;border:1px solid #a88a4f;padding:14px;');layout.addWidget(self.output,1)
+        layout.addLayout(row);self.output=QPlainTextEdit();self.output.setReadOnly(True);self.output.document().setMaximumBlockCount(2000);self.output.setAccessibleName('Local security results');role(self.output, 'terminal');layout.addWidget(self.output,1)
         row=QHBoxLayout();self.command=QLineEdit();self.command.setPlaceholderText('help · security · connections · hash · clear · stop');self.command.returnPressed.connect(self.submit);row.addWidget(self.command,1)
         run=QPushButton('Run');run.clicked.connect(self.submit);row.addWidget(run);layout.addLayout(row)
         row=QHBoxLayout();stop=QPushButton('Stop check');stop.clicked.connect(self.cancel);row.addWidget(stop)

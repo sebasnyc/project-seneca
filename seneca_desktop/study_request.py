@@ -1,7 +1,7 @@
 """Separate reviewed generation requests; results never become actions automatically."""
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QDialog,QVBoxLayout,QLabel,QPlainTextEdit,QPushButton,QHBoxLayout
-from .theme import STYLE,role
+from .theme import role
 from .tutor_core import Conversation
 from .tutor_transport import TutorTransport
 from .document_core import context
@@ -10,7 +10,7 @@ from .document_core import context
 class StudyRequest(QDialog):
     def __init__(self,study,prompt,excerpts,review,parent=None,*,mode='Explain'):
         super().__init__(parent);self.study=study;self.excerpts=list(excerpts);self.submitted_excerpts=[];self.review=review;self.token=None;self.mode=mode
-        self.setWindowTitle('Seneca · Generate study material');self.resize(680,720);self.setStyleSheet(STYLE);self.setWindowModality(Qt.WindowModality.ApplicationModal)
+        self.setWindowTitle('Seneca · Generate study material');self.resize(680,720);self.setWindowModality(Qt.WindowModality.ApplicationModal)
         layout=QVBoxLayout(self);note=QLabel('Review the task below. A cloud request shows its exact context before sending. Generated topics and answer keys need your review before they enter the workspace.');note.setWordWrap(True);layout.addWidget(note)
         self.prompt=QPlainTextEdit();self.prompt.setPlainText(prompt);self.prompt.setAccessibleName('Study generation task');layout.addWidget(self.prompt,1)
         self.result=QPlainTextEdit();self.result.setAccessibleName('Generated study material for review');self.result.setPlaceholderText('The real model response will appear here. You can correct its JSON before reviewing it.');layout.addWidget(self.result,1)

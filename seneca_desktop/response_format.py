@@ -1,4 +1,6 @@
 """Local, inert Markdown presentation and readable math; original replies stay raw."""
+from .ui import tokens
+
 from html import escape
 import re
 import mistune
@@ -48,7 +50,7 @@ def math_text(source):
 
 
 def _math_html(text):
-    return '<span style="color:#ffdf9e;font-family:Cambria Math;font-size:15px">'+escape(math_text(text))+'</span>'
+    return f'<span style="color:{tokens.CHAT_ACCENT};font-size:{tokens.SECTION}px">'+escape(math_text(text))+'</span>'
 
 
 _BARE_POWER=re.compile(r'(?<![\w\\])(?P<base>[A-Za-z][A-Za-z0-9]*|[0-9]+(?:\.[0-9]+)?|\([^()\n]{1,40}\))\^(?P<power>\{[^{}\n]{1,80}\}|\([^()\n]{1,80}\)|[+-]?[0-9]+|[A-Za-z])(?![A-Za-z0-9])')

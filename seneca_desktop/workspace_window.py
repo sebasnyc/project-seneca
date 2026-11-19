@@ -6,7 +6,8 @@ from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QPushButto
     QTreeWidget,QTreeWidgetItem,QListWidget,QListWidgetItem,QInputDialog,QMessageBox,QCheckBox,QProgressBar,
     QScrollArea,QLayout,QComboBox,QSpinBox,QDateTimeEdit,QDialogButtonBox,QFormLayout,QFileDialog,QPlainTextEdit,QRadioButton,QButtonGroup,QHeaderView)
 from .strings import KEEP_TOPIC_DRAFT
-from .theme import STYLE,PanelHeader,role, WORK_WINDOW
+from .ui.components import panel_layout
+from .theme import PanelHeader, role, WORK_WINDOW
 from .workspace_core import MISSIONS,parse_practice
 from .document_core import retrieve
 
@@ -14,7 +15,7 @@ from .document_core import retrieve
 class PracticeSession(QDialog):
     def __init__(self,model,deck,save,parent=None,indices=None):
         super().__init__(parent);self.model=model;self.deck=deck;self.save=save;self.index=0;self.flipped=False;self.indices=indices if indices is not None else list(range(len(deck['items'])))
-        self.setWindowModality(Qt.WindowModality.ApplicationModal);self.setWindowTitle('Seneca · Practice');self.resize(580,570);self.setStyleSheet(STYLE)
+        self.setWindowModality(Qt.WindowModality.ApplicationModal);self.setWindowTitle('Seneca · Practice');self.resize(580,570)
         layout=QVBoxLayout(self);self.heading=QLabel();self.heading.setTextFormat(Qt.TextFormat.PlainText);self.heading.setWordWrap(True);layout.addWidget(self.heading)
         from .conversation_view import ConversationView
         self.card=ConversationView();self.card.setObjectName('conversation');layout.addWidget(self.card,1)
@@ -68,8 +69,8 @@ class PracticeSession(QDialog):
 class WorkspaceWindow(QDialog):
     def __init__(self,owner):
         super().__init__(owner,WORK_WINDOW);self.owner=owner;self.model=owner.workspace();self.refreshing=False;self.request=None;self.undo_operation=None;self.undo_chats=[]
-        self.setWindowTitle('Seneca · Study workspace');self.resize(900,760);self.setMinimumSize(650,500);self.setStyleSheet(STYLE)
-        layout=QVBoxLayout(self);layout.addWidget(PanelHeader('Your subjects, your pace','Workspace','Study. Practice. Come back a little stronger.'))
+        self.setWindowTitle('Seneca · Study workspace');self.resize(900,760);self.setMinimumSize(650,500)
+        layout=panel_layout(self);layout.addWidget(PanelHeader('Your subjects, your pace','Workspace','Study. Practice. Come back a little stronger.'))
         self.tabs=QTabWidget();layout.addWidget(self.tabs,1)
         self.build_topics();self.build_documents();self.build_planner();self.build_practice()
         self.status=role(QLabel('Everything stays local until you approve an AI request. Progress counts activities and practice signals, not automatic mastery.'),'status');self.status.setWordWrap(True);layout.addWidget(self.status)

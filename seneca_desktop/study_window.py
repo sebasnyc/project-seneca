@@ -2,21 +2,22 @@
 import json
 import time
 from PySide6.QtCore import Qt,QTimer,Signal
-from PySide6.QtGui import QFont,QTextCursor,QPalette,QColor
+from PySide6.QtGui import QTextCursor
 from PySide6.QtWidgets import (
     QComboBox,QDialog,QDialogButtonBox,QFormLayout,QHBoxLayout,QLabel,QLineEdit,
     QMessageBox,QInputDialog,QLayout,QListWidget,QListWidgetItem,QPlainTextEdit,QPushButton,QScrollArea,QSpinBox,QSplitter,QVBoxLayout,QWidget,
 )
+from .ui.components import Chip, DangerButton, EmptyState, Sidebar, panel_layout
 from .tutor_core import Conversation,FocusClock,MODES,ProviderConfig,OPENROUTER_URL,OPENROUTER_FREE_MODEL
 from .tutor_transport import TutorTransport
 
 from .strings import ADD_CLASS, NO_CLASSES, NO_SOURCES
-from .theme import STYLE, WORK_WINDOW, WORKSPACE_STYLE, PanelHeader, role, restore_window, workspace_card
+from .theme import WORK_WINDOW, PanelHeader, role, restore_window, workspace_card
 from .conversation_view import ConversationView
 
 class ProviderDialog(QDialog):
     def __init__(self,current=None,parent=None,allow_openrouter=True):
-        super().__init__(parent);self.setWindowTitle('Seneca · AI connection');self.setMinimumWidth(450);self.resize(560,480);self.setStyleSheet(STYLE)
+        super().__init__(parent);self.setWindowTitle('Seneca · AI connection');self.setMinimumWidth(450);self.resize(560,480)
         self.config=None;self._selected_index=0
         layout=QVBoxLayout(self)
         intro=QLabel('Choose where your study questions go. No connection is made when you save these settings.');intro.setWordWrap(True);layout.addWidget(intro);self.intro=intro
@@ -30,7 +31,7 @@ class ProviderDialog(QDialog):
         self.note=QLabel('');self.note.setWordWrap(True);layout.addWidget(self.note)
         self.links=QLabel('<a href="https://openrouter.ai/settings/keys">Create an OpenRouter API key</a> · <a href="https://openrouter.ai/models?max_price=0">Free models</a> · <a href="https://openrouter.ai/docs/api/reference/limits">Usage limits</a>')
         self.links.setWordWrap(True);self.links.setOpenExternalLinks(True);self.links.hide();layout.addWidget(self.links)
-        self.error=QLabel('');self.error.setWordWrap(True);self.error.setStyleSheet('color:#9e4438');layout.addWidget(self.error)
+        self.error=QLabel('');self.error.setWordWrap(True);role(self.error, 'error');layout.addWidget(self.error)
         buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Save|QDialogButtonBox.StandardButton.Cancel)
         buttons.accepted.connect(self.save);buttons.rejected.connect(self.reject);layout.addWidget(buttons)
         self.kind.currentIndexChanged.connect(self.kind_changed)
@@ -65,7 +66,7 @@ class ProviderDialog(QDialog):
 
 class RequestPreview(QDialog):
     def __init__(self,config,turn,parent=None):
-        super().__init__(parent);self.setWindowTitle('Review this cloud request');self.resize(620,580);self.setStyleSheet(STYLE)
+        super().__init__(parent);self.setWindowTitle('Review this cloud request');self.resize(620,580)
         layout=QVBoxLayout(self)
         destination=QLabel('Send to: '+config.endpoint+'\nModel: '+config.model);destination.setTextFormat(Qt.TextFormat.PlainText);destination.setWordWrap(True);layout.addWidget(destination)
         if config.free_only:
@@ -118,7 +119,7 @@ class StudyWindow(QDialog):
     historyChanged=Signal()
     def __init__(self,parent=None,profile=None):
         super().__init__(parent,WORK_WINDOW)
-        self.setWindowTitle('Seneca · Mainframe');self.resize(1140,780);self.setMinimumSize(420,360);self.setStyleSheet(WORKSPACE_STYLE)
+        self.setWindowTitle('Seneca · Mainframe');self.resize(1140,780);self.setMinimumSize(420,360)
         self.profile=profile;self.entries=[];self.restoring=False
         from .chat_history import ChatLibrary
         self.library=ChatLibrary(profile.data if profile else {})
@@ -134,24 +135,26 @@ class StudyWindow(QDialog):
         shell.addWidget(self.panel_scroll)
         body=QWidget()
         body.setObjectName('settingsContent')
-        layout=QVBoxLayout(body);layout.setContentsMargins(20,18,20,18);layout.setSpacing(12)
+        layout=panel_layout(body)
         layout.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
         self.panel_scroll.setWidget(body)
         layout.addWidget(PanelHeader('Study workspace','Mainframe',''))
-        header=QHBoxLayout();self.connection=QLabel('No AI provider configured');self.connection.setWordWrap(True);self.connection.setTextFormat(Qt.TextFormat.PlainText);header.addWidget(self.connection,1)
+        header=QHBoxLayout();self.connection=Chip('No AI provider configured');self.connection.setWordWrap(True);self.connection.setTextFormat(Qt.TextFormat.PlainText);header.addWidget(self.connection,1)
         self.settings=QPushButton('AI connection');self.settings.clicked.connect(self.open_connections);header.addWidget(self.settings)
         self.voice_button=QPushButton('Voice…');self.voice_button.clicked.connect(self.open_voice);header.addWidget(self.voice_button)
         self.tools_button=QPushButton('Tools…');self.tools_button.clicked.connect(self.open_tools);header.addWidget(self.tools_button);layout.addLayout(header)
         chats=QHBoxLayout();self.chat_list=QComboBox();self.chat_list.setAccessibleName('Saved conversations');chats.addWidget(self.chat_list,1)
         self.rename_button=QPushButton('Rename');self.rename_button.clicked.connect(self.rename_chat);chats.addWidget(self.rename_button)
-        self.delete_button=QPushButton('Delete');self.delete_button.clicked.connect(self.delete_chat);chats.addWidget(self.delete_button);layout.addLayout(chats)
+        self.delete_button=DangerButton('Delete');self.delete_button.clicked.connect(self.delete_chat);chats.addWidget(self.delete_button);layout.addLayout(chats)
         self.chat_list.activated.connect(lambda index:self.switch_chat(self.chat_list.itemData(index)))
         self.refresh_history()
         self.focus=FocusPanel();layout.addWidget(self.focus);self.focus.completed.connect(self.focus_complete)
         columns=self.columns=QSplitter(Qt.Orientation.Horizontal)
         columns.setChildrenCollapsible(False)
         columns.setMinimumHeight(252)
-        self.course_card,course_layout=workspace_card('Courses')
+        self.course_card=Sidebar()
+        course_layout=QVBoxLayout(self.course_card)
+        course_layout.addWidget(role(QLabel('Courses'), 'cardTitle'))
         self.course_list=role(QListWidget(),'flat')
         self.course_list.setAccessibleName('Mainframe course navigator')
         self.course_list.setTextElideMode(Qt.TextElideMode.ElideRight)
@@ -172,16 +175,12 @@ class StudyWindow(QDialog):
             screen=QPushButton('Screen text…')
             screen.clicked.connect(self.add_screen_text)
             course_layout.addWidget(screen)
-        self.courses_empty=QLabel(NO_CLASSES)
-        self.courses_empty.setWordWrap(True)
+        action=(ADD_CLASS,parent.add_class) if hasattr(parent,'add_class') else None
+        self.courses_empty=EmptyState(NO_CLASSES, action)
         course_layout.insertWidget(2,self.courses_empty)
-        self.add_class_button=QPushButton(ADD_CLASS)
-        if hasattr(parent,'add_class'):
-            self.add_class_button.clicked.connect(parent.add_class)
-        course_layout.insertWidget(3,self.add_class_button)
         self.course_card.setMinimumWidth(220)
         columns.addWidget(self.course_card)
-        self.transcript=ConversationView();self.transcript.setObjectName('conversation');palette=self.transcript.palette();palette.setColor(QPalette.ColorRole.PlaceholderText,QColor('#b8b3a3'));self.transcript.setPalette(palette);self.transcript.setReadOnly(True);self.transcript.setAccessibleName('Study conversation');self.transcript.setPlaceholderText('Your conversation will appear here. Connect a model to ask your first question.')
+        self.transcript=ConversationView();self.transcript.setObjectName('conversation');self.transcript.setReadOnly(True);self.transcript.setAccessibleName('Study conversation');self.transcript.setPlaceholderText('Your conversation will appear here. Connect a model to ask your first question.')
         self.transcript.setMinimumSize(235,180)
         columns.addWidget(self.transcript)
         self.source_card,source_layout=workspace_card('Selected sources')
@@ -251,7 +250,6 @@ class StudyWindow(QDialog):
         empty=self.course_list.count()==0
         self.course_list.setVisible(not empty)
         self.courses_empty.setVisible(empty)
-        self.add_class_button.setVisible(empty and hasattr(self.parent(),'add_class'))
 
     def open_course_from_mainframe(self,item):
         course_id=item.data(Qt.ItemDataRole.UserRole)

@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (
 )
 
 from .document_core import Excerpt,citation_check,context,retrieve
-from .theme import WORKSPACE_STYLE,role
+from .theme import role
 from .workspace_core import text,validate_practice
 
 
@@ -20,7 +20,7 @@ class PracticeSources(QDialog):
         self.data=data
         self.title=title
         self.setWindowTitle('Practice source material')
-        self.setStyleSheet(WORKSPACE_STYLE)
+
         self.resize(680,590)
         layout=QVBoxLayout(self)
         heading=role(QLabel(title),'cardTitle')
@@ -161,7 +161,7 @@ class PracticeReview(QDialog):
         self.entries=[]
         self.validated=None
         self.setWindowTitle('Review and edit practice')
-        self.setStyleSheet(WORKSPACE_STYLE)
+
         self.resize(820,635)
         layout=QVBoxLayout(self)
         self.name=QLineEdit('Quiz' if kind=='quiz' else 'Flashcards')

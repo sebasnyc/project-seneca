@@ -2,14 +2,14 @@
 from PySide6.QtCore import Qt,QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QDialog,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,QComboBox,QPlainTextEdit,QCheckBox,QApplication,QMessageBox
-from .theme import STYLE,PanelHeader,role, WORK_WINDOW
+from .theme import PanelHeader, role, WORK_WINDOW
 from .crash_core import CrashStore,report,issue_body,issue_url,ISSUES
 
 
 class CrashWindow(QDialog):
     def __init__(self,owner):
         super().__init__(owner,WORK_WINDOW);self.owner=owner
-        self.setWindowTitle('Seneca · Report a problem');self.resize(660,740);self.setStyleSheet(STYLE)
+        self.setWindowTitle('Seneca · Report a problem');self.resize(660,740)
         recorder=getattr(owner,'crash_recorder',None)
         self.store=recorder.store if recorder else None;self.current=None;self.records=[]
         layout=QVBoxLayout(self);layout.addWidget(PanelHeader('Help Seneca improve','Reports','Review it. Share only when you choose.'))

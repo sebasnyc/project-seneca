@@ -1,4 +1,8 @@
 # Seneca Student Prototype 0.7 — verification
+## Beta rebuild phase 1
+
+The shared native theme uses Atkinson Hyperlegible Next and Oxanium. The package smoke checks the bundled fonts and offline math rendering. Both fonts include their SIL Open Font License notices. Visual comparisons are in `docs/design/qa/`.
+
 ## Beta rebuild phase 0
 
 The quick-fix branch passed the local Python tests and School Day and Workspace smoke fixtures. Workspace smoke captures Quick chat, Mainframe, Today and Workspace at 100%, 125% and 150% Qt scaling. Native Windows and macOS beta package and profile checks are pending. Screenshots are in `docs/design/qa/`.

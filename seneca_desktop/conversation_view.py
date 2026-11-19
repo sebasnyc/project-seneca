@@ -1,4 +1,7 @@
 """Native formatted conversation; no JavaScript, resource loading or navigation."""
+from .ui import tokens
+from .ui.style import chat_styles
+
 from html import escape
 from PySide6.QtGui import QColor,QPalette,QTextCursor,QTextDocument,QTextBlockFormat,QTextCharFormat,QImage
 from PySide6.QtCore import QMimeData,QUrl
@@ -11,30 +14,20 @@ class ConversationView(QTextBrowser):
     def __init__(self,parent=None,*,dark=True):
         super().__init__(parent)
         self.math_images=MathImages() if dark else MathImages((97,66,26))
-        self.message_label='#e4c47d' if dark else '#674718'
-        paper,ink=('#252a27','#f5ebd7') if dark else ('#fffdf6','#282923')
+        self.message_label=tokens.CHAT_LABEL if dark else tokens.CHAT_LIGHT_LABEL
+        paper,ink=(tokens.CHAT_PAPER,tokens.CHAT_INK) if dark else (tokens.PAPER,tokens.INK)
         palette=self.palette()
         palette.setColor(QPalette.ColorRole.Base,QColor(paper))
         palette.setColor(QPalette.ColorRole.Text,QColor(ink))
         palette.setColor(QPalette.ColorRole.WindowText,QColor(ink))
-        palette.setColor(QPalette.ColorRole.PlaceholderText,QColor('#cbc3b1' if dark else '#6f6a5e'))
+        palette.setColor(QPalette.ColorRole.PlaceholderText,QColor(tokens.CHAT_PLACEHOLDER if dark else tokens.MUTED))
         self.setPalette(palette)
         self.setReadOnly(True)
         self.setOpenLinks(False)
         self.setOpenExternalLinks(False)
         if dark:
             self.setObjectName('conversation')
-        accent='#ffdf9e' if dark else '#684717'
-        code='#303837' if dark else '#e9e2d3'
-        quiet='#cdc6b6' if dark else '#574e3e'
-        self.document().setDefaultStyleSheet(f"""
-            p {{margin-top:6px;margin-bottom:10px;}}
-            h1,h2,h3,h4 {{color:{accent};}}
-            pre {{background-color:{code};color:{ink};padding:10px;white-space:pre-wrap;}}
-            code {{font-family:Consolas;background-color:{code};color:{ink};}}
-            th,td {{padding:6px;border:1px solid #8f8268;}}
-            blockquote {{color:{quiet};margin-left:14px;}}
-        """)
+        self.document().setDefaultStyleSheet(chat_styles(dark))
 
     def loadResource(self,resource_type,url):
         store=getattr(self,'math_images',None)
