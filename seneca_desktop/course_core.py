@@ -26,7 +26,7 @@ def delete_scope(model,subject,topic=None):
         if 'learning_order' in record:record['learning_order']=[identity for identity in record['learning_order'] if identity!=topic]
     else:model.data['subjects']=[s for s in model.data['subjects'] if s['id']!=subject]
     links=[]
-    for field in ('tasks','documents','decks','attempts','sessions','resources','brain_notes','brain_boards','school_classes','school_blocks','school_captures','student_memory'):
+    for field in ('tasks','documents','decks','attempts','sessions','resources','brain_notes','brain_boards','school_classes','school_blocks','school_captures','student_memory','chat_reviews','topic_reviews'):
         for item in model.data.get(field,[]):
             if (not topic and item.get('subject')==subject) or item.get('topic') in topics:
                 links.append((field,item['id'],item.get('subject'),item.get('topic')))

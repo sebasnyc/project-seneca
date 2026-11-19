@@ -293,6 +293,21 @@ class WorkspaceSmoke(QObject):
             if self.window.isMinimized():break
             QTest.qWait(50)
         QTest.qWait(500);self.window.open_global_help()
+        strip = self.window.capture_strip
+        assert strip and strip.isVisible()
+        started = time.monotonic()
+        strip.field.setText('Typed capture from native fixture')
+        strip.field.returnPressed.emit()
+        assert time.monotonic()-started < 2
+        assert strip.last and strip.last['body'] == 'Typed capture from native fixture'
+        saved_capture = SavedState(root=self.root, protection=self.protection)
+        assert any(note['id'] == strip.last['id'] for note in saved_capture.data['workspace']['brain_notes'])
+        strip.undo_capture()
+        assert strip.last is None
+        strip.close()
+        self.window.show_companion()
+        self.window.open_quick_chat()
+        self.mark('capture shortcut opens the strip, saves a typed capture within two seconds and undoes it')
         for _ in range(60):
             if not self.window.isMinimized() and quick.isVisible():break
             QTest.qWait(50)
@@ -325,12 +340,12 @@ class WorkspaceSmoke(QObject):
         assert len(reloaded.data['workspace']['subjects'])==2*count
         backup.close();today.close()
         self.mark('real backup file excludes tutor/Fish keys; failed protected save preserves current workspace; successful merge/reload retains original connection and separate records')
-        if sys.platform=='win32':
+        if sys.platform in {'win32','darwin'}:
             from .global_help import GlobalHelp
             helper=GlobalHelp(app,lambda:None)
             assert helper.set_enabled(True),helper.status
             assert helper.registered;helper.close();assert not helper.registered
-            self.mark('actual Windows RegisterHotKey succeeds and unregisters cleanly; cross-app physical keypress remains a manual check')
+            self.mark('native hotkey registration succeeds and unregisters cleanly; cross-app physical keypress remains a manual check')
 
     def finish(self,ok,error=None):
         if self.done:return

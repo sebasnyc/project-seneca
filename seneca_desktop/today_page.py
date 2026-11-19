@@ -3,7 +3,7 @@ from datetime import datetime, time, timedelta
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QPushButton, QScrollArea, QVBoxLayout, QWidget
-from .daily_core import review_queue
+from .daily_core import due_cards
 from .school_core import meetings, aware
 from .strings import ADD_CLASS, ADD_YOUR_CLASSES
 from .theme import workspace_card, role
@@ -18,7 +18,7 @@ def next_up(data, now):
     lesson = next((row for row in upcoming if row['start'] > now), None)
     if lesson:
         return 'Get ready for ' + lesson['name'], 'Open calendar', 'calendar'
-    due = sum(not row['new'] for row in review_queue(data, now))
+    due = len(due_cards(data, now))
     if due:
         return f'Review {due} ' + ('question' if due == 1 else 'questions'), 'Review now', 'review'
     return 'Start a 25-minute study block', 'Start study block', 'focus'
@@ -72,6 +72,20 @@ class TodayPage(QWidget):
         body.addWidget(self.review_button)
         row.addWidget(card, 1)
         layout.addLayout(row)
+        self.capture_card, captured = workspace_card('Captured today')
+        self.captured, self.captured_empty = self.list_and_empty(captured, 'No captures yet today.')
+        self.captured.itemActivated.connect(self.open_capture_note)
+        row = QHBoxLayout()
+        capture_button = QPushButton('Capture')
+        capture_button.clicked.connect(owner.open_capture)
+        row.addWidget(capture_button)
+        inbox = QPushButton('Inbox')
+        inbox.clicked.connect(owner.open_inbox)
+        row.addWidget(inbox)
+        row.addStretch()
+        captured.addLayout(row)
+        layout.addWidget(self.capture_card)
+        self.night_review = None
         layout.addStretch()
         self.content_layout = layout
 
@@ -138,16 +152,35 @@ class TodayPage(QWidget):
             self.owner.open_school()
 
     def start_review(self):
-        row = next((row for row in self.queue if not row['new']), None)
-        if row is None:
+        if self.night_review is not None:
             return
+        from .night_review import NightReview
+        self.night_review = NightReview(self.owner, self)
+        self.content_layout.insertWidget(1, self.night_review)
+        self.night_review.show()
+        self.findChild(QScrollArea).verticalScrollBar().setValue(0)
+
+    def finish_night_review(self, position, total):
+        self.night_review = None
+        if total and position == total and self.owner.ready:
+            self.owner.bridge.send('student_activity', value='success')
+        self.refresh()
+
+    def open_capture_note(self, item):
+        self.owner.open_capture_note(item.data(Qt.ItemDataRole.UserRole))
+
+    def refresh_captures(self, now):
         model = self.owner.workspace()
-        deck = next((deck for deck in model.data['decks'] if deck['id'] == row['deck']), None)
-        if deck:
-            from .workspace_window import PracticeSession
-            self.practice = PracticeSession(model, deck, self.owner.save_workspace, self, [row['index']])
-            self.practice.finished.connect(self.refresh)
-            self.practice.show()
+        class_names = {row['id']: row['name'] for row in model.classes}
+        captures = [note for note in model.data.get('brain_notes', []) if note.get('origin') == 'capture'
+                    and datetime.fromisoformat(note['created_at']).astimezone().date() == now.date()]
+        self.captured.clear()
+        for note in sorted(captures, key=lambda row: row['created_at'], reverse=True)[:5]:
+            item = QListWidgetItem(note['title']+' · '+class_names.get(note.get('subject'), 'Inbox'))
+            item.setData(Qt.ItemDataRole.UserRole, note['id'])
+            self.captured.addItem(item)
+        self.captured.setVisible(bool(captures))
+        self.captured_empty.setVisible(not captures)
 
     def refresh(self):
         now = datetime.now().astimezone()
@@ -164,8 +197,8 @@ class TodayPage(QWidget):
             title, button, self.next_action = 'Continue a conversation', 'Open Chat', 'chat'
         self.resume_title.setText(title)
         self.resume.setText(button)
-        self.queue = review_queue(data, now)
-        count = sum(not row['new'] for row in self.queue)
+        count = len(due_cards(data, now))
+        self.refresh_captures(now)
         self.review_count.setText(f'{count} due' if count else 'You’re caught up.')
         self.review_button.setEnabled(bool(count))
 

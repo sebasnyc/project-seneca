@@ -117,6 +117,22 @@ def clean_workspace(raw):
     for k,r in reviews.items():
         if not re.fullmatch(r'[0-9a-f]{32}:[0-9]{1,2}',k):raise ValueError('Invalid review ID.')
         w.data['reviews'][k]={'due':date(r.get('due')),'last':date(r.get('last')),'step':number(r.get('step'),0,6)}
+    w.data['chat_reviews'] = [
+        {'id': unique(card.get('id')), 'chat': ident(card.get('chat')),
+         'question': name(card.get('question'), 8000), 'answer': name(card.get('answer'), 40000),
+         'due': date(card.get('due')), 'last': date(card.get('last')), 'step': number(card.get('step'), 0, 5),
+         **refs(card)}
+        for card in items(raw.get('chat_reviews', []), 1000)
+    ]
+    w.data['topic_reviews'] = [
+        {'id': unique(card.get('id')),
+         'question': name(card.get('question'), 8000), 'answer': name(card.get('answer'), 40000),
+         'due': date(card.get('due')), 'last': date(card.get('last')), 'step': number(card.get('step'), 0, 5),
+         **refs(card)}
+        for card in items(raw.get('topic_reviews', []), 1000)
+    ]
+    if 'night_review_size' in raw:
+        w.data['night_review_size'] = number(raw['night_review_size'], 5, 30)
     if 'reviews' not in raw:
         from .daily_core import seed_reviews
         w.data.pop('reviews',None);seed_reviews(w.data)
@@ -345,7 +361,7 @@ def merge(existing,imported):
                     'items':len(record['questions'])}
         target.data['mock_exams']=(source.get('mock_exams',[])+target.data.get('mock_exams',[]))[-40:]
     if 'school_preferences' not in target.data:target.data['school_preferences']=source.get('school_preferences',{})
-    for field in ('subjects','tasks','documents','decks','attempts','earned','sessions','resources','brain_notes','brain_boards','knowledge_links','school_classes','school_blocks','school_captures','student_memory','connection_dismissals','research_references'):
+    for field in ('subjects','tasks','documents','decks','attempts','earned','sessions','resources','brain_notes','brain_boards','knowledge_links','school_classes','school_blocks','school_captures','student_memory','connection_dismissals','research_references','chat_reviews','topic_reviews'):
         target.data.setdefault(field,[]);target.data[field].extend(source.get(field,[]))
     restored_session=source.get('guided_session')
     if restored_session:

@@ -56,6 +56,29 @@ class PreferencesWindow(QDialog):
         form = QFormLayout()
         form.addRow('Text size', self.scale)
         general.addLayout(form)
+        from .global_help import KEYS, label
+        global_capture = toggle(general, 'Enable capture hotkey', owner.global_help_action)
+        keys = QComboBox()
+        keys.setAccessibleName('Capture hotkey')
+        keys.setEnabled(global_capture.isEnabled())
+        for hotkey in KEYS:
+            keys.addItem(label(hotkey), hotkey)
+        keys.setCurrentIndex(max(0, keys.findData(profile_data.get('capture_key', 'S'))))
+        capture_status = QLabel()
+        capture_status.setWordWrap(True)
+
+        def change_key(index):
+            if owner.set_capture_key(keys.itemData(index)):
+                capture_status.clear()
+            else:
+                capture_status.setText(owner.global_help.status)
+                keys.setCurrentIndex(max(0, keys.findData(owner.global_help.key)))
+
+        keys.activated.connect(change_key)
+        form = QFormLayout()
+        form.addRow('Capture hotkey', keys)
+        general.addLayout(form)
+        general.addWidget(capture_status)
         general.addStretch()
         companion=self.page('Companion')
         self.quiet_box=QCheckBox('Quiet Study');self.quiet_box.setToolTip('Temporarily mute companion sounds and reminders, and pause roaming and pointer tracking.');self.quiet_box.setChecked(owner.manual_quiet);self.quiet_box.toggled.connect(owner.set_quiet);companion.addWidget(self.quiet_box)
@@ -68,7 +91,7 @@ class PreferencesWindow(QDialog):
         self.movement_body=QWidget()
         options=QVBoxLayout(self.movement_body)
         options.setContentsMargins(8,0,0,0)
-        for name,action in [('Automatic expressions',owner.auto_action),('Teleport around the desktop',owner.roam_action),('Follow the pointer',owner.attention_action),('Battery saver · 30 FPS target',owner.battery_action),('Global quick help · Ctrl+Alt+S',owner.global_help_action)]:toggle(options,name,action)
+        for name,action in [('Automatic expressions',owner.auto_action),('Teleport around the desktop',owner.roam_action),('Follow the pointer',owner.attention_action),('Battery saver · 30 FPS target',owner.battery_action)]:toggle(options,name,action)
         button(options,'Perch on a window…',owner.choose_perch).setEnabled(owner.surface_reader.supported)
         button(options,'Perch on the taskbar',owner.perch_taskbar).setEnabled(owner.taskbar_reader.supported)
         row=QHBoxLayout();button(row,'Leave perch',owner.detach_perch);button(row,'Return home',owner.reset_position);options.addLayout(row)
@@ -137,17 +160,17 @@ class PreferencesWindow(QDialog):
 
         self.study = self.page('Study')
         self.review_goal = QSpinBox()
-        self.review_goal.setAccessibleName('Daily review goal')
-        self.review_goal.setRange(1, 50)
-        self.review_goal.setValue(owner.workspace().data['review_goal'])
+        self.review_goal.setAccessibleName('Night review size')
+        self.review_goal.setRange(5, 30)
+        self.review_goal.setValue(owner.workspace().data.get('night_review_size', 10))
 
         def save_review_goal(value):
-            owner.workspace().data['review_goal'] = value
+            owner.workspace().data['night_review_size'] = value
             owner.save_workspace()
 
         self.review_goal.valueChanged.connect(save_review_goal)
         goal = QFormLayout()
-        goal.addRow('Daily review goal', self.review_goal)
+        goal.addRow('Night review size', self.review_goal)
         self.study.addLayout(goal)
         self.study.addStretch()
         ai = self.page('AI')

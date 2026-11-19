@@ -78,6 +78,15 @@ class NotesPane(QWidget):
         self.body.setPlaceholderText('Write a note')
         self.body.setAccessibleName('Note text')
         rr.addWidget(self.body,6)
+        self.image_preview = QLabel()
+        self.image_preview.setAccessibleName('Saved capture image')
+        self.image_preview.setMaximumHeight(150)
+        self.image_preview.hide()
+        rr.addWidget(self.image_preview)
+        self.open_image = QPushButton('View full image')
+        self.open_image.clicked.connect(self.view_image)
+        self.open_image.hide()
+        rr.addWidget(self.open_image)
         self.tags=QLineEdit()
         self.tags.setAccessibleName('Tags')
         self.tags.setPlaceholderText('Tags, separated by commas')
@@ -201,6 +210,16 @@ class NotesPane(QWidget):
                 field.setText(value)
         if self.body.toPlainText()!=body:
             self.body.setPlainText(body)
+        from .capture_strip import decode_capture_image
+        self.note_image = decode_capture_image(note['capture_image']) if note and note.get('capture_image') else None
+        has_image = self.note_image is not None and not self.note_image.isNull()
+        self.image_preview.clear()
+        if has_image:
+            thumbnail = self.note_image.scaled(540, 145, Qt.AspectRatioMode.KeepAspectRatio,
+                                               Qt.TransformationMode.SmoothTransformation)
+            self.image_preview.setPixmap(thumbnail)
+        self.image_preview.setVisible(has_image)
+        self.open_image.setVisible(has_image)
         for widget in (self.title,self.body,self.tags,*self.note_buttons):
             widget.setEnabled(note is not None)
         self.sources.clear()
@@ -218,6 +237,20 @@ class NotesPane(QWidget):
         if previous!=self.current:
             self.status.setText('Unfinished draft' if draft else 'Saved locally' if note else 'Create a note to start.')
         self.loading=False
+
+    def view_image(self):
+        dialog = QDialog(self)
+        dialog.setWindowTitle('Saved capture')
+        from PySide6.QtWidgets import QScrollArea
+        layout = QVBoxLayout(dialog)
+        scroll = QScrollArea()
+        view = QLabel()
+        view.setPixmap(self.note_image)
+        scroll.setWidget(view)
+        layout.addWidget(scroll, 1)
+        self.button(layout, 'Close', dialog.accept)
+        dialog.resize(750, 570)
+        dialog.exec()
 
     def add_note_link_item(self,label,target):
         item=QListWidgetItem(label)
