@@ -1,6 +1,6 @@
 """Forward-only application data revisions within the protected profile envelope."""
 
-CURRENT = 1
+CURRENT = 2
 
 
 def migrate(data):
@@ -15,5 +15,7 @@ def migrate(data):
         for name in ('roaming', 'attention'):
             companion.setdefault(name, False)
         data['companion'] = companion
+    if revision < 2:
+        data.setdefault('nudge_state', {})
     data['student_data_revision'] = CURRENT
     return data

@@ -98,7 +98,10 @@ class TodayPage(QWidget):
     def open_next(self):
         action = {'class': self.owner.add_class, 'calendar': self.owner.open_school,
                   'review': self.start_review, 'focus': self.start_focus, 'chat': self.owner.open_study}
-        action[self.next_action]()
+        if self.nudge:
+            self.owner.open_nudge_target(self.nudge)
+        else:
+            action[self.next_action]()
 
     def switch_suggestion(self):
         self.alternative = not self.alternative
@@ -151,6 +154,12 @@ class TodayPage(QWidget):
         data = self.owner.workspace().data
         self.summary.setText(now.strftime('%A, %B %d'))
         title, button, self.next_action = next_up(data, now)
+        self.nudge = None
+        if data['subjects'] and not self.alternative:
+            candidate = self.owner.nudge_engine().top(now)
+            if candidate and candidate.action != 'today':
+                self.nudge = candidate
+                title, button = candidate.text, candidate.action_label
         if self.alternative and data['subjects']:
             title, button, self.next_action = 'Continue a conversation', 'Open Chat', 'chat'
         self.resume_title.setText(title)
@@ -184,7 +193,8 @@ class TodayPage(QWidget):
             if start <= deadline < end:
                 events.append((deadline, deadline, task['name'], 'assignment', task['id']))
         if count:
-            review = datetime.combine(now.date(), time(20)).astimezone()
+            from .nudge import night_time
+            review = datetime.combine(now.date(), night_time(self.owner.profile.data if self.owner.profile else {})).astimezone()
             events.append((review, review+timedelta(minutes=15), 'Night review', 'review', None))
         self.timeline.clear()
         for begins, ends, name, action, ref in sorted(events):

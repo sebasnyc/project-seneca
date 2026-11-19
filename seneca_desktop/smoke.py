@@ -83,9 +83,9 @@ class NativeSmoke(QObject):
                     return
                 assert state['sound'] is False
                 assert render['transparent'] and render['calls'] > 0
-                assert self.window.layout().count()==1 and self.window.state.window() is self.window.controls
+                assert self.window.layout().count()==1 and self.window.nudge_dot.isHidden()
                 assert not self.window.controls.isVisible()
-                self.mark('avatar-only transparent window; all controls are in a separate hidden settings window')
+                self.mark('avatar-only transparent window; the companion menu and suggestion indicator start closed')
                 self.window.set_attention(False)
                 assert state['automatic'] is True
                 self.window.set_focused(True)
@@ -198,10 +198,10 @@ class NativeSmoke(QObject):
                 work=self.window._work_area()
                 assert work.x<=self.window.x()<=work.x+work.width-self.window.width()
                 self.mark('teleport hides at midpoint, moves within work area and fully reappears')
-                self.window.open_controls()
-                assert self.window.controls.isVisible()
-                self.window.controls.close()
-                assert self.window.isVisible() and not self.window.controls.isVisible()
+                self.window.open_preferences()
+                assert self.window.preferences.isVisible()
+                self.window.preferences.close()
+                assert self.window.isVisible() and not self.window.preferences.isVisible()
                 self.mark('Settings opens separately and closes without hiding the avatar')
                 self.finish(True)
         except (AssertionError, ValueError, KeyError, TypeError) as error:
