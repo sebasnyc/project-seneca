@@ -2364,8 +2364,8 @@
       "sha256": "dbee12eb083d4a5b94a7e57964801ea4ffc7e503271ffa777db0c09bb61b3f28"
     },
     "seneca_desktop/package_smoke.py": {
-      "bytes": 7267,
-      "sha256": "d143a9fd5513891942e38dfefdb82fec2ab356094b5302738012258853ec2c7b"
+      "bytes": 7611,
+      "sha256": "962fa2c68ff07d900aa018b89a54a66c9bf1b2e88d8df3655dd5cb6f6b77c6dc"
     },
     "seneca_desktop/perching.py": {
       "bytes": 8105,
@@ -2552,8 +2552,8 @@
       "sha256": "85aaf32b26e32dcca7c26202d919c77d7de080fe037f73110cdadc5c65ac5da7"
     },
     "seneca_desktop/ui/style.py": {
-      "bytes": 7499,
-      "sha256": "dc6fa3a569c04a9ab5aaa4808a6c812b196cb3ae54a698bf8fd7d73ce5f07dc7"
+      "bytes": 7547,
+      "sha256": "765d69b76e26870fd6a0ba17c3648836baa165404011fa3aadfb4757be5727d8"
     },
     "seneca_desktop/ui/tokens.py": {
       "bytes": 1410,

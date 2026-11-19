@@ -75,10 +75,14 @@ class PackageSmoke(QObject):
             updates.close()
             self.mark('public update panel opens without making a check during QA and shows the installed version')
             self.window.open_study();study=self.window.study
-            study.ensurePolished()
-            heading=next(label for label in study.findChildren(QLabel) if label.property('role')=='title')
-            assert QFontInfo(heading.font()).family()=='Oxanium'
-            assert QFontInfo(study.send.font()).family()=='Atkinson Hyperlegible Next'
+            app.processEvents()
+            heading=next((label for label in study.findChildren(QLabel) if label.property('role')=='title'),None)
+            assert heading is not None,'Mainframe title widget missing.'
+            heading_font=QFontInfo(heading.font()).family()
+            button_font=QFontInfo(study.send.font()).family()
+            assert heading_font=='Oxanium',f'Mainframe title resolved to {heading_font!r}.'
+            assert button_font=='Atkinson Hyperlegible Next',f'Mainframe button resolved to {button_font!r}.'
+            self.mark('native Mainframe heading and button use the two bundled font families')
             assert study.config is None and study.voice is None and study.transport.reply is None
             text=r'**PACKAGING EXAMPLE — not an AI response.** Plain x^2 and $\frac{1}{2x}$ with $\sqrt{x+1}$.'
             study.append('SENECA',text)

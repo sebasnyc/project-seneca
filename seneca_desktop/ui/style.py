@@ -5,6 +5,7 @@ from pathlib import Path
 from . import tokens
 
 STYLE = '''
+QWidget {font-family:"$BODY_FONT";}
 QDialog, QWidget#settingsContent {background:$IVORY;color:$INK;}
 QLabel,QCheckBox,QGroupBox {color:$INK;font-size:$BODYpx;font-weight:400;}
 QLabel[role="muted"] {color:$MUTED;font-size:$SECONDARYpx;}
@@ -91,7 +92,7 @@ QWebEngineView[role="avatarRenderer"] {background:transparent;}
 QPushButton,QToolButton {font-size:$BODYpx;font-weight:600;}
 """
 for _name in ('IVORY','PAPER','GOLD','INK','TEAL','RED','MUTED','BORDER','WASH','GOLD_WASH',
-              'CARD_RADIUS','BODY','SECONDARY','SECTION','PAGE','HERO','DISPLAY_FONT'):
+              'CARD_RADIUS','BODY_FONT','BODY','SECONDARY','SECTION','PAGE','HERO','DISPLAY_FONT'):
     STYLE = STYLE.replace('$'+_name, str(getattr(tokens, _name)))
 
 
