@@ -22,6 +22,7 @@ class SupportSmoke(QObject):
         self.done=True;self.timer.stop();w=self.window
         try:
             assert w.ready
+            assert 0 < w.last_interaction <= time.monotonic()
             assert [a.text() for a in w.controls.actions()]==['Open Seneca','Capture','Start study block','Quiet for 1 hour','Send feedback','Quit']
             w.controls.actions()[0].trigger()
             assert w.today and w.today.isVisible() and not w.controls.isVisible()

@@ -25,6 +25,7 @@ ASSETS = Path(__file__).resolve().parent / 'assets'
 class CompanionWindow(QWidget):
     def __init__(self,started_at=None,profile=None,crash_recorder=None):
         super().__init__()
+        self.last_interaction = time.monotonic()
         self.profile=profile;self.crash_recorder=crash_recorder;self.reports=None;self.privacy_panel=None;self.course_view=None;self.palette=None
         self.taskbar_perched=False
         saved = profile.data if profile else {}

@@ -71,6 +71,9 @@ with patch.object(u.manager,'get',side_effect=get):
         owner.study.conversation.pending=None;owner.study.focus.clock.started=1
         u.auto_install();install.assert_not_called()
         owner.study.focus.clock.started=None
+        owner.capture_strip=QWidget();owner.capture_strip.show()
+        u.auto_install();install.assert_not_called()
+        owner.capture_strip.close()
         u.auto_install();install.assert_called_once()
     with patch.object(u,'install') as install, patch('seneca_desktop.updater.idle_seconds',return_value=1):
         u.auto_install();install.assert_not_called()

@@ -3092,8 +3092,8 @@
       "sha256": "52feeaa0804af4217398d3a81be51e5ebf5ebe67b07ea968c36c86f4cbed335e"
     },
     "seneca_desktop/support_smoke.py": {
-      "bytes": 8155,
-      "sha256": "bc7f18e9915d2188e8d8f49df455649a1c1f1983724e97d802736f84f1c3fa60"
+      "bytes": 8217,
+      "sha256": "660bb964d98bf2ae6a356a3890496e8495aed7203ab1f84798fe072a24f92f36"
     },
     "seneca_desktop/syllabus_window.py": {
       "bytes": 10096,
@@ -3188,8 +3188,8 @@
       "sha256": "c52b2ff6010ae70c385ce0a1836573190aa1ed7682ca01142f46f25ee5a95ff6"
     },
     "seneca_desktop/updater.py": {
-      "bytes": 14338,
-      "sha256": "40864848ce5c077a0d706d129a3e8b8efb7935ebecfdaab869903dfc11566a14"
+      "bytes": 14712,
+      "sha256": "fbf70d20bd12baf94e287d5ec4235e448d5500a9136df7c0a67b2c395961fabe"
     },
     "seneca_desktop/usage.py": {
       "bytes": 6113,
@@ -3244,8 +3244,8 @@
       "sha256": "f4da8db001769ff3ece8ca57b6c22b017de4fa33821ff6cefa297fac75853585"
     },
     "seneca_desktop/window.py": {
-      "bytes": 56365,
-      "sha256": "02f5f6e37d4a640601e16f2fa7daa8b0953a9885160c50b41e1a84bac9f512cf"
+      "bytes": 56414,
+      "sha256": "0e02dbd5e8eab05407120b244a83fb67e1e4401bdeb1dcbc5c35bcbf9c256bdd"
     },
     "seneca_desktop/windows_identity.py": {
       "bytes": 1008,
@@ -3456,8 +3456,8 @@
       "sha256": "3f9130f0fd78f11f94bfa69fd2c6236f706ddc7028df2569cc82698b8c1c5da6"
     },
     "tests/test_updater.py": {
-      "bytes": 6846,
-      "sha256": "0c284b55177ea2960502548e60c8314c683aad4a66ab5a607dec5ca323a51f7a"
+      "bytes": 7000,
+      "sha256": "a87e6ed8269a569aa4ef09fc50848e365ee6c6c72a4ef6dab81ed97bca62e786"
     },
     "tests/test_updates.py": {
       "bytes": 2250,

@@ -186,11 +186,17 @@ class Updater(QObject):
         self.request(self.update.url, 'installer')
 
     def busy(self):
+        today = getattr(self.owner, 'today', None)
+        windows = (getattr(self.owner, 'capture_strip', None),
+                   getattr(self.owner, 'setup', None), getattr(today, 'night_review', None))
+        if any(window is not None and window.isVisible() for window in windows):
+            return True
         pilot=getattr(self.owner,'pilot',None)
         if pilot and pilot.exam() and not pilot.exam()['finished']:return True
         group=getattr(self.owner,'group',None)
         if group and (group.room or group.remote or group.pending):return True
-        for panel in (getattr(self.owner,'workspace_view',None),getattr(self.owner,'syllabus',None),getattr(self.owner,'teach',None)):
+        for panel in (getattr(self.owner,'workspace_view',None),getattr(self.owner,'syllabus',None),
+                      getattr(self.owner,'teach',None),getattr(self.owner,'course_view',None)):
             request=getattr(panel,'request',None)
             if request and request.transport.reply is not None:return True
         course=getattr(self.owner,'course_view',None)
