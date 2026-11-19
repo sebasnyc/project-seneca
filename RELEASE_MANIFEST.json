@@ -80,8 +80,8 @@
       "sha256": "e0c1b5e85baf8455aac30cc25db8aca0fd04c9407f869e44989141e070caee7a"
     },
     "PRODUCT_REVIEW.md": {
-      "bytes": 7124,
-      "sha256": "78e0a678db2a272680d4f4404e594332e3e847a7d41c8a3ce0cf47fd90295950"
+      "bytes": 7185,
+      "sha256": "a5ca1e8f73b70e1800b3cb96503697e0dd2cc2e1519a52de4c4aac04bc663985"
     },
     "PROTOTYPE_SCOPE.md": {
       "bytes": 9816,
@@ -2204,8 +2204,8 @@
       "sha256": "3500da5bab9b0341fe44d0f3664216c36cfc63e12d1890b73321a9fcde38fd38"
     },
     "seneca_desktop/brain_window.py": {
-      "bytes": 39772,
-      "sha256": "04c58bdcbabcd6f5680acfdfaf9f626fe2cdf43cb51772a48248d559be5ec279"
+      "bytes": 39876,
+      "sha256": "46c62d6e6ecbe08e34f3533c92cf2cd5b975fc6708408a4cc8fb4ccbbf9be08a"
     },
     "seneca_desktop/chat_history.py": {
       "bytes": 3046,
@@ -2396,8 +2396,8 @@
       "sha256": "3ed07a56f7d740262a2581840c342380537e800c4b0254ca332c9bd09f9926c9"
     },
     "seneca_desktop/school_smoke.py": {
-      "bytes": 27983,
-      "sha256": "7e23cefd823e289bdfa6064139fa6f94b628635a429cde1ab7fbd16162632191"
+      "bytes": 28496,
+      "sha256": "09e34bc6f71c1911aee0b376a43d43a32d2886fe830fd9230341346fc98ace14"
     },
     "seneca_desktop/school_window.py": {
       "bytes": 31035,

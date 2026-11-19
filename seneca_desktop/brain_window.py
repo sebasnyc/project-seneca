@@ -25,7 +25,7 @@ class BrainWindow(QDialog):
         for label in self.findChildren(QLabel):label.setWordWrap(True)
     def tab_changed(self,index):
         self.search.setVisible(index==0)
-        self.refresh_views()
+        self.refresh_views(focus_note=self.current if self.tabs.tabText(index)=='Topic map' else None)
 
     @property
     def data(self):return self.owner.workspace().data
@@ -537,7 +537,7 @@ class BrainWindow(QDialog):
     def open_event(self,item):
         identity=item.data(Qt.ItemDataRole.UserRole)
         if identity:self.open_note(identity)
-    def refresh_views(self,*_):
+    def refresh_views(self,*_,focus_note=None):
         if not hasattr(self,'events'):return
         self.boards.clear()
         for b in self.data.get('brain_boards',[]):
@@ -546,7 +546,7 @@ class BrainWindow(QDialog):
         for when,kind,title,note in timeline(self.data):
             item=QListWidgetItem(datetime.fromisoformat(when).astimezone().strftime('%b %d %H:%M')+' · '+kind+' · '+title);item.setData(Qt.ItemDataRole.UserRole,note);self.events.addItem(item)
         records=graph_nodes(self.data,self.scope.currentData())
-        selected=self.map_focus.currentData() or self.current
+        selected=focus_note or self.map_focus.currentData() or self.current
         self.map_records=records[:200]
         if selected and all(n['id']!=selected for n in self.map_records):
             chosen=next((n for n in records if n['id']==selected),None)

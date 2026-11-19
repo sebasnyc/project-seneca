@@ -82,7 +82,11 @@ class SchoolSmoke(QObject):
                 brain.map_depth.setCurrentIndex(1)
                 assert any(label.toPlainText()==b['title'] for label in brain.map_labels)
                 w.open_brain(s['id'])
+                brain.tabs.setCurrentIndex(0)
+                assert brain.current==b['id']
+                brain.map_focus.setCurrentIndex(brain.map_focus.findData(a['id']))
                 brain.tabs.setCurrentIndex(2)
+                assert brain.map_focus.currentData()==b['id']
                 from PySide6.QtTest import QTest
                 QTest.qWait(70)
                 visual=next(item for item in brain.map_items if item.record['id']==b['id'])
@@ -104,6 +108,9 @@ class SchoolSmoke(QObject):
                 assert brain.body.toPlainText()=='UNFINISHED FIRST'
                 drafts=model.data['brain_note_drafts']
                 assert drafts[a['id']]['body']=='UNFINISHED FIRST' and drafts[b['id']]['body']=='UNFINISHED SECOND'
+                assert w.save_all()
+                draft_reload=SavedState(root=temp,protection=protection).data['workspace']['brain_note_drafts']
+                assert draft_reload[a['id']]['body']=='UNFINISHED FIRST' and draft_reload[b['id']]['body']=='UNFINISHED SECOND'
                 brain.title.setText('Division');brain.body.setPlainText(a['body']);assert brain.save()
                 brain.open_note(b['id'])
                 brain.title.setText('Cell Foundations');brain.body.setPlainText(b['body']);assert brain.save()
