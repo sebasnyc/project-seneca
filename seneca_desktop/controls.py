@@ -186,6 +186,12 @@ class PreferencesWindow(QDialog):
         self.privacy.addWidget(note)
         button(self.privacy, 'Cloud-sharing controls', owner.open_privacy)
         button(self.privacy, 'Backup && restore', owner.open_backup)
+        self.usage_preview = QLabel()
+        self.usage_preview.setTextFormat(Qt.TextFormat.PlainText)
+        self.usage_preview.setWordWrap(True)
+        self.privacy.addWidget(self.usage_preview)
+        self.stop_usage = button(self.privacy, 'Stop and delete usage counts', self.stop_counts)
+        self.refresh_counts()
         self.privacy.addStretch()
 
         updates = self.page('Updates')
@@ -200,11 +206,28 @@ class PreferencesWindow(QDialog):
         for name, action in [('Report a problem', owner.open_reports), ('Diagnostics', owner.open_health),
                              ('Setup guide', owner.open_setup), ('Retry avatar', owner.retry)]:
             button(self.help, name, action)
+        from .feedback import Feedback
+        self.feedback = Feedback(owner, self.help)
         self.help.addStretch()
         self.tabs.currentChanged.connect(self.remember)
+        self.tabs.currentChanged.connect(lambda *_: self.refresh_counts())
         self.sections.setCurrentRow(0)
         if owner.profile:
             self.go_to(owner.profile.data.get('settings_section', 'General'))
+
+    def refresh_counts(self):
+        import json
+        if not hasattr(self, 'usage_preview'):
+            return
+        payload = self.owner.usage.last()
+        self.usage_preview.setText(json.dumps(payload, indent=2) if payload else 'No usage counts saved.')
+        self.stop_usage.setEnabled(self.owner.usage.enabled)
+
+    def stop_counts(self):
+        ok = self.owner.usage.delete()
+        self.refresh_counts()
+        if not ok:
+            self.usage_preview.setText('Usage counts are off. The local counts file could not be removed.')
 
     def go_to(self, title):
         for index in range(self.tabs.count()):

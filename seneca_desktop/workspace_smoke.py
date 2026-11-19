@@ -129,14 +129,14 @@ class WorkspaceSmoke(QObject):
         home=self.window.home
         home.resize(650,500);app.processEvents();scroll=view.tabs.widget(0)
         assert scroll.verticalScrollBar().maximum()>0
-        scroll.ensureWidgetVisible(view.gamification);app.processEvents()
+        scroll.ensureWidgetVisible(view.confidence);app.processEvents()
         assert view.grab().save(str(self.output.parent/(self.output.stem+'-small.png')))
         self.mark('small-window workspace scrolls to all topic controls instead of overlapping or clipping them')
         home.resize(900,760);app.processEvents();scroll.verticalScrollBar().setValue(0);app.processEvents()
         assert view.grab().save(str(self.output.parent/(self.output.stem+'-subjects.png')))
         view.tabs.setCurrentIndex(2);app.processEvents();assert view.grab().save(str(self.output.parent/(self.output.stem+'-planner.png')))
         view.tabs.setCurrentIndex(3);app.processEvents();assert view.grab().save(str(self.output.parent/(self.output.stem+'-practice.png')))
-        view.hide();self.mark('native subject/topic activity, self-confidence, non-repeatable XP, deadline plan and reviewed quiz UI work with local fixtures')
+        view.hide();self.mark('native subject/topic activity, self-confidence, progress, deadline plan and reviewed quiz UI work with local fixtures')
         self.window.page.runJavaScript("const c=document.querySelector('canvas');c.dispatchEvent(new PointerEvent('pointerdown',{button:0,buttons:1,clientX:120,clientY:150}));c.dispatchEvent(new PointerEvent('pointerup',{button:0,buttons:0,clientX:120,clientY:150}));")
         self.stage='quick'
     def prepare_quick(self):

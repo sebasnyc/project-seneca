@@ -106,7 +106,6 @@ class WorkspaceWindow(QDialog):
         for index,name in enumerate(MISSIONS):
             box=QCheckBox(name);box.toggled.connect(lambda value,i=index:self.mission(i,value));self.missions.append(box);layout.addWidget(box)
         row=QHBoxLayout();row.addWidget(QLabel('My confidence · 0 = not rated'));self.confidence=QSpinBox();self.confidence.setRange(0,5);self.confidence.valueChanged.connect(self.confidence_changed);row.addWidget(self.confidence);self.study_button=self.button('Study this topic',self.study_topic,row);layout.addLayout(row)
-        self.gamification=QCheckBox('Show study XP and activity milestones');self.gamification.setChecked(self.model.data['gamification']);self.gamification.toggled.connect(self.toggle_gamification);layout.addWidget(self.gamification)
         self.evidence=QLabel();self.evidence.setWordWrap(True);layout.addWidget(self.evidence)
         self.summary=QLabel();self.summary.setWordWrap(True);layout.addWidget(self.summary);self.add_tab(widget,'Subjects / progress')
     def build_documents(self):
@@ -163,10 +162,7 @@ class WorkspaceWindow(QDialog):
     def refresh_summary(self):
         attempts=self.model.data['attempts'];matches=sum(bool(a.get('match')) for a in attempts if a.get('kind')=='quiz')
         quizzes=sum(a.get('kind')=='quiz' for a in attempts)
-        prefix=f'{self.model.xp} XP · earned once per activity/card/focus block, not a grade. ' if self.model.data['gamification'] else ''
-        cycles=sum(len(set(t.get('done',[])))==len(MISSIONS) for s in self.model.data['subjects'] for t in s.get('topics',[]))
-        badges=(' Activity milestones: '+('First step' if self.model.xp else 'Not started')+(' · '+str(cycles)+' topic activity cycle(s)' if cycles else '')) if self.model.data['gamification'] else ''
-        self.summary.setText(prefix+'Confidence is self-rated. Activity progress is separate from mastery.'+badges)
+        self.summary.setText('Practice and confidence')
     @staticmethod
     def activity_count(topics):
         return progress_text(sum(len(topic.get('done', [])) for topic in topics), len(MISSIONS)*len(topics))
@@ -191,7 +187,6 @@ class WorkspaceWindow(QDialog):
         reviewed=[a for a in attempts if a.get('key_reviewed')]
         self.evidence.setText(f'Topic practice · reviewed-key matches {sum(bool(a.get("match")) for a in reviewed)}/{len(reviewed)} · unreviewed-key attempts {len(attempts)-len(reviewed)}')
         self.confidence.setEnabled(record is not None);self.confidence.setValue(record.get('confidence',0) if record else 0);self.refreshing=previous
-    def toggle_gamification(self,value):self.model.data['gamification']=bool(value);self.save()
     def rename_topic(self):
         subject,topic=self.selected()
         if not subject:return

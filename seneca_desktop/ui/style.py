@@ -25,7 +25,7 @@ QPushButton#menuToday {text-align:left;padding-left:14px;}
 QPushButton:focus,QComboBox:focus,QSpinBox:focus,QToolButton:focus {border:2px solid $TEAL;}
 QLineEdit,QPlainTextEdit,QTextBrowser,QComboBox,QSpinBox {background:$PAPER;color:#272922;border:1px solid $BORDER;border-radius:5px;padding:7px;font-size:$BODYpx;selection-background-color:#c5e2db;selection-color:#132821;}
 QLineEdit,QPlainTextEdit,QTextBrowser {placeholder-text-color:#6f6a5e;}
-QPlainTextEdit:focus,QTextBrowser:focus,QLineEdit:focus {border:2px solid $TEAL;}
+QPlainTextEdit:focus,QTextBrowser:focus,QLineEdit:focus,QListWidget:focus,QTreeWidget:focus,QTableWidget:focus,QTimeEdit:focus {border:2px solid $TEAL;}
 QTextBrowser#conversation {background:#252a27;color:#f5ebd7;border:1px solid #4b4b3b;border-radius:7px;padding:14px;selection-background-color:#46665c;selection-color:#ffffff;placeholder-text-color:#cbc3b1;}
 QGroupBox {background:#f9f6ee;border:1px solid #c7bda8;border-radius:6px;margin-top:13px;padding:16px 12px 12px;}
 QGroupBox::title {subcontrol-origin:margin;left:10px;padding:0 6px;color:#634a22;font-weight:600;}

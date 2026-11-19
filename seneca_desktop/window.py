@@ -36,6 +36,11 @@ class CompanionWindow(QWidget):
         self.suggestion = None
         self.ambient_expression = 'idle'
         self.nudge_history = saved.get('nudge_state', {})
+        from .usage import Usage
+        self.usage = Usage(self)
+        self.block_origin = 'manual'
+        self.setAccessibleName('Seneca desktop companion')
+        self.web_accessible_name = 'Seneca avatar. Click to ask Seneca.'
         self.nudge_dot = QLabel('●', self)
         self.nudge_dot.setAccessibleName('Study suggestion waiting')
         self.nudge_dot.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
@@ -90,6 +95,9 @@ class CompanionWindow(QWidget):
         layout=QVBoxLayout(self);layout.setContentsMargins(0,0,0,0);layout.setSpacing(0)
         self.web=QWebEngineView();self.setAcceptDrops(True);self.web.setAcceptDrops(False)
         role(self.web, 'avatarRenderer')
+        self.web.setAccessibleName(self.web_accessible_name)
+        self.web.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.web.installEventFilter(self)
         self.web.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.web.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.web.customContextMenuRequested.connect(lambda point:self.open_controls(self.web.mapToGlobal(point)))
@@ -114,7 +122,7 @@ class CompanionWindow(QWidget):
         for title, action in [
             ('Open Seneca', self.open_home), ('Capture', self.open_capture),
             ('Start study block', self.start_study_block), ('Quiet for 1 hour', self.quiet_for_hour),
-            ('Quit', self.request_quit),
+            ('Send feedback', self.open_feedback), ('Quit', self.request_quit),
         ]:
             self.controls.addAction(title, action)
         self.controls.triggered.connect(lambda _:self.controls.hide())
@@ -194,6 +202,16 @@ class CompanionWindow(QWidget):
         if self.home:self.home.save_geometry()
         return self.profile.flush() if self.profile else True
 
+    def eventFilter(self, watched, event):
+        if watched is getattr(self, 'web', None) and event.type() == QEvent.Type.KeyPress:
+            if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space):
+                self.toggle_quick_chat()
+                return True
+            if event.key() == Qt.Key.Key_Menu:
+                self.open_controls()
+                return True
+        return super().eventFilter(watched, event)
+
     def moveEvent(self,event):
         super().moveEvent(event)
         if getattr(self,'ready',False):
@@ -216,6 +234,7 @@ class CompanionWindow(QWidget):
         self.menu.addAction('Settings',self.open_preferences)
         self.menu.addSeparator()
         self.menu.addAction('Help && About',self.open_about)
+        self.menu.addAction('Send feedback',self.open_feedback)
         self.hide_action=self.menu.addAction('Hide to tray',self.hide_companion)
         self.menu.addAction('Quit Seneca',self.request_quit)
         def toggle(text,callback,checked=False,enabled=True):
@@ -335,13 +354,6 @@ class CompanionWindow(QWidget):
     def save_workspace(self):
         if self.profile and self.workspace_model:
             self.profile.put('workspace',self.workspace_model.data)
-            pref=self.profile.data.get('personal_touches',{})
-            if pref.get('rewards'):
-                from .personal_window import milestones
-                before=pref.get('earned',[]);earned=list(dict.fromkeys(before+milestones(self.workspace_model.data,before)))
-                if earned!=before:
-                    self.profile.put('personal_touches',{**pref,'earned':earned})
-                    if not self.quiet and not self.class_quiet:self._notice('A small milestone · '+next(v for v in earned if v not in before),6)
 
     def ensure_brain(self):
         from .notes_page import NotesPane
@@ -489,9 +501,29 @@ class CompanionWindow(QWidget):
         restore_window(self.security)
 
     def open_setup(self):
-        from .onboarding import SetupWindow
-        if self.setup is None:self.setup=SetupWindow(self)
-        restore_window(self.setup)
+        from .onboarding import SetupPage
+        if self.setup is None:
+            self.setup = SetupPage(self)
+        self.home_window().show_page('Today', self.setup, detail='Set up Seneca')
+
+    def finish_setup(self):
+        setup, self.setup = self.setup, None
+        self.open_today()
+        if setup:
+            setup.deleteLater()
+        self.usage.record()
+        self.check_reminders()
+        self.open_quick_chat()
+        if self.suggestion is None:
+            from .nudge import Nudge
+            from .today_page import next_up
+            title, button, action = next_up(self.workspace().data, datetime.now().astimezone())
+            self.suggestion = Nudge('first', 'morning', title, button, action)
+        self.quick.show_suggestion()
+
+    def open_feedback(self):
+        self.open_about()
+        self.preferences.feedback.editor.setFocus()
 
     def open_quick_chat(self):
         if self.profile:
@@ -562,6 +594,7 @@ class CompanionWindow(QWidget):
             if candidate and (not self.suggestion or choices.index(candidate) < choices.index(self.suggestion)):
                 self.suggestion = candidate
                 engine.shown(candidate, now)
+                self.usage.record(candidate.kind+'_shown')
                 if (engine.settings.get('nudge_system_notifications', False) and self.tray.isVisible()
                         and not (self.home and self.home.isVisible())
                         and not (self.quick and self.quick.isVisible())):
@@ -591,12 +624,15 @@ class CompanionWindow(QWidget):
         engine = self.nudge_engine()
         engine.respond(suggestion, datetime.now().astimezone(), dismiss)
         self.save_nudge_state(engine)
+        if dismiss:
+            self.usage.record(suggestion.kind+'_dismissed')
         self.suggestion = None
         self.check_reminders(announce=False)
         if not dismiss:
             self.open_nudge_target(suggestion)
 
     def open_nudge_target(self, suggestion):
+        self.usage.record(suggestion.kind+'_accepted')
         if suggestion.action == 'assignment':
             self.open_today()
             self.today.open_assignment(suggestion.ref)
@@ -605,11 +641,23 @@ class CompanionWindow(QWidget):
             self.open_today()
             self.today.start_review()
             return
-        actions = {'calendar': self.open_school, 'focus': self.start_study_block,
-                   'capture': self.open_capture, 'today': self.open_today}
-        actions[suggestion.action]()
+        if suggestion.action == 'focus':
+            self.start_study_block(from_nudge=True)
+            return
+        if suggestion.action == 'calendar' and suggestion.class_id:
+            self.open_courses()
+            view = self.course_view
+            view.courses.setCurrentIndex(max(0, view.courses.findData(suggestion.class_id)))
+            view.choose_section('Overview')
+            return
+        if suggestion.action in {'today', 'weekly'}:
+            self.open_today()
+            self.today.show_recap(weekly=suggestion.action=='weekly')
+            return
+        actions = {'calendar': self.open_school, 'capture': self.open_capture, 'class': self.add_class}
+        actions.get(suggestion.action, self.open_today)()
 
-    def start_study_block(self):
+    def start_study_block(self, *, from_nudge=False):
         study = self.ensure_study()
         if study.focus.clock.started is not None:
             return
@@ -619,6 +667,7 @@ class CompanionWindow(QWidget):
         study.focus.service.configure(block['minutes'] if block else 25)
         if block:
             self.focus_task = {**block, 'id': key()}
+        self.block_origin = 'nudge' if from_nudge else 'manual'
         study.focus.toggle()
 
     def record_focus(self):
@@ -706,6 +755,8 @@ class CompanionWindow(QWidget):
         for action in self.pose_actions + [self.pause_action, self.sound_action]:
             action.setEnabled(True)
         self._updated(snapshot)
+        self.usage.record()
+        self.usage.record_crashes()
         self.bridge.send('pause',value=self.user_paused)
         self.bridge.send('battery',value=self.battery_saver)
         self.refresh_class_quiet()
@@ -775,6 +826,10 @@ class CompanionWindow(QWidget):
         if running and self.study.focus.service.origin=='focus' and self.focus_context is None:
             self.focus_context=(self.study.subject_id,self.study.topic_id)
         self.set_focused(running)
+        if running:
+            if self.study.focus.clock.left == self.study.focus.clock.duration:
+                self.usage.record('blocks_from_nudge' if self.block_origin == 'nudge' else 'blocks_manual')
+            self.block_origin = 'manual'
         self.check_reminders(announce=False)
 
     def clear_focus_context(self):

@@ -24,7 +24,7 @@ class StartupTests(unittest.TestCase):
 from unittest.mock import patch
 from PySide6.QtWidgets import QApplication,QWidget
 from PySide6.QtGui import QAction
-from seneca_desktop.onboarding import SetupWindow
+from seneca_desktop.onboarding import SetupPage
 app=QApplication([])
 class Owner(QWidget):
     profile=None
@@ -36,7 +36,7 @@ class Owner(QWidget):
     def open_voice(self):self.calls.append('voice')
 owner=Owner()
 with patch('PySide6.QtNetwork.QNetworkAccessManager.post',side_effect=AssertionError('Unexpected connection')):
-    guide=SetupWindow(owner);guide.show();app.processEvents();assert not owner.calls
+    guide=SetupPage(owner);guide.show();app.processEvents();assert not owner.calls
     guide.connection.click();assert owner.calls==['connection']
     guide.finish()
 print('First-run guide made no request or capture.')

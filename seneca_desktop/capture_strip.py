@@ -283,6 +283,7 @@ class CaptureStrip(QDialog):
             self.data['brain_notes'].remove(note)
             return
         self.last = note.copy()
+        self.owner.usage.record('captures')
         self.field.clear()
         self.selection = ''
         self.show_receipt(True)
