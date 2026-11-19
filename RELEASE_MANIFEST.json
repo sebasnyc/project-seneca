@@ -36,8 +36,8 @@
       "sha256": "4c527f42516d97eb9d13566e9dc1284bedcd8a0cab16fe73f2d89c059d964118"
     },
     ".github/workflows/windows-package.yml": {
-      "bytes": 7560,
-      "sha256": "7e2bc1891b9000a3b931c16c7db6a46151363cf1a0a639264f0b6e3903dcc6fd"
+      "bytes": 7698,
+      "sha256": "3d4dd99dac470d28dca4c0ca4dee39c9b977310d58615fa1a2628c94e53e4a46"
     },
     ".gitignore": {
       "bytes": 236,
@@ -2912,8 +2912,8 @@
       "sha256": "432b90a5b82d2c4b6a74bf22b2626af30a16f6978186ae6ce18d1fcd97757dc1"
     },
     "seneca_desktop/health_smoke.py": {
-      "bytes": 5043,
-      "sha256": "5d96da2abafbae2aac5dd6af2f8892becc2bed57a53203de267af90e0ebbb3cb"
+      "bytes": 5363,
+      "sha256": "73dd64f8c750ccd468637883d7b2c0c2c5b6f7a4048eff0537f4688580b04f68"
     },
     "seneca_desktop/health_window.py": {
       "bytes": 3139,

@@ -82,6 +82,8 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
+          Copy-Item LICENSE.md,NOTICE.txt dist/Seneca/
+          Copy-Item -Recurse THIRD_PARTY_LICENSES dist/Seneca/THIRD_PARTY_LICENSES
           python -m tools.portable_readme windows dist/Seneca/README.txt
           if ($LASTEXITCODE -ne 0) { throw "Could not write download guide." }
           python tools/collect_dependency_notices.py dist/Seneca/THIRD_PARTY_LICENSES/python
@@ -154,13 +156,13 @@ jobs:
           run_smoke() {
             python -m seneca_desktop.dev_main --software-rendering "$@"
           }
-          for suite in package-smoke student-smoke workspace-smoke school-smoke support-smoke voice-smoke tools-smoke health-smoke smoke-test; do
-            run_smoke --"$suite" "qa/beta/$suite.json"
-          done
           export SENECA_QA_PROFILE_DIR
           SENECA_QA_PROFILE_DIR=$(python -c "import tempfile; print(tempfile.mkdtemp(prefix='SenecaProfileQA-'))")
           for phase in seed verify; do
             SENECA_QA_PROFILE_PHASE="$phase" run_smoke --profile-smoke "qa/beta/profile-$phase.json"
+          done
+          for suite in package-smoke student-smoke workspace-smoke school-smoke support-smoke voice-smoke tools-smoke health-smoke smoke-test; do
+            run_smoke --"$suite" "qa/beta/$suite.json"
           done
       - name: Test Windows install, replacement and uninstall
         if: matrix.platform == 'windows'
