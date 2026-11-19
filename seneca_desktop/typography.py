@@ -1,10 +1,22 @@
 """Bundled display lettering with a readable font for long text."""
 from pathlib import Path
-from PySide6.QtGui import QFont, QFontDatabase
+from PySide6.QtGui import QColor, QFont, QFontDatabase, QPalette
 
 
 def apply_typography(app):
     app.setStyle('Fusion')
+    palette=QPalette()
+    for role,value in {
+        'Window':'#f1eee5','Base':'#fffdf6','AlternateBase':'#eee9db','Text':'#282923',
+        'WindowText':'#282923','Button':'#fcfaf4','ButtonText':'#282923',
+        'BrightText':'#ffffff','Highlight':'#d7c89f','HighlightedText':'#26281f',
+        'ToolTipBase':'#fcfaf4','ToolTipText':'#282923','PlaceholderText':'#6f6a5e',
+        'Link':'#215c57','LinkVisited':'#695684','Mid':'#b5ab96','Shadow':'#463f31',
+    }.items():
+        palette.setColor(getattr(QPalette.ColorRole,role),QColor(value))
+    for role in (QPalette.ColorRole.Text,QPalette.ColorRole.ButtonText,QPalette.ColorRole.WindowText):
+        palette.setColor(QPalette.ColorGroup.Disabled,role,QColor('#706b5e'))
+    app.setPalette(palette)
     root = Path(__file__).resolve().parent / 'assets' / 'fonts'
     def register(name, fallback):
         font_id = QFontDatabase.addApplicationFont(str(root / name))

@@ -22,14 +22,17 @@ class SupportSmoke(QObject):
         self.done=True;self.timer.stop();w=self.window
         try:
             assert w.ready
-            assert [b.text() for b in w.controls.navigation]==['Continue studying','My courses','Ask Seneca','Settings']
+            assert [b.text() for b in w.controls.navigation]==['Today','Continue studying','My courses','Ask Seneca','Settings']
+            w.controls.navigation[0].click()
+            assert w.today and w.today.isVisible() and not w.controls.isVisible()
+            w.today.close()
             w.open_preferences();prefs=w.preferences
             assert [prefs.tabs.tabText(i).replace('&&','&') for i in range(prefs.tabs.count())]==['Companion','AI & Voice','Privacy & Data']
             assert not prefs.movement.isChecked() and prefs.movement_body.isHidden()
             prefs.movement.setChecked(True);assert not prefs.movement_body.isHidden();prefs.movement.setChecked(False)
             prefs.hide();w.open_controls();QApplication.processEvents()
             self.output.parent.mkdir(parents=True,exist_ok=True);w.controls.grab().save(str(self.output.with_name(self.output.stem+'-menu.png')));w.controls.hide()
-            self.report['checks'].append('four-action menu, three scrollable settings pages and collapsed movement controls remain connected')
+            self.report['checks'].append('direct Today button, grouped scrollable settings pages and collapsed movement controls remain connected')
             with tempfile.TemporaryDirectory(prefix='SenecaSupportQA-') as temp,patch('PySide6.QtNetwork.QNetworkAccessManager.post',side_effect=AssertionError('Unexpected provider request')),patch('PySide6.QtNetwork.QNetworkAccessManager.get',side_effect=AssertionError('Unexpected internet request')):
                 protection=WindowsProtection() if sys.platform=='win32' else FixtureProtection();w.profile=SavedState(root=temp,protection=protection);w.workspace_model=None
                 model=w.workspace();s=model.add_subject('BIOLOGY QA');t=model.add_topic(s['id'],'Mitosis QA');t.update(notes='Local course notes',checkpoint='Continue with metaphase',drawing=[[[.1,.2],[.3,.4]]],glossary=[{'id':'f'*32,'term':'Mitosis','definition':'Reviewed local definition'}])

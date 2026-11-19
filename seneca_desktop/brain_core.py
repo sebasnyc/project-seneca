@@ -14,7 +14,8 @@ def stamp():return datetime.now(timezone.utc).isoformat()
 def new_note(data,title,body='',subject=None,topic=None,tags=(),source_ids=(),origin='student'):
     title=text(title,120)
     if len(data.get('brain_notes',[]))>=1000:raise ValueError('The notebook reached its 1,000-note limit.')
-    if any(n['title'].casefold()==title.casefold() and n.get('subject')==subject for n in data.get('brain_notes',[])):raise ValueError('Choose another note title within this course.')
+    if any(has_title(n,title) and n.get('subject')==subject for n in data.get('brain_notes',[])):
+        raise ValueError('That title is already used by a note or link in this course.')
     if not isinstance(body,str) or len(body)>40000:raise ValueError('Use a note up to 40,000 characters.')
     now=stamp();note={'id':key(),'title':title,'body':body,'subject':subject,'topic':topic,'tags':clean_tags(tags),'source_ids':list(source_ids),'created_at':now,'updated_at':now,'origin':origin,'original':{'title':title,'body':body,'when':now},'revisions':[],'interpretations':[]}
     data.setdefault('brain_notes',[]).append(note);return note
@@ -25,26 +26,74 @@ def clean_tags(values):
     return list(dict.fromkeys(text(t,40).lstrip('#') for t in values if isinstance(t,str) and t.strip()))
 
 
+def old_titles(note):
+    return list(dict.fromkeys([note.get('original',{}).get('title',note['title'])]
+                              +[r['title'] for r in note.get('revisions',[])]
+                              +note.get('aliases',[])))
+
+
+def has_title(note,title):
+    wanted=title.strip().casefold()
+    return any(value.casefold()==wanted for value in [note['title']]+old_titles(note))
+
+
 def update_note(data,note,title,body,tags):
-    title=text(title,120);tags=clean_tags(tags)
-    if not isinstance(body,str) or len(body)>40000:raise ValueError('Use a note up to 40,000 characters.')
-    if (title,body,tags)==(note['title'],note['body'],note.get('tags',[])):return
-    if any(n['id']!=note['id'] and n['title'].casefold()==title.casefold() and n.get('subject')==note.get('subject') for n in data.get('brain_notes',[])):raise ValueError('That course already has a note with this title.')
-    if (title,body,tags)==(note['title'],note['body'],note.get('tags',[])):return
-    note.setdefault('revisions',[]).append({'title':note['title'],'body':note['body'],'when':note['updated_at']});note['revisions']=note['revisions'][-19:]
+    title=text(title,120)
+    tags=clean_tags(tags)
+    if not isinstance(body,str) or len(body)>40000:
+        raise ValueError('Use a note up to 40,000 characters.')
+    if (title,body,tags)==(note['title'],note['body'],note.get('tags',[])):
+        return False
+    if title!=note['title'] and any(n['id']!=note['id'] and has_title(n,title) and n.get('subject')==note.get('subject')
+                                   for n in data.get('brain_notes',[])):
+        raise ValueError('That title is already used by a note or link in this course.')
+    if title.casefold()!=note['title'].casefold():
+        note['aliases']=list(dict.fromkeys(note.get('aliases',[])+[note['title']]))[-80:]
+    note.setdefault('revisions',[]).append({'title':note['title'],'body':note['body'],'when':note['updated_at']})
+    note['revisions']=note['revisions'][-19:]
     note.update(title=title,body=body,tags=tags,updated_at=stamp())
+    return True
 
 
-def resolve_link(notes,title,subject=None):
-    found=[n for n in notes if n['title'].casefold()==title.strip().casefold()];local=[n for n in found if n.get('subject')==subject]
-    return local[0] if len(local)==1 else found[0] if len(found)==1 else None
+def link_index(notes):
+    from collections import defaultdict
+    direct=defaultdict(list)
+    historical=defaultdict(list)
+    for note in notes:
+        direct[note['title'].casefold()].append(note)
+        for title in old_titles(note):
+            if title.casefold()!=note['title'].casefold():
+                historical[title.casefold()].append(note)
+    return direct,historical
+
+
+def resolve_link(notes,title,subject=None,*,index=None):
+    wanted=title.strip().casefold()
+    direct,historical=link_index(notes) if index is None else index
+    current=direct.get(wanted,[])
+    old=historical.get(wanted,[])
+    for matches in ([n for n in current if n.get('subject')==subject],
+                    [n for n in old if n.get('subject')==subject],current,old):
+        if matches:
+            unique={n['id']:n for n in matches}
+            return next(iter(unique.values())) if len(unique)==1 else None
+    return None
 
 
 def backlinks(data,identity):
-    notes=data.get('brain_notes',[]);result=[]
-    for n in notes:
-        if any((resolve_link(notes,t,n.get('subject')) or {}).get('id')==identity for t in LINK.findall(n['body'])):result.append(n)
-    return result
+    notes=data.get('brain_notes',[])
+    index=link_index(notes)
+    return [n for n in notes if n['id']!=identity and
+            any((resolve_link(notes,t,n.get('subject'),index=index) or {}).get('id')==identity
+                for t in LINK.findall(n['body']))]
+
+
+def drafts(data):
+    values=data.setdefault('brain_note_drafts',{})
+    legacy=data.pop('brain_editor_draft',{})
+    if isinstance(legacy,dict) and legacy.get('note'):
+        values.setdefault(legacy['note'],{k:legacy[k] for k in ('title','body','tags') if k in legacy})
+    return values
 
 
 def graph_nodes(data,subject=None):
@@ -63,9 +112,10 @@ def graph_nodes(data,subject=None):
 def graph_edges(data,subject=None):
     ids={n['id'] for n in graph_nodes(data,subject)};edges=[deepcopy(e) for e in data.get('knowledge_links',[]) if e['from_id'] in ids and e['to_id'] in ids]
     notes=data.get('brain_notes',[])
+    index=link_index(notes)
     for n in notes:
         for target in LINK.findall(n['body']):
-            resolved=resolve_link(notes,target,n.get('subject'))
+            resolved=resolve_link(notes,target,n.get('subject'),index=index)
             if resolved and n['id'] in ids and resolved['id'] in ids and resolved['id']!=n['id']:edges.append({'from_id':n['id'],'to_id':resolved['id'],'kind':'note link'})
         for did in n.get('source_ids',[]):
             if n['id'] in ids and did in ids:edges.append({'from_id':did,'to_id':n['id'],'kind':'source'})
@@ -77,7 +127,9 @@ def add_relationship(data,source,target,kind):
     if source not in ids or target not in ids or source==target or kind not in {'related','prerequisite'}:raise ValueError('Choose two different items and a relationship.')
     links=data.setdefault('knowledge_links',[])
     if len(links)>=3000:raise ValueError('The map reached its relationship limit.')
-    if any(e['from_id']==source and e['to_id']==target and e['kind']==kind for e in links):return
+    if any(e['kind']==kind and ((e['from_id'],e['to_id'])==(source,target)
+            or kind=='related' and (e['from_id'],e['to_id'])==(target,source)) for e in links):
+        return
     if kind=='prerequisite':
         todo=[target];seen=set()
         while todo:
@@ -160,6 +212,7 @@ def clean_extended(raw,unique,refs,known_nodes,known_docs):
         def revision(v):return {'title':name(v.get('title'),120),'body':string(v.get('body',''),40000),'when':date(v.get('when'))}
         r['original']=revision(n.get('original',{'title':r['title'],'body':r['body'],'when':r['created_at']}))
         r['revisions']=[revision(v) for v in items(n.get('revisions',[]),19)]
+        if 'aliases' in n:r['aliases']=list(dict.fromkeys(name(value,120) for value in items(n['aliases'],80)))
         for a in items(n.get('interpretations',[]),20):
             interpretation={'id':unique(a.get('id')),'body':string(a.get('body'),40000),'when':date(a.get('when')),
                             'label':string(a.get('label','Tutor response'),120)}
@@ -189,6 +242,13 @@ def clean_extended(raw,unique,refs,known_nodes,known_docs):
     if draft:
         if draft.get('note') not in {n['id'] for n in notes}:raise ValueError('Unknown note draft.')
         result['brain_editor_draft']={'note':ident(draft['note']),'title':string(draft.get('title',''),120),'body':string(draft.get('body',''),500000),'tags':string(draft.get('tags',''),1000)}
+    if 'brain_note_drafts' in raw:
+        checked=raw['brain_note_drafts']
+        known={n['id'] for n in notes}
+        if not isinstance(checked,dict) or len(checked)>1000:raise ValueError('Invalid note drafts.')
+        result['brain_note_drafts']={ident(i):{'title':string(d.get('title',''),120),'body':string(d.get('body',''),500000),
+                                              'tags':string(d.get('tags',''),1000)}
+                                    for i,d in checked.items() if i in known}
     result['brain_boards']=[]
     for b in items(raw.get('brain_boards',[]),100):result['brain_boards'].append({'id':unique(b.get('id')),'title':name(b.get('title'),120),**refs(b),**clean_canvas(b),'created_at':date(b.get('created_at')),'updated_at':date(b.get('updated_at'))})
     return result

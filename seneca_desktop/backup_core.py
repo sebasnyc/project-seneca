@@ -307,6 +307,16 @@ def merge(existing,imported):
         new_note(source,'Restored note draft '+uuid.uuid4().hex[:8],body,original.get('subject'),original.get('topic'),origin='import')
         if len(note_draft.get('body',''))>40000:
             for i in range(0,len(note_draft['body']),40000):new_note(source,'Restored draft part '+uuid.uuid4().hex[:8],note_draft['body'][i:i+40000],original.get('subject'),original.get('topic'),origin='import')
+    for identity,draft in source.get('brain_note_drafts',{}).items():
+        owner=next((row for row in source['brain_notes'] if row['id']==identity),None)
+        if not owner:
+            continue
+        body=draft.get('body','')
+        for offset in range(0,max(1,len(body)),40000):
+            suffix=(' · '+str(offset//40000+1)) if len(body)>40000 else ''
+            title=(draft.get('title','').strip() or owner['title'])[:85]
+            new_note(source, title+' · draft '+uuid.uuid4().hex[:7]+suffix,body[offset:offset+40000],
+                     owner.get('subject'),owner.get('topic'),tags=('restored draft',),origin='import')
     capture_draft=source.get('school_capture_draft',{})
     if any(capture_draft.get(k,'').strip() for k in ('clicked','unclear','next')):new_note(source,'Restored class check-in draft '+uuid.uuid4().hex[:8],'\n\n'.join(k+'\n'+capture_draft.get(k,'') for k in ('clicked','unclear','next')),capture_draft.get('subject'),capture_draft.get('topic'),origin='import')
     discover(imported)

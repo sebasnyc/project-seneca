@@ -1,8 +1,6 @@
 """A local daily starting point, linked to existing study controllers."""
 from datetime import datetime,timedelta
-from pathlib import Path
 from PySide6.QtCore import Qt,QTimer
-from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QDialog,QVBoxLayout,QLabel,QPushButton,QHBoxLayout,QGridLayout,QListWidget,QListWidgetItem,QSpinBox,QScrollArea,QWidget,QLayout
 from .theme import WORK_WINDOW,WORKSPACE_STYLE,PanelHeader,role,workspace_card
 from .daily_core import instant,review_queue
@@ -19,27 +17,21 @@ class TodayWindow(QDialog):
         outer=QVBoxLayout(self);scroll=QScrollArea();scroll.setWidgetResizable(True);outer.addWidget(scroll);body=QWidget();body.setObjectName('settingsContent');scroll.setWidget(body);layout=QVBoxLayout(body);layout.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
         layout.setSpacing(12)
         layout.addWidget(PanelHeader('Study workspace','Today',''))
-        self.summary=role(QLabel(),'muted')
+        self.summary=role(QLabel(),'date')
         self.summary.setWordWrap(True)
         layout.addWidget(self.summary)
 
         hero, hero_layout = workspace_card('Continue studying', 'resume')
-        row = QHBoxLayout()
-        actions = QVBoxLayout()
-        self.resume_title = role(QLabel(),'reading')
+        self.resume_title=role(QLabel(),'reading')
         self.resume_title.setWordWrap(True)
-        actions.addWidget(self.resume_title)
-        self.resume=role(self.button('Resume study',self.resume_chat,actions),'primary')
+        hero_layout.addWidget(self.resume_title)
         self.block=role(QLabel(),'muted')
         self.block.setWordWrap(True)
-        actions.addWidget(self.block)
+        hero_layout.addWidget(self.block)
+        actions=QHBoxLayout()
+        self.resume=role(self.button('Resume study',self.resume_chat,actions),'primary')
         self.start=self.button('Start next study block',self.start_focus,actions)
-        row.addLayout(actions,1)
-        avatar=QLabel()
-        art=Path(__file__).parent/'assets'/'seneca.png'
-        avatar.setPixmap(QPixmap(str(art)).scaled(90,90,Qt.AspectRatioMode.KeepAspectRatio,Qt.TransformationMode.SmoothTransformation))
-        row.addWidget(avatar,0,Qt.AlignmentFlag.AlignVCenter)
-        hero_layout.addLayout(row)
+        hero_layout.addLayout(actions)
         layout.addWidget(hero)
 
         row=QHBoxLayout()
@@ -54,17 +46,20 @@ class TodayWindow(QDialog):
         self.deadlines=role(QListWidget(),'flat')
         self.deadlines.setMinimumHeight(84)
         self.deadlines.setMaximumHeight(112)
+        self.deadlines.setTextElideMode(Qt.TextElideMode.ElideRight)
+        self.deadlines.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         content.addWidget(self.deadlines)
         row.addWidget(card,1)
         layout.addLayout(row)
 
         card, review_layout=workspace_card('Ready to review')
         layout.addWidget(card)
-        row=QHBoxLayout();row.addWidget(QLabel('Daily goal'));self.limit=QSpinBox();self.limit.setRange(1,50);self.limit.setValue(owner.workspace().data.get('review_goal',10));self.limit.valueChanged.connect(self.refresh);row.addWidget(self.limit);self.button('Refresh',self.refresh,row);review_layout.addLayout(row)
+        row=QHBoxLayout();row.addWidget(QLabel('Daily goal'));self.limit=QSpinBox();self.limit.setRange(1,50);self.limit.setValue(owner.workspace().data.get('review_goal',10));self.limit.valueChanged.connect(self.refresh);row.addWidget(self.limit);review_layout.addLayout(row)
         self.reviews=role(QListWidget(),'flat');self.reviews.setFixedHeight(97);self.reviews.itemDoubleClicked.connect(self.start_review);review_layout.addWidget(self.reviews)
-        self.review_button=self.button('Review selected or next item',self.start_review,review_layout)
+        self.review_button=self.button('Start review',self.start_review,review_layout)
         layout.addWidget(role(QLabel('Topics to revisit'),'section'));self.topics=QListWidget();self.topics.setFixedHeight(90);self.topics.itemDoubleClicked.connect(self.study_topic);layout.addWidget(self.topics);self.button('Study selected topic',self.study_topic,layout)
         navigation=QGridLayout()
+        navigation.setSpacing(7)
         for index,(label,action) in enumerate([
             ('Courses',owner.open_courses),('Second Brain',owner.open_brain),('Mainframe',owner.open_study),
             ('Study with me',lambda:owner.open_learning('session')),
@@ -76,6 +71,7 @@ class TodayWindow(QDialog):
         shortcuts=QHBoxLayout()
         self.button('Weekly summary',owner.open_weekly,shortcuts)
         self.button('Search',owner.open_search,shortcuts)
+        self.button('Mock exam',lambda:owner.open_pilot(),shortcuts)
         layout.addLayout(shortcuts)
         for label in self.findChildren(QLabel):label.setTextFormat(Qt.TextFormat.PlainText)
         self.timer=QTimer(self);self.timer.setInterval(60000);self.timer.timeout.connect(self.refresh)
@@ -91,7 +87,7 @@ class TodayWindow(QDialog):
         self.deadlines.clear()
         for task in near:
             due=datetime.fromisoformat(task['due']);label=('Overdue · ' if due<now else '')+task['name']+' · '+due.astimezone().strftime('%b %d, %I:%M %p')
-            item=QListWidgetItem(label);item.setData(Qt.ItemDataRole.UserRole,task['id']);self.deadlines.addItem(item)
+            item=QListWidgetItem(label);item.setToolTip(label);item.setData(Qt.ItemDataRole.UserRole,task['id']);self.deadlines.addItem(item)
         if not near:self.deadlines.addItem('No deadlines due in the next seven days.')
         plan=model.daily_plan(25);self.next_block=plan[0] if plan else None;self.start.setEnabled(bool(plan))
         self.block.setText('Next study block · '+plan[0]['name']+' · '+str(plan[0]['minutes'])+' min' if plan else 'Add an assignment with remaining work to plan a focus block.')
@@ -110,7 +106,7 @@ class TodayWindow(QDialog):
         records=sorted(study.library.records,key=lambda r:r['updated'],reverse=True)
         self.resume_id=records[0]['id']
         self.resume_title.setText(records[0]['title'])
-        self.summary.setText(now.astimezone().strftime('%A, %B %d')+f' · {len(near)} deadline(s) nearby · {len(queue)} review item(s) shown')
+        self.summary.setText(now.astimezone().strftime('%A, %B %d'))
     def resume_chat(self):
         study=self.owner.ensure_study();study.switch_chat(self.resume_id)
         if study.library.active==self.resume_id:self.owner.open_quick_chat()

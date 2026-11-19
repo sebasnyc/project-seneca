@@ -10,7 +10,7 @@ His design combines an ancient-futuristic feel with restrained cyberpunk details
 
 The ivory-and-gold cyberpunk interface uses **Roguepunk** for headings and **Oxanium Medium** for buttons, with **Minecraft** for chat, input and longer explanations. Solar seals, fine gold framing, muted cyan focus accents and a dark inset conversation panel preserve Seneca’s ancient-futuristic identity. Fonts load offline; notices and font provenance are in `THIRD_PARTY_LICENSES`.
 
-**Single-click Seneca** for compact text and hold-to-talk controls, with reply bubbles beside him. Right-click or double-click opens a small menu: **Continue studying**, **My courses**, **Ask Seneca**, and **Settings**. Continue returns to my last course or conversation. **Mainframe** is the full Study workspace, available through Ask Seneca. The character and workspace share the same white-and-gold palette, with darker mechanical details and small cyan accents.
+**Single-click Seneca** for compact text and hold-to-talk controls, with reply bubbles beside him. Right-click or double-click opens **Today**, **Continue studying**, **My courses**, **Ask Seneca**, and **Settings**. Continue returns to my last course or conversation. **Mainframe** is the full Study workspace, available through Ask Seneca. The character and workspace share the same white-and-gold palette, with darker mechanical details and small cyan accents.
 
 <p><img src="docs/images/seneca-avatar.png" alt="Seneca ivory-and-gold cyberpunk avatar" width="250"> <img src="docs/images/mainframe.png" alt="Seneca mainframe with Minecraft body text" width="420"></p>
 
@@ -80,11 +80,15 @@ Today, Mainframe and the weekly timetable now have clearer navigation. Regular w
 
 - **Today** opens Study with me with 15-, 30- or 60-minute sessions, the capture inbox, and live study rooms for classmates on the same local network. Rooms use one-time invites and keep individual practice local.
 - **Second Brain** searches checked notes and documents for exact passages, keeps Teach Seneca revisions, and lets me follow or create links on the map after inspecting evidence. **Across classes** suggests connections between two source passages.
-- **Course actions** opens the adaptive course path, learning-gap coach, writing studio and interactive concept lab. **Mainframe → Memory for next send** lets me review and select individually saved goals and preferences.
-- **Practice** accepts checked notes and documents, pasted passages and exercises from a selected public OpenStax page. I can edit the questions and answer key before saving. **Add screen text** takes one reviewed snapshot. Extracting text from it requires local Tesseract, and I can type or paste corrections.
+- **Course actions** opens the adaptive course path, learning-gap coach, writing studio and interactive concept lab. **Mainframe → Tutor memory** lets me review and select individually saved goals and preferences.
+- **Practice** accepts checked notes and documents, pasted passages and exercises from a selected public OpenStax page. I can edit the questions and answer key before saving. **Screen text** takes one reviewed snapshot. Extracting text from it requires local Tesseract, and I can type or paste corrections.
 - A reviewed microphone transcript can request Calculator or Notepad on Windows, and Calculator or TextEdit on macOS. Seneca asks before opening or closing an app. On macOS the system may request Automation permission for closing. Voice capture and AI provider sends still use their own review steps.
 
 [Student experience review and remaining acceptance checks](PRODUCT_REVIEW.md)
+
+### Daily workspace and notes
+
+I can open **Today** directly from the right-click menu. Quick chat keeps **Send** and **Hold to talk** visible and groups setup and navigation under **More**. **Link note** creates a connection I can follow from either note. Typed links keep working when I rename an existing note. Unfinished drafts can stay with separate notes while I switch between them. The map has a connection inspector and native pan, zoom and fit controls.
 
 ### Exam and research tools
 

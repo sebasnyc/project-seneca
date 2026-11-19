@@ -28,7 +28,7 @@ class SchoolSmoke(QObject):
                 from .brain_core import new_note,backlinks,clean_canvas,stamp
                 a=new_note(model.data,'Division','ORIGINAL STUDENT FIXTURE: see [[Cells]]',s['id']);b=new_note(model.data,'Cells','A local idea.',s['id'],t['id']);w.open_brain(s['id']);brain=w.brain;brain.open_note(b['id']);assert any('Division' in brain.links.item(i).text() for i in range(brain.links.count()))
                 brain.body.setPlainText('REVISED STUDENT FIXTURE');assert brain.save();assert b['original']['body']=='A local idea.'
-                brain.title.clear();brain.body.setPlainText('UNFINISHED NOTE DRAFT');assert not brain.save();assert w.save_all();reload=SavedState(root=temp,protection=protection);assert reload.data['workspace']['brain_editor_draft']['body']=='UNFINISHED NOTE DRAFT';brain.title.setText('Cells');assert brain.save()
+                brain.title.clear();brain.body.setPlainText('UNFINISHED NOTE DRAFT');assert not brain.save();assert w.save_all();reload=SavedState(root=temp,protection=protection);assert reload.data['workspace']['brain_note_drafts'][b['id']]['body']=='UNFINISHED NOTE DRAFT';brain.title.setText('Cells');assert brain.save()
                 self.mark('native linked notes/backlinks preserve original words and an invalid-title unfinished draft through actual protected reload')
                 study=w.ensure_study();study.input.setPlainText('EXISTING UNSENT DRAFT');old_chat=study.library.active;brain.ask();assert study.library.select(old_chat)['draft']=='EXISTING UNSENT DRAFT';study.library.select(next(r['id'] for r in study.library.records if r['state'].get('brain_note_id')==b['id']));assert 'UNFINISHED NOTE DRAFT' in study.input.toPlainText() and study.transport.reply is None
                 turn=study.conversation.prepare('LOCAL PROTOCOL FIXTURE','Explain');study.conversation.begin(turn);study.success(turn.token,'AI INTERPRETATION FIXTURE · not a real model response')
@@ -48,7 +48,8 @@ class SchoolSmoke(QObject):
                 labels=[item for item in bw.scene.items() if isinstance(item,QGraphicsTextItem)]
                 assert len(labels)==2 and all(item.defaultTextColor().name()=='#49391e' for item in labels)
                 brain.refresh_views();labels=[item for item in brain.scene.items() if isinstance(item,QGraphicsTextItem)]
-                assert labels and all(item.toPlainText() and item.defaultTextColor().name()=='#49391e' for item in labels)
+                assert labels and all(item.toPlainText() for item in labels)
+                assert any(item.defaultTextColor().name()=='#262822' for item in labels)
                 self.mark('native board card creation, directional connection and Undo work; actual JSON Canvas file roundtrips without opening links')
                 from .school_core import import_ics,catch_up_plan,apply_plan
                 ics='BEGIN:VCALENDAR\nBEGIN:VEVENT\nSUMMARY:DST FIXTURE\nDTSTART;TZID=America/New_York:20261026T090000\nDTEND;TZID=America/New_York:20261026T100000\nRRULE:FREQ=WEEKLY;COUNT=3\nEND:VEVENT\nEND:VCALENDAR'
@@ -80,6 +81,36 @@ class SchoolSmoke(QObject):
                 brain.map_focus.setCurrentIndex(brain.map_focus.findData(a['id']))
                 brain.map_depth.setCurrentIndex(1)
                 assert any(label.toPlainText()==b['title'] for label in brain.map_labels)
+                w.open_brain(s['id'])
+                brain.tabs.setCurrentIndex(2)
+                from PySide6.QtTest import QTest
+                QTest.qWait(70)
+                visual=next(item for item in brain.map_items if item.record['id']==b['id'])
+                brain.map.fit_nodes()
+                assert brain.map.viewport().rect().contains(brain.map.mapFromScene(visual.scenePos()))
+                QTest.mouseClick(brain.map.viewport(),Qt.MouseButton.LeftButton,pos=brain.map.mapFromScene(visual.scenePos()))
+                QTest.qWait(70)
+                assert brain.map_focus.currentData()==b['id']
+                brain.open_map_selection()
+                assert brain.current==b['id'] and brain.tabs.currentIndex()==0
+                brain.title.setText('Cell Foundations')
+                assert brain.save()
+                brain.open_note(a['id'])
+                assert any(brain.links.item(i).text()=='→ Cell Foundations' for i in range(brain.links.count()))
+                brain.title.clear();brain.body.setPlainText('UNFINISHED FIRST')
+                brain.open_note(b['id'])
+                brain.title.clear();brain.body.setPlainText('UNFINISHED SECOND')
+                brain.open_note(a['id'])
+                assert brain.body.toPlainText()=='UNFINISHED FIRST'
+                drafts=model.data['brain_note_drafts']
+                assert drafts[a['id']]['body']=='UNFINISHED FIRST' and drafts[b['id']]['body']=='UNFINISHED SECOND'
+                brain.title.setText('Division');brain.body.setPlainText(a['body']);assert brain.save()
+                brain.open_note(b['id'])
+                brain.title.setText('Cell Foundations');brain.body.setPlainText(b['body']);assert brain.save()
+                with patch.object(QInputDialog,'getItem',side_effect=lambda parent,title,prompt,choices,**_: (next(c for c in choices if 'Division' in c),True)):
+                    brain.link_note()
+                assert any({edge['from_id'],edge['to_id']}=={a['id'],b['id']} for edge in model.data['knowledge_links'])
+                self.mark('clicking the graph opens the actual note, renamed notes keep incoming links, and multiple unfinished drafts survive switching')
                 self.mark('weekly timetable shows dated classes and navigates weeks; focused note map shows the connected note')
 
                 from .practice_review import PracticeSources,PracticeReview

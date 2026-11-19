@@ -1,108 +1,302 @@
 """Local second-brain notebook, native graph and student-owned chronology."""
 from datetime import datetime
-from PySide6.QtCore import Qt,QTimer,QRectF
-from PySide6.QtGui import QColor,QPen,QBrush,QPainter
-from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,QComboBox,QLineEdit,QPlainTextEdit,QListWidget,QListWidgetItem,QSplitter,QWidget,QTabWidget,QInputDialog,QMessageBox,QFormLayout,QDialogButtonBox,QGraphicsScene,QGraphicsView,QGraphicsRectItem,QGraphicsTextItem,QFileDialog)
+from PySide6.QtCore import Qt,QTimer,QPointF
+from PySide6.QtGui import QColor,QPen,QPainterPath
+from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,QComboBox,QLineEdit,QPlainTextEdit,QListWidget,QListWidgetItem,QSplitter,QWidget,QTabWidget,QInputDialog,QMessageBox,QFormLayout,QDialogButtonBox,QGraphicsScene,QFileDialog,QToolButton,QMenu)
 from .theme import WORKSPACE_STYLE,PanelHeader,role, WORK_WINDOW
 from .workspace_core import key
-from .brain_core import new_note,update_note,LINK,resolve_link,backlinks,graph_nodes,graph_edges,add_relationship,timeline,stamp
+from .brain_core import new_note,update_note,LINK,resolve_link,backlinks,graph_nodes,graph_edges,add_relationship,timeline,stamp,drafts,link_index
 from .graph_layout import arrange_map,neighbors
+from .map_view import MapNode,StudyMapView,NODE_WIDTH,NODE_HEIGHT
 
 
 class BrainWindow(QDialog):
     def __init__(self,owner):
-        super().__init__(owner,WORK_WINDOW);self.owner=owner;self.loading=False;self.current=None;self.resume_note=owner.workspace().data.get('brain_editor_draft',{}).get('note');self.trash=None;self.board_window=None
+        super().__init__(owner,WORK_WINDOW);self.owner=owner;self.loading=False;self.current=None;self.resume_note=(owner.profile.data.get('last_brain_note') if owner.profile else None) or owner.workspace().data.get('brain_editor_draft',{}).get('note');self.trash=None;self.board_window=None
         self.setWindowTitle('Seneca · Second Brain');self.resize(1000,800);self.setMinimumSize(650,450);self.setStyleSheet(WORKSPACE_STYLE)
-        layout=QVBoxLayout(self);layout.addWidget(PanelHeader('Keep ideas connected','Second brain','Your words. Your connections. Kept close.'))
+        layout=QVBoxLayout(self);layout.addWidget(PanelHeader('Notes workspace','Second Brain',''))
         row=QHBoxLayout();self.scope=QComboBox();self.scope.addItem('All courses',None)
         for s in owner.workspace().data['subjects']:self.scope.addItem(s['name'],s['id'])
-        self.scope.currentIndexChanged.connect(self.change_scope);row.addWidget(self.scope);self.search=QLineEdit();self.search.setPlaceholderText('Find a title, phrase or #tag…');self.search.textChanged.connect(self.refresh_list);row.addWidget(self.search,1);layout.addLayout(row)
+        self.scope.currentIndexChanged.connect(self.change_scope);row.addWidget(self.scope);self.search=QLineEdit();self.search.setPlaceholderText('Find a note by title, text or tag…');self.search.textChanged.connect(self.refresh_list);row.addWidget(self.search,1);layout.addLayout(row)
         self.tabs=QTabWidget();layout.addWidget(self.tabs,1);self.build_notes();self.build_boards();self.build_map();self.build_timeline()
-        self.status=role(QLabel('Notes stay local. [[Note title]] creates a connection; ambiguous titles are never guessed.'),'status');self.status.setWordWrap(True);self.status.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.status)
+        self.status=role(QLabel('Use Link note to connect two ideas.'),'status');self.status.setWordWrap(True);self.status.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.status)
         self.timer=QTimer(self);self.timer.setSingleShot(True);self.timer.setInterval(600);self.timer.timeout.connect(self.save)
-        self.tabs.currentChanged.connect(self.refresh_views);self.refresh_list(select_id=self.resume_note,save_current=False)
+        self.tabs.currentChanged.connect(self.tab_changed);self.refresh_list(select_id=self.resume_note,save_current=False)
         for label in self.findChildren(QLabel):label.setWordWrap(True)
+    def tab_changed(self,index):
+        self.search.setVisible(index==0)
+        self.refresh_views()
+
     @property
     def data(self):return self.owner.workspace().data
     def button(self,row,name,action):
         b=QPushButton(name);b.clicked.connect(action);row.addWidget(b);return b
     def page(self,name):
         w=QWidget();layout=QVBoxLayout(w);self.tabs.addTab(w,name);return layout
+    def menu_button(self,layout,name,actions):
+        control=QToolButton()
+        control.setText(name)
+        control.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        menu=QMenu(control)
+        for label,action in actions:
+            menu.addAction(label,action)
+        control.setMenu(menu)
+        layout.addWidget(control)
+        return control
+
     def build_notes(self):
-        layout=self.page('Notes');split=QSplitter();layout.addWidget(split,1);left=QWidget();ll=QVBoxLayout(left);self.list=QListWidget();self.list.currentItemChanged.connect(self.pick_note);ll.addWidget(self.list,1)
-        self.button(ll,'Capture selection',self.capture_selection);self.button(ll,'Ask across notes',lambda:self.owner.open_learning('ask',self.scope.currentData()));self.button(ll,'Capture inbox',lambda:self.owner.open_learning('inbox',self.scope.currentData()));self.button(ll,'New note',self.create_note);self.button(ll,'Bring course notes here',self.bring_course);self.button(ll,'Import Markdown note',self.import_markdown);split.addWidget(left)
-        right=QWidget();rr=QVBoxLayout(right);self.title=QLineEdit();self.title.setPlaceholderText('Note title');self.title.setMaxLength(120);rr.addWidget(self.title)
-        self.tags=QLineEdit();self.tags.setPlaceholderText('Tags, separated by commas');self.tags.setMaxLength(1000);rr.addWidget(self.tags)
-        self.body=QPlainTextEdit();self.body.setPlaceholderText('Write freely. Use [[Another note]] to connect an idea.');rr.addWidget(self.body,2)
-        for w in (self.title,self.tags):w.textEdited.connect(self.schedule_save)
+        layout=self.page('Notes')
+        split=QSplitter()
+        layout.addWidget(split,1)
+        library=QWidget()
+        ll=QVBoxLayout(library)
+        ll.setContentsMargins(0,0,6,0)
+        self.list=QListWidget()
+        self.list.setAccessibleName('Notes in the selected course')
+        self.list.setTextElideMode(Qt.TextElideMode.ElideRight)
+        self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.list.currentItemChanged.connect(self.pick_note)
+        ll.addWidget(self.list,1)
+        role(self.button(ll,'New note',self.create_note),'primary')
+        self.button(ll,'Ask across notes',lambda:self.owner.open_learning('ask',self.scope.currentData()))
+        self.menu_button(ll,'Library actions',[
+            ('Capture inbox',lambda:self.owner.open_learning('inbox',self.scope.currentData())),
+            ('Copy course notes',self.bring_course),('Import Markdown',self.import_markdown),
+        ])
+        split.addWidget(library)
+        editor=QWidget()
+        rr=QVBoxLayout(editor)
+        rr.setContentsMargins(6,0,0,0)
+        self.title=QLineEdit()
+        self.title.setPlaceholderText('Note title')
+        self.title.setAccessibleName('Note title')
+        self.title.setMaxLength(120)
+        rr.addWidget(self.title)
+        self.body=QPlainTextEdit()
+        self.body.setPlaceholderText('Write a note')
+        self.body.setAccessibleName('Note text')
+        rr.addWidget(self.body,3)
+        self.tags=QLineEdit()
+        self.tags.setAccessibleName('Tags')
+        self.tags.setPlaceholderText('Tags, separated by commas')
+        self.tags.setMaxLength(1000)
+        rr.addWidget(self.tags)
+        for widget in (self.title,self.tags):
+            widget.textEdited.connect(self.schedule_save)
         self.body.textChanged.connect(self.schedule_save)
-        row=QHBoxLayout();self.button(row,'Save',self.save);self.button(row,'Ask tutor…',self.ask);self.button(row,'Practice this note…',self.practice_note);rr.addLayout(row)
-        self.details=QTabWidget();rr.addWidget(self.details,1)
-        self.links=QListWidget();self.links.itemActivated.connect(self.follow_link);self.details.addTab(self.links,'Links / backlinks')
-        self.sources=QListWidget();self.sources.itemChanged.connect(self.sources_changed);self.details.addTab(self.sources,'Sources')
+        actions=QHBoxLayout()
+        self.note_buttons=[
+            self.button(actions,'Link note…',self.link_note),self.button(actions,'Ask tutor',self.ask),
+            self.button(actions,'Practice…',self.practice_note),
+        ]
+        self.note_menu=self.menu_button(actions,'Note actions',[
+            ('Save now',self.save),('Capture selected text',self.capture_selection),
+            ('Keep AI interpretation',self.attach_ai),('Evidence passages',self.interpretation_sources),
+            ('Original and saved versions',self.history),('Export Markdown',self.export_markdown),
+            ('Delete note',self.delete_note),('Undo deletion',self.undo_delete),
+        ])
+        rr.addLayout(actions)
+        self.details=QTabWidget()
+        rr.addWidget(self.details,2)
+        self.links=QListWidget()
+        self.links.itemActivated.connect(self.follow_link)
+        self.details.addTab(self.links,'Links')
+        self.sources=QListWidget()
+        self.sources.itemChanged.connect(self.sources_changed)
+        self.details.addTab(self.sources,'Sources')
         from .conversation_view import ConversationView
-        self.ai=ConversationView();self.details.addTab(self.ai,'AI interpretations')
-        row=QHBoxLayout();self.button(row,'Keep AI interpretation',self.attach_ai);self.button(row,'Evidence passages',self.interpretation_sources);rr.addLayout(row)
-        row=QHBoxLayout();self.button(row,'Original / saved versions',self.history);self.button(row,'Export Markdown',self.export_markdown);rr.addLayout(row);row=QHBoxLayout();self.button(row,'Delete note',self.delete_note);self.button(row,'Undo deletion',self.undo_delete);rr.addLayout(row)
-        split.addWidget(right);split.setSizes([230,740])
+        self.ai=ConversationView(dark=False)
+        self.details.addTab(self.ai,'AI interpretations')
+        split.addWidget(editor)
+        split.setSizes([210,730])
+        split.setCollapsible(1,False)
+
+    def active_note(self):
+        return next((n for n in self.data.get('brain_notes',[]) if n['id']==self.current),None)
+
     def schedule_save(self,*_):
-        if not self.loading and self.current:
-            if len(self.body.toPlainText())>500000:
-                self.body.undo();self.status.setText('This input exceeded the 500,000-character draft limit and was not added.');return
-            self.timer.start()
+        if self.loading or not self.current:
+            return
+        if len(self.body.toPlainText())>500000:
+            self.body.undo()
+            self.status.setText('This draft exceeded the 500,000-character limit.')
+            return
+        self.timer.start()
+
     def save(self):
-        if not self.current or self.loading:return True
-        self.timer.stop();note=next((n for n in self.data.get('brain_notes',[]) if n['id']==self.current),None)
-        if note is None:return True
-        try:update_note(self.data,note,self.title.text(),self.body.toPlainText(),[v.strip() for v in self.tags.text().split(',') if v.strip()])
-        except ValueError as e:
-            self.data['brain_editor_draft']={'note':note['id'],'title':self.title.text(),'body':self.body.toPlainText(),'tags':self.tags.text()};self.owner.save_workspace();self.status.setText(str(e)+' Your unfinished draft is kept locally.');return False
-        if self.data.get('brain_editor_draft',{}).get('note')==note['id']:self.data.pop('brain_editor_draft',None)
-        self.owner.save_workspace();self.status.setText('Saved locally · original and up to 19 recent versions retained.');self.render_details(note)
-        for i in range(self.list.count()):
-            item=self.list.item(i)
-            if item.data(Qt.ItemDataRole.UserRole)==note['id']:item.setText(note['title'])
+        if self.loading or not self.current:
+            return True
+        self.timer.stop()
+        note=self.active_note()
+        if note is None:
+            return True
+        saved=drafts(self.data)
+        fields={'title':self.title.text(),'body':self.body.toPlainText(),'tags':self.tags.text()}
+        try:
+            changed=update_note(self.data,note,fields['title'],fields['body'],
+                                [v.strip() for v in fields['tags'].split(',') if v.strip()])
+        except ValueError as error:
+            if saved.get(note['id'])!=fields:
+                saved[note['id']]=fields
+                self.owner.save_workspace()
+            self.status.setText(f'{error} Your unfinished draft is saved.')
+            return False
+        removed=saved.pop(note['id'],None)
+        if changed or removed is not None:
+            self.owner.save_workspace()
+            self.status.setText('Saved')
+            self.render_details(note)
+            for i in range(self.list.count()):
+                item=self.list.item(i)
+                if item.data(Qt.ItemDataRole.UserRole)==note['id']:
+                    item.setText(note['title'])
+                    break
         return True
+
     def refresh_list(self,*_,select_id=None,save_current=True):
-        if save_current and not self.save():return
-        self.loading=True;previous=select_id or self.current;self.list.clear();q=self.search.text().casefold();subject=self.scope.currentData()
-        for n in self.data.get('brain_notes',[]):
-            hay=(n['title']+' '+n['body']+' '+' '.join(n.get('tags',[]))).casefold()
-            if (subject is None or n.get('subject')==subject) and all(w.lstrip('#') in hay for w in q.split()):
-                item=QListWidgetItem(n['title']);item.setData(Qt.ItemDataRole.UserRole,n['id']);self.list.addItem(item)
-                if n['id']==previous:self.list.setCurrentItem(item)
-        if self.list.currentItem() is None and self.list.count():self.list.setCurrentRow(0)
-        self.loading=False;self.load_current()
-    def pick_note(self,current,previous):
-        if self.loading:return
-        if not self.save():
-            self.loading=True;self.list.setCurrentItem(previous);self.loading=False;return
+        if save_current:
+            self.save()
+        previous=select_id or self.current
+        subject=self.scope.currentData()
+        words=self.search.text().casefold().split()
+        self.loading=True
+        self.list.clear()
+        saved_drafts=drafts(self.data)
+        for note in sorted(self.data.get('brain_notes',[]),key=lambda n:n['updated_at'],reverse=True):
+            draft=saved_drafts.get(note['id'],{})
+            hay=' '.join([note['title'],note['body'],' '.join(note.get('tags',[])),
+                          draft.get('title',''),draft.get('body','')]).casefold()
+            if (subject is None or note.get('subject')==subject) and all(w.lstrip('#') in hay for w in words):
+                item=QListWidgetItem(note['title'])
+                item.setData(Qt.ItemDataRole.UserRole,note['id'])
+                item.setToolTip(note['title'])
+                self.list.addItem(item)
+                if note['id']==previous:
+                    self.list.setCurrentItem(item)
+        if self.list.currentItem() is None and self.list.count():
+            self.list.setCurrentRow(0)
+        self.loading=False
         self.load_current()
+
+    def pick_note(self,*_):
+        if not self.loading:
+            self.save()
+            self.load_current()
+
     def load_current(self):
-        self.timer.stop();item=self.list.currentItem();self.current=item.data(Qt.ItemDataRole.UserRole) if item else None;note=next((n for n in self.data.get('brain_notes',[]) if n['id']==self.current),None);self.loading=True
-        draft=self.data.get('brain_editor_draft',{}) if note and self.data.get('brain_editor_draft',{}).get('note')==note['id'] else {}
-        self.title.setText(draft.get('title',note['title']) if note else '');self.body.setPlainText(draft.get('body',note['body']) if note else '');self.tags.setText(draft.get('tags',', '.join(note.get('tags',[]))) if note else '')
-        for w in (self.title,self.body,self.tags):w.setEnabled(note is not None)
+        self.timer.stop()
+        item=self.list.currentItem()
+        previous=self.current
+        self.current=item.data(Qt.ItemDataRole.UserRole) if item else None
+        note=self.active_note()
+        self.loading=True
+        draft=drafts(self.data).get(self.current,{}) if note else {}
+        title=draft.get('title',note['title']) if note else ''
+        body=draft.get('body',note['body']) if note else ''
+        tags=draft.get('tags',', '.join(note.get('tags',[]))) if note else ''
+        for field,value in ((self.title,title),(self.tags,tags)):
+            if field.text()!=value:
+                field.setText(value)
+        if self.body.toPlainText()!=body:
+            self.body.setPlainText(body)
+        for widget in (self.title,self.body,self.tags,*self.note_buttons):
+            widget.setEnabled(note is not None)
         self.sources.clear()
-        for d in self.data['documents']:
-            item=QListWidgetItem(d['name']);item.setData(Qt.ItemDataRole.UserRole,d['id']);item.setFlags(item.flags()|Qt.ItemFlag.ItemIsUserCheckable);item.setCheckState(Qt.CheckState.Checked if note and d['id'] in note.get('source_ids',[]) else Qt.CheckState.Unchecked);self.sources.addItem(item)
-        self.render_details(note);self.loading=False
+        for source in self.data['documents']:
+            chosen=note and source['id'] in note.get('source_ids',[])
+            if not chosen and note and note.get('subject') and source.get('subject') not in (None,note['subject']):
+                continue
+            row=QListWidgetItem(source['name'])
+            row.setData(Qt.ItemDataRole.UserRole,source['id'])
+            row.setCheckState(Qt.CheckState.Checked if chosen else Qt.CheckState.Unchecked)
+            self.sources.addItem(row)
+        self.render_details(note)
+        if self.current!=previous and self.owner.profile and self.current:
+            self.owner.profile.put('last_brain_note',self.current)
+        if previous!=self.current:
+            self.status.setText('Unfinished draft' if draft else 'Saved locally' if note else 'Create a note to start.')
+        self.loading=False
+
+    def add_note_link_item(self,label,target):
+        item=QListWidgetItem(label)
+        item.setData(Qt.ItemDataRole.UserRole,target)
+        self.links.addItem(item)
+
     def render_details(self,note):
-        self.links.clear();self.ai.clear()
-        if not note:return
+        self.links.clear()
+        self.ai.clear()
+        if not note:
+            return
+        notes=self.data.get('brain_notes',[])
+        index=link_index(notes)
+        listed=set()
         for title in dict.fromkeys(LINK.findall(note['body'])):
-            target=resolve_link(self.data.get('brain_notes',[]),title,note.get('subject'));item=QListWidgetItem(('→ ' if target else 'Unresolved · ')+title);item.setData(Qt.ItemDataRole.UserRole,target['id'] if target else None);self.links.addItem(item)
-        for n in backlinks(self.data,note['id']):
-            item=QListWidgetItem('← '+n['title']);item.setData(Qt.ItemDataRole.UserRole,n['id']);self.links.addItem(item)
-        for a in note.get('interpretations',[]):self.ai.append_message('AI INTERPRETATION · '+a['when'],a['body'],formatted=True)
+            target=resolve_link(notes,title,note.get('subject'),index=index)
+            if target and target['id']!=note['id']:
+                listed.add(target['id'])
+                self.add_note_link_item('→ '+target['title'],target['id'])
+            elif not target:
+                self.add_note_link_item('Unresolved · '+title,None)
+        for other in backlinks(self.data,note['id']):
+            if other['id'] not in listed:
+                self.add_note_link_item('← '+other['title'],other['id'])
+                listed.add(other['id'])
+        for edge in self.data.get('knowledge_links',[]):
+            if note['id'] not in (edge['from_id'],edge['to_id']):
+                continue
+            identity=edge['to_id'] if edge['from_id']==note['id'] else edge['from_id']
+            target=next((n for n in notes if n['id']==identity),None)
+            if target and identity not in listed:
+                listed.add(identity)
+                self.add_note_link_item('Linked · '+target['title'],identity)
+        for interpretation in note.get('interpretations',[]):
+            self.ai.append_message('AI INTERPRETATION · '+interpretation['when'],interpretation['body'],formatted=True)
+
     def open_note(self,identity):
-        if not self.save():return
-        self.scope.blockSignals(True);n=next((n for n in self.data.get('brain_notes',[]) if n['id']==identity),None);self.scope.setCurrentIndex(max(0,self.scope.findData(n.get('subject') if n else None)));self.scope.blockSignals(False);self.search.blockSignals(True);self.search.clear();self.search.blockSignals(False);self.refresh_list(select_id=identity,save_current=False);self.tabs.setCurrentIndex(0)
-        if not any(n['id']==identity for n in self.data.get('brain_notes',[])):self.status.setText('This note has been removed; its saved historical record may remain in the timeline.')
+        self.save()
+        note=next((n for n in self.data.get('brain_notes',[]) if n['id']==identity),None)
+        if note is None:
+            self.status.setText('This note is no longer available.')
+            return
+        self.refresh_scope(note.get('subject'))
+        self.scope.blockSignals(True)
+        self.scope.setCurrentIndex(max(0,self.scope.findData(note.get('subject'))))
+        self.scope.blockSignals(False)
+        self.search.blockSignals(True)
+        self.search.clear()
+        self.search.blockSignals(False)
+        self.refresh_list(select_id=identity,save_current=False)
+        self.tabs.setCurrentIndex(0)
+
     def follow_link(self,item):
         identity=item.data(Qt.ItemDataRole.UserRole)
-        if identity:self.open_note(identity)
-        else:self.status.setText('Create a note with that title, or rename duplicate titles within this course to resolve the link.')
+        if identity:
+            self.open_note(identity)
+        else:
+            self.status.setText('Choose an existing note with Link note, or create a note with the exact title.')
+
+    def link_note(self):
+        note=self.active_note()
+        if not note or not self.save():
+            return
+        notes=[item for item in self.data.get('brain_notes',[]) if item['id']!=note['id']]
+        if not notes:
+            self.status.setText('Create another note before linking.')
+            return
+        courses={course['id']:course['name'] for course in self.data['subjects']}
+        labels=[f"{i+1}. {item['title']} · {courses.get(item.get('subject'),'Unfiled')}" for i,item in enumerate(notes)]
+        value,ok=QInputDialog.getItem(self,'Link notes','Choose the other note',labels,editable=False)
+        if ok:
+            other=notes[labels.index(value)]
+            try:
+                add_relationship(self.data,note['id'],other['id'],'related')
+                self.owner.save_workspace()
+                self.render_details(note)
+                self.refresh_views()
+                self.details.setCurrentWidget(self.links)
+                self.status.setText('Linked to '+other['title'])
+            except ValueError as error:
+                self.status.setText(str(error))
 
     def practice_note(self):
         if not self.save():
@@ -117,7 +311,7 @@ class BrainWindow(QDialog):
         workspace.generate_practice(note_id=note['id'],selection=(note.get('subject'),note.get('topic')))
     def change_scope(self,*_):self.refresh_list();self.refresh_views()
     def create_note(self):
-        if not self.save():return
+        self.save()
         title,ok=QInputDialog.getText(self,'New connected note','Title · unique within this course')
         if not ok:return
         try:n=new_note(self.data,title,subject=self.scope.currentData());self.owner.save_workspace();self.open_note(n['id'])
@@ -145,10 +339,15 @@ class BrainWindow(QDialog):
             if d.exec()!=QDialog.DialogCode.Accepted:return
             n=new_note(self.data,Path(path).stem,body,self.scope.currentData(),origin='import');self.owner.save_workspace();self.open_note(n['id'])
         except (OSError,ValueError) as e:self.status.setText(str(e))
-    def sources_changed(self,*_):
+    def sources_changed(self,changed):
         if self.loading or not self.current:return
         n=next(n for n in self.data['brain_notes'] if n['id']==self.current);ids=[self.sources.item(i).data(Qt.ItemDataRole.UserRole) for i in range(self.sources.count()) if self.sources.item(i).checkState()==Qt.CheckState.Checked and any(d['id']==self.sources.item(i).data(Qt.ItemDataRole.UserRole) for d in self.data['documents'])]
-        if len(ids)>20:self.status.setText('Attach up to 20 sources.');self.load_current();return
+        if len(ids)>20:
+            self.sources.blockSignals(True)
+            changed.setCheckState(Qt.CheckState.Unchecked)
+            self.sources.blockSignals(False)
+            self.status.setText('Attach up to 20 sources.')
+            return
         n['source_ids']=ids;self.owner.save_workspace()
     def ask(self):
         if not self.current or not self.save():return
@@ -206,7 +405,7 @@ class BrainWindow(QDialog):
         if not self.current or not self.save():return
         if QMessageBox.question(self,'Delete this note?','Remove this note, its versions and attached interpretations? Other notes and sources remain. Undo is available until the next deletion or exit.',QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.Cancel,QMessageBox.StandardButton.Cancel)!=QMessageBox.StandardButton.Yes:return
         from copy import deepcopy
-        self.trash=(deepcopy(next(n for n in self.data['brain_notes'] if n['id']==self.current)),[e for e in self.data.get('knowledge_links',[]) if self.current in (e['from_id'],e['to_id'])]);self.data['brain_notes']=[n for n in self.data['brain_notes'] if n['id']!=self.current];self.data['knowledge_links']=[e for e in self.data.get('knowledge_links',[]) if self.current not in (e['from_id'],e['to_id'])];self.current=None;self.data.pop('brain_editor_draft',None);self.owner.save_workspace();self.refresh_list()
+        self.trash=(deepcopy(next(n for n in self.data['brain_notes'] if n['id']==self.current)),[e for e in self.data.get('knowledge_links',[]) if self.current in (e['from_id'],e['to_id'])]);self.data['brain_notes']=[n for n in self.data['brain_notes'] if n['id']!=self.current];self.data['knowledge_links']=[e for e in self.data.get('knowledge_links',[]) if self.current not in (e['from_id'],e['to_id'])];drafts(self.data).pop(self.current,None);self.current=None;self.owner.save_workspace();self.refresh_list()
     def undo_delete(self):
         if not self.trash:return
         note,edges=self.trash;self.data.setdefault('brain_notes',[]).append(note);self.data.setdefault('knowledge_links',[]).extend(edges);self.trash=None;self.owner.save_workspace();self.open_note(note['id'])
@@ -232,33 +431,67 @@ class BrainWindow(QDialog):
     def build_map(self):
         layout=self.page('Topic map')
         self.map_focus=QComboBox()
-        self.map_focus.setAccessibleName('Selected idea on the map')
+        self.map_focus.setAccessibleName('Select a note, topic or source')
         self.map_focus.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
-        self.map_focus.setMinimumContentsLength(20)
+        self.map_focus.setMinimumContentsLength(12)
         self.map_depth=QComboBox()
-        self.map_depth.addItem('All connections',None)
-        self.map_depth.addItem('Direct connections',1)
+        self.map_depth.setAccessibleName('Graph depth')
+        self.map_depth.addItem('Overview',None)
+        self.map_depth.addItem('Direct links',1)
         self.map_depth.addItem('Two links out',2)
-        row=QHBoxLayout()
-        row.addWidget(self.map_focus,1)
-        row.addWidget(self.map_depth)
-        self.button(row,'Open selected',self.open_map_selection)
-        layout.addLayout(row)
+        toolbar=QHBoxLayout()
+        toolbar.addWidget(self.map_focus,1)
+        toolbar.addWidget(self.map_depth)
+        layout.addLayout(toolbar)
+
+        self.scene=QGraphicsScene(self)
+        self.map=StudyMapView(self.scene)
+        panes=QSplitter(Qt.Orientation.Horizontal)
+        panes.addWidget(self.map)
+        inspector=QWidget()
+        inspector.setMinimumWidth(168)
+        side=QVBoxLayout(inspector)
+        side.setContentsMargins(8,2,0,0)
+        self.map_selection=role(QLabel(),'cardTitle')
+        self.map_selection.setTextFormat(Qt.TextFormat.PlainText)
+        self.map_selection.setWordWrap(True)
+        side.addWidget(self.map_selection)
         self.map_hint=role(QLabel(),'muted')
         self.map_hint.setTextFormat(Qt.TextFormat.PlainText)
-        layout.addWidget(self.map_hint)
-        self.scene=QGraphicsScene(self)
-        self.map=QGraphicsView(self.scene)
-        self.map.setAccessibleName('Connected courses, topics, notes and sources')
-        self.map.setMinimumHeight(250)
-        self.map.setRenderHint(QPainter.RenderHint.Antialiasing)
-        self.map.setDragMode(QGraphicsView.DragMode.ScrollHandDrag)
-        self.map.setBackgroundBrush(QColor('#f5f0e5'))
-        layout.addWidget(self.map,1)
-        row=QHBoxLayout();self.button(row,'Fit',lambda:self.map.fitInView(self.scene.itemsBoundingRect(),Qt.AspectRatioMode.KeepAspectRatio));self.button(row,'Add relationship',self.relationship);self.button(row,'Remove relationship',self.remove_relationship);self.button(row,'Across classes',lambda:self.owner.open_learning('connections'));self.button(row,'+',lambda:self.map.scale(1.25,1.25));self.button(row,'−',lambda:self.map.scale(.8,.8));layout.addLayout(row)
-        self.relations=QListWidget();self.relations.setMaximumHeight(110);layout.addWidget(self.relations)
+        self.map_hint.setWordWrap(True)
+        side.addWidget(self.map_hint)
+        self.map_open=self.button(side,'Open selected item',self.open_map_selection)
+        side.addWidget(role(QLabel('Connections'),'section'))
+        self.relations=QListWidget()
+        self.relations.setAccessibleName('Connections for the selected item')
+        self.relations.itemActivated.connect(self.open_link_in_map)
+        side.addWidget(self.relations,1)
+        self.map_remove=self.button(side,'Remove selected link',self.remove_relationship)
+        self.relations.currentItemChanged.connect(
+            lambda current,_:self.map_remove.setEnabled(bool(current and current.data(Qt.ItemDataRole.UserRole))))
+        panes.addWidget(inspector)
+        panes.setStretchFactor(0,1)
+        panes.setSizes([740,210])
+        panes.setChildrenCollapsible(False)
+        layout.addWidget(panes,1)
+        tools=QHBoxLayout()
+        self.button(tools,'−',lambda:self.map.zoom(.83)).setAccessibleName('Zoom out')
+        self.button(tools,'Fit map',self.map.fit_nodes)
+        self.button(tools,'+',lambda:self.map.zoom(1.2)).setAccessibleName('Zoom in')
+        tools.addStretch(1)
+        self.button(tools,'Add link',self.relationship)
+        self.button(tools,'Across classes',lambda:self.owner.open_learning('connections'))
+        layout.addLayout(tools)
         self.map_focus.currentIndexChanged.connect(self.render_map)
         self.map_depth.currentIndexChanged.connect(self.render_map)
+
+    def open_link_in_map(self,item):
+        self.select_map_node(item.data(Qt.ItemDataRole.UserRole+1))
+
+    def select_map_node(self,identity):
+        index=self.map_focus.findData(identity)
+        if index>=0 and index!=self.map_focus.currentIndex():
+            QTimer.singleShot(0,lambda:self.map_focus.setCurrentIndex(index))
 
     def open_map_selection(self):
         identity=self.map_focus.currentData()
@@ -344,81 +577,83 @@ class BrainWindow(QDialog):
         links=neighbors(records,edges)
         positions=arrange_map(links,active,depth)
         lookup={n['id']:n for n in records}
+        geometry=(depth,tuple(positions.items()))
+        fit=geometry!=getattr(self,'map_geometry',None)
+        self.map_geometry=geometry
+        old_center=self.map.mapToScene(self.map.viewport().rect().center())
         self.scene.clear()
         self.map_labels=[]
+        self.map_items=[]
         self.relations.clear()
+        self.map_remove.setEnabled(False)
         highlighted={active,*links.get(active,())} if active and depth is None else positions
-        colors={'prerequisite':'#a47527','source':'#3f817d','note link':'#76678f','related':'#86704e','course association':'#c4b797'}
+        palette={'prerequisite':'#9b6925','source':'#397a71','note link':'#756c5e',
+                 'related':'#8a653e','course association':'#958264'}
+        labels={'prerequisite':'Prerequisite','source':'Source used','note link':'Note link',
+                'related':'Related','course association':'Course / topic'}
         drawn=set()
         for edge in edges:
             source,target=edge['from_id'],edge['to_id']
+            kind=edge['kind']
             if source not in positions or target not in positions:
                 continue
-            relationship=(source,target,edge['kind'])
-            if relationship in drawn:
+            category=(source,target,kind) if kind=='prerequisite' else (*sorted((source,target)),kind)
+            if category in drawn:
                 continue
-            drawn.add(relationship)
+            drawn.add(category)
             a,b=positions[source],positions[target]
-            style=Qt.PenStyle.DashLine if edge['kind']=='course association' else Qt.PenStyle.SolidLine
-            color=QColor(colors.get(edge['kind'],'#a58e5a'))
-            if source not in highlighted or target not in highlighted:
-                color.setAlpha(84)
-            pen=QPen(color,2,style)
-            self.scene.addLine(a[0],a[1],b[0],b[1],pen)
-            if edge['kind']=='prerequisite':
+            color=QColor(palette[kind])
+            if active and active not in (source,target):
+                color.setAlpha(112)
+            style=Qt.PenStyle.DashLine if kind=='course association' else Qt.PenStyle.SolidLine
+            pen=QPen(color,2.4 if active in (source,target) else 1.6,style)
+            if kind=='prerequisite':
+                self.scene.addLine(*a,*b,pen)
                 angle=atan2(b[1]-a[1],b[0]-a[0])
                 x,y=cos(angle),sin(angle)
-                offset=min(76/max(abs(x),.001),28/max(abs(y),.001))
+                offset=min((NODE_WIDTH/2+4)/max(abs(x),.001),(NODE_HEIGHT/2+4)/max(abs(y),.001))
                 tip=(b[0]-x*offset,b[1]-y*offset)
-                for curve in (-.44,.44):
-                    self.scene.addLine(tip[0],tip[1],tip[0]-12*cos(angle+curve),tip[1]-12*sin(angle+curve),pen)
-            if edge.get('id'):
-                item=QListWidgetItem(lookup[source]['label']+' → '+lookup[target]['label']+' · '+edge['kind'])
-                item.setData(Qt.ItemDataRole.UserRole,edge['id'])
+                for wing in (-.47,.47):
+                    self.scene.addLine(*tip,tip[0]-11*cos(angle+wing),tip[1]-11*sin(angle+wing),pen)
+            else:
+                path=QPainterPath(QPointF(*a))
+                middle=(a[0]+b[0])/2
+                path.cubicTo(QPointF(middle,a[1]),QPointF(middle,b[1]),QPointF(*b))
+                self.scene.addPath(path,pen)
+            if active in (source,target):
+                other=target if active==source else source
+                detail=f"{lookup[other]['label']} · {labels[kind]}"
+                item=QListWidgetItem(detail)
+                item.setData(Qt.ItemDataRole.UserRole,edge.get('id'))
+                item.setData(Qt.ItemDataRole.UserRole+1,other)
                 self.relations.addItem(item)
 
-        window=self
-        class Node(QGraphicsRectItem):
-            def mouseDoubleClickEvent(node,event):
-                record=node.record
-                QTimer.singleShot(0,lambda:window.open_map_node(record))
-                event.accept()
-
-            def mouseReleaseEvent(node,event):
-                index=window.map_focus.findData(node.record['id'])
-                if index>=0 and index!=window.map_focus.currentIndex():
-                    QTimer.singleShot(0,lambda:window.map_focus.setCurrentIndex(index))
-                super().mouseReleaseEvent(event)
-
-        fills={'course':'#eddbad','topic':'#f3e4c3','note':'#fffdf6','source':'#e5f1ed'}
         for identity,(x,y) in positions.items():
-            node=lookup[identity]
-            item=Node(-76,-28,152,56)
-            item.record=node
-            item.setFlag(QGraphicsRectItem.GraphicsItemFlag.ItemIsSelectable)
-            from html import escape
-            item.setToolTip(escape(node['kind'].title()+' · '+node['label']))
-            item.setPos(x,y)
-            item.setBrush(QBrush(QColor(fills[node['kind']])))
-            item.setPen(QPen(QColor('#358585' if identity==active else '#ad9460'),2.5 if identity==active else 1.2))
-            item.setOpacity(1 if identity in highlighted else .48)
-            self.scene.addItem(item)
-            label=QGraphicsTextItem(item)
-            self.map_labels.append(label)
-            label.setDefaultTextColor(QColor('#49391e'))
-            label.setPlainText(node['label'][:48]+('…' if len(node['label'])>48 else ''))
-            label.setTextWidth(144)
-            label.setPos(-72,-24)
-            label.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
-        summary=f'{len(positions)} items · {len(drawn)} connections. Drag the background to pan. Gold arrows show prerequisites.'
-        self.map_hint.setText(summary if positions else 'Add notes, topics or sources to build your map.')
+            visual=MapNode(lookup[identity],identity==active,identity in highlighted,self.select_map_node,
+                           lambda record:QTimer.singleShot(0,lambda:self.open_map_node(record)))
+            visual.setPos(x,y)
+            self.scene.addItem(visual)
+            self.map_items.append(visual)
+            self.map_labels.append(visual.title_label)
+        selected=lookup.get(active)
+        self.map_selection.setText(selected['label'] if selected else 'Map overview')
+        self.map_open.setEnabled(bool(selected))
+        if selected:
+            detail=f"{selected['kind'].title()} · {self.relations.count()} links"
+        elif not positions:
+            detail='Add a note, topic or source to start.'
+        else:
+            detail=f'{len(positions)} items · {len(drawn)} links. Select an item to inspect its connections.'
+        self.map_hint.setText(detail)
+        if not self.relations.count():
+            self.relations.addItem('No links for this item.' if selected else 'Select a node on the map.')
         if positions:
-            bounds=self.scene.itemsBoundingRect().adjusted(-18,-18,18,18)
+            bounds=self.scene.itemsBoundingRect().adjusted(-45,-45,45,45)
             self.scene.setSceneRect(bounds)
-            self.map.fitInView(bounds,Qt.AspectRatioMode.KeepAspectRatio)
-            if self.map.transform().m11()>1.7:
-                self.map.resetTransform()
-                self.map.centerOn(bounds.center())
+            if fit:
+                self.map.fit_nodes()
+            else:
+                self.map.centerOn(old_center)
 
     def refresh_scope(self,subject=None):
         if subject is None:subject=self.scope.currentData()
@@ -427,6 +662,6 @@ class BrainWindow(QDialog):
         self.scope.setCurrentIndex(max(0,self.scope.findData(subject)));self.scope.blockSignals(False)
     def showEvent(self,event):super().showEvent(event);self.refresh_scope();self.refresh_list();self.refresh_views()
     def closeEvent(self,event):
-        if not self.save():event.ignore();return
+        self.save()
         if self.board_window:self.board_window.close()
         event.accept()

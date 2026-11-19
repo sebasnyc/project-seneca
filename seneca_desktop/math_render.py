@@ -27,7 +27,8 @@ class MathImages:
     MAX_WIDTH=1536
     MAX_HEIGHT=512
 
-    def __init__(self):
+    def __init__(self,foreground=(255,223,158)):
+        self.foreground=foreground
         self.assets={};self.expressions={};self.bytes=0
         self._vector=None;self._raster=None;self._font=None
 
@@ -70,7 +71,7 @@ class MathImages:
                 needed=width*height*4
                 if width>self.MAX_WIDTH or height>self.MAX_HEIGHT or self.bytes+needed>self.MAX_BYTES:return None
                 rgba=np.empty((height,width,4),dtype=np.uint8)
-                rgba[:,:,:3]=(255,223,158);rgba[:,:,3]=alpha
+                rgba[:,:,:3]=self.foreground;rgba[:,:,3]=alpha
                 image=QImage(rgba.data,width,height,width*4,QImage.Format.Format_RGBA8888).copy()
                 if image.isNull():return None
                 from .response_format import math_text

@@ -2,6 +2,7 @@
 from PySide6.QtCore import Qt,QTimer
 from PySide6.QtGui import QShortcut,QKeySequence
 from PySide6.QtWidgets import QDialog,QVBoxLayout,QHBoxLayout,QPushButton,QLabel,QPlainTextEdit,QComboBox,QApplication
+from PySide6.QtWidgets import QToolButton,QMenu
 from .theme import STYLE,role
 from .conversation_view import ConversationView
 from .geometry import Rect,chat_positions
@@ -29,7 +30,7 @@ class QuickChat(QDialog):
     def __init__(self,owner,study):
         super().__init__(owner,Qt.WindowType.Tool|Qt.WindowType.FramelessWindowHint|Qt.WindowType.WindowStaysOnTopHint)
         self.owner=owner;self.study=study;self.awaiting=False
-        self.setWindowTitle('Seneca · Quick chat');self.setStyleSheet(STYLE);self.resize(410,240)
+        self.setWindowTitle('Seneca · Quick chat');self.setStyleSheet(STYLE);self.resize(410,198)
         layout=QVBoxLayout(self);layout.setContentsMargins(12,10,12,10);layout.setSpacing(7)
         row=QHBoxLayout();self.chats=QComboBox();self.chats.setAccessibleName('Quick chat conversation');self.chats.activated.connect(self.select_chat);row.addWidget(self.chats,1)
         new=QPushButton('+');new.setAccessibleName('New conversation');new.clicked.connect(study.new_chat);row.addWidget(new)
@@ -37,12 +38,23 @@ class QuickChat(QDialog):
         self.input=QPlainTextEdit();self.input.setDocument(study.input.document());self.input.setAccessibleName('Quick message to Seneca');self.input.setPlaceholderText('Ask Seneca… Ctrl+Enter to send');self.input.setMaximumHeight(80);layout.addWidget(self.input)
         row=QHBoxLayout();self.send=role(QPushButton('Send'),'primary');self.send.clicked.connect(self.submit);row.addWidget(self.send)
         self.mic=QPushButton('Hold to talk');self.mic.setAutoDefault(False);self.mic.pressed.connect(self.press);self.mic.released.connect(self.release);row.addWidget(self.mic)
-        stop=QPushButton('Stop');stop.clicked.connect(study.stop_all);row.addWidget(stop);layout.addLayout(row)
-        row=QHBoxLayout();workspace=QPushButton('Workspace');workspace.clicked.connect(owner.open_workspace);row.addWidget(workspace)
-        voice=QPushButton('Voice & speakers');voice.clicked.connect(study.open_voice);row.addWidget(voice)
-        connection=QPushButton('AI');connection.clicked.connect(study.open_connections);row.addWidget(connection);layout.addLayout(row)
-        extras=QHBoxLayout();today=QPushButton('Today');today.clicked.connect(owner.open_today);extras.addWidget(today)
-        paste=QPushButton('Paste clipboard');paste.clicked.connect(self.paste_clipboard);extras.addWidget(paste);layout.addLayout(extras)
+        self.stop=QPushButton('Stop')
+        self.stop.clicked.connect(study.stop_all)
+        self.stop.hide()
+        row.addWidget(self.stop)
+        more=QToolButton()
+        more.setText('More')
+        more.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        actions=QMenu(more)
+        for title,action in [
+            ('Mainframe',owner.open_study),('Today',owner.open_today),('Workspace',owner.open_workspace),
+            ('Paste clipboard',self.paste_clipboard),('AI connection',study.open_connections),
+            ('Voice and speakers',study.open_voice),
+        ]:
+            actions.addAction(title,action)
+        more.setMenu(actions)
+        row.addWidget(more)
+        layout.addLayout(row)
         self.status=QLabel('Type a question or hold the mic. Nothing is sent until you approve.');self.status.setWordWrap(True);self.status.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.status)
         self.shortcut=QShortcut(QKeySequence('Ctrl+Return'),self);self.shortcut.activated.connect(self.submit)
         self.bubble=ReplyBubble(self)
@@ -69,7 +81,11 @@ class QuickChat(QDialog):
         if label.startswith('YOU'):self.bubble.display('YOU',text)
         elif label=='SENECA':self.bubble.display(label,text);self.awaiting=False
         elif label in {'REQUEST FAILED','CANCELLED'}:self.bubble.display(label,text);self.awaiting=False
-    def set_busy(self,value):self.send.setEnabled(not value);self.chats.setEnabled(not value);self.mic.setEnabled(not value)
+    def set_busy(self,value):
+        self.send.setEnabled(not value)
+        self.chats.setEnabled(not value)
+        self.mic.setEnabled(not value)
+        self.stop.setVisible(bool(value or self.study.voice and self.study.voice.busy))
     def ensure_voice(self):
         if self.study.voice is None:self.study.make_voice()
         voice=self.study.voice;voice.quick_host=self;return voice
@@ -84,6 +100,7 @@ class QuickChat(QDialog):
         if self.study.voice:self.study.voice.release()
     def voice_status(self):
         voice=self.study.voice
+        self.stop.setVisible(bool(self.study.conversation.pending or voice and (voice.busy or voice.speech.reading)))
         if voice and (voice.busy or voice.speech.reading):self.status.setText(voice.status.text()+' '+voice.indicator.text())
         elif voice:self.voice_timer.stop();self.status.setText(voice.status.text())
     def read_aloud(self):

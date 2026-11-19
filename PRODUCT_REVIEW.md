@@ -20,3 +20,18 @@ I walked through the app as a student with a deadline, a few saved readings and 
 - Try screen permissions, microphone and speech with a real Mac and Windows laptop. Local screen OCR uses Tesseract if installed. Mac close commands can need system Automation permission. Neither path needs ongoing screen or microphone capture.
 - Test study rooms across two student laptops on an allowed Wi-Fi network. Guest isolation on school Wi-Fi can prevent peer connections. Hosts should use a trusted network and send each one-time code privately. Remote internet rooms and moderation beyond host removal are future work.
 - Keep packet distribution and student data separate. Windows and Mac use different assets and existing protected storage. macOS installs verified updates by replacing the app. Publisher signing, notarization and interactive taskbar, Dock and permission checks still need real-device verification.
+
+
+## 0.13 recheck from a student's seat
+
+A student who has to hunt for Today, loses a note link after a rename, or opens a view that they cannot read has a reason to stop using the app. I used one workflow to judge this pass. Open Today from the avatar, locate a course, write and link two notes, open the linked note from the graph, review a question, then quit and return to the same work.
+
+| Friction | Correction and verification |
+| --- | --- |
+| Today was inside other windows. Quick chat showed unrelated settings next to Send. | Today has its own right-click entry. Quick chat has a compact composer and a More menu. The native launcher check opens Today and confirms the launcher closes. |
+| Renaming notes could strand links. An invalid title could trap the editor when switching notes. | Old titles resolve to renamed notes, an explicit Link note button makes a stable relationship, and each unfinished draft stays with its note. The native check renames a linked note, switches between two drafts, and opens a note through the map. |
+| The graph reset its framing and offered little context for a line or node. | The map has a calmer surface, clear note/course/source labels, pan and zoom, an explicit Fit, and a list of the selected item's connections. Selecting a node retains framing in overview. The test clicks a rendered node in the native view. |
+| Mixed native palettes and text styles made some views low-contrast. | The shell uses a consistent light palette for native widgets. The intentionally dark chat view has an explicit foreground and equation color. Note interpretations use their own light rendering. |
+| Too much study work still required setup. | Opening an existing note, taking local practice, saving a checkpoint and navigating the graph are offline. A live model remains required for generated tutoring and practice. Zotero import, OCR and encrypted sync are explicit tools under their relevant menus. |
+
+The release checks use disposable accounts and notes. They establish navigation, saved-data behavior and use of the rendered controls. A small student pilot should put the actual paths under realistic deadlines, course material and device settings. The remaining weak points are first-run setup for AI and OCR, the amount of context visible on a narrow laptop, exact search recall for paraphrases, and the effort of getting classmates onto a reachable local network. Actual microphone, school Wi-Fi and real-model tutoring quality still need student sessions.

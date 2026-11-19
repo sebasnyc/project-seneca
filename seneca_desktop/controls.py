@@ -19,23 +19,35 @@ def toggle(layout,text,action):
 class ControlsWindow(QDialog):
     def __init__(self,owner):
         super().__init__(owner,WORK_WINDOW);self.owner=owner
-        self.setWindowTitle('Seneca · Menu');self.resize(430,550);self.setMinimumSize(360,360);self.setStyleSheet(STYLE)
+        self.setWindowTitle('Seneca · Menu');self.resize(380,465);self.setMinimumSize(330,360);self.setStyleSheet(STYLE)
         outer=QVBoxLayout(self);scroll=QScrollArea();scroll.setWidgetResizable(True);outer.addWidget(scroll);body=QWidget();body.setObjectName('settingsContent');scroll.setWidget(body)
-        layout=QVBoxLayout(body);layout.setContentsMargins(22,18,22,18);layout.setSpacing(12)
-        layout.addWidget(PanelHeader('Welcome back','Seneca','One step at a time.'))
+        layout=QVBoxLayout(body);layout.setContentsMargins(16,12,16,14);layout.setSpacing(8)
+        layout.addWidget(PanelHeader('Companion menu','Seneca',''))
         self.navigation=[]
-        for name,callback in [('Continue studying',owner.continue_studying),('My courses',owner.open_courses),('Ask Seneca',owner.open_quick_chat),('Settings',owner.open_preferences)]:
-            b=button(layout,name,lambda checked=False,callback=callback:(self.close(),callback()),primary=not self.navigation);b.setObjectName('primaryNavigation');self.navigation.append(b)
+        for name,callback in [
+            ('Today',owner.open_today),('Continue studying',owner.continue_studying),
+            ('My courses',owner.open_courses),('Ask Seneca',owner.open_quick_chat),('Settings',owner.open_preferences),
+        ]:
+            control=button(layout,name,lambda checked=False,callback=callback:(self.close(),callback()),primary=name=='Today')
+            if name=='Today':
+                control.setObjectName('menuToday')
+            else:
+                role(control,'navigation')
+            self.navigation.append(control)
         layout.addStretch();role(owner.state,'muted');layout.addWidget(owner.state)
-        help_button=button(layout,'Help && About',owner.open_about);help_button.setFlat(True);help_button.setStyleSheet('QPushButton{border:0;background:transparent;padding:2px;text-decoration:underline;}')
-        row=QHBoxLayout();button(row,'Back to Seneca',self.close);button(row,'Quit Seneca',owner.request_quit);layout.addLayout(row)
+        row=QHBoxLayout()
+        button(row,'Help && About',owner.open_about)
+        row.addStretch(1)
+        button(row,'Close',self.close)
+        role(button(row,'Quit',owner.request_quit),'danger')
+        layout.addLayout(row)
 
 
 class PreferencesWindow(QDialog):
     def __init__(self,owner):
         super().__init__(owner,WORK_WINDOW);self.owner=owner
         self.setWindowTitle('Seneca · Settings');self.resize(570,640);self.setMinimumSize(430,360);self.setStyleSheet(STYLE)
-        layout=QVBoxLayout(self);layout.addWidget(PanelHeader('Your preferences','Settings','A few choices. Your own pace.'))
+        layout=QVBoxLayout(self);layout.addWidget(PanelHeader('Settings','Settings',''))
         self.tabs=QTabWidget();layout.addWidget(self.tabs,1)
         companion=self.page('Companion')
         self.quiet_box=QCheckBox('Quiet Study');self.quiet_box.setToolTip('Temporarily mute companion sounds and reminders, and pause roaming and pointer tracking.');self.quiet_box.setChecked(owner.quiet);self.quiet_box.toggled.connect(owner.set_quiet);companion.addWidget(self.quiet_box)
