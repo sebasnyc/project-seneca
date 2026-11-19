@@ -5,7 +5,7 @@ from PySide6.QtCore import Qt,QTimer,Signal
 from PySide6.QtGui import QFont,QTextCursor,QPalette,QColor
 from PySide6.QtWidgets import (
     QComboBox,QDialog,QDialogButtonBox,QFormLayout,QHBoxLayout,QLabel,QLineEdit,
-    QMessageBox,QInputDialog,QListWidget,QListWidgetItem,QPlainTextEdit,QPushButton,QSpinBox,QSplitter,QVBoxLayout,QWidget,
+    QMessageBox,QInputDialog,QLayout,QListWidget,QListWidgetItem,QPlainTextEdit,QPushButton,QScrollArea,QSpinBox,QSplitter,QVBoxLayout,QWidget,
 )
 from .tutor_core import Conversation,FocusClock,MODES,ProviderConfig,OPENROUTER_URL,OPENROUTER_FREE_MODEL
 from .tutor_transport import TutorTransport
@@ -118,7 +118,7 @@ class StudyWindow(QDialog):
     historyChanged=Signal()
     def __init__(self,parent=None,profile=None):
         super().__init__(parent,WORK_WINDOW)
-        self.setWindowTitle('Seneca · Mainframe');self.resize(1140,780);self.setMinimumSize(550,560);self.setStyleSheet(WORKSPACE_STYLE)
+        self.setWindowTitle('Seneca · Mainframe');self.resize(1140,780);self.setMinimumSize(420,360);self.setStyleSheet(WORKSPACE_STYLE)
         self.profile=profile;self.entries=[];self.restoring=False
         from .chat_history import ChatLibrary
         self.library=ChatLibrary(profile.data if profile else {})
@@ -127,7 +127,16 @@ class StudyWindow(QDialog):
         self.voice=None;self.tools=None
         self.config=None;self.conversation=Conversation();self.transport=TutorTransport(self);self.closing=False
         self.transport.succeeded.connect(self.success);self.transport.failed.connect(self.failure);self.transport.cancelled.connect(self.cancelled)
-        layout=QVBoxLayout(self);layout.setContentsMargins(20,18,20,18);layout.setSpacing(12)
+        shell=QVBoxLayout(self)
+        shell.setContentsMargins(0,0,0,0)
+        self.panel_scroll=QScrollArea()
+        self.panel_scroll.setWidgetResizable(True)
+        shell.addWidget(self.panel_scroll)
+        body=QWidget()
+        body.setObjectName('settingsContent')
+        layout=QVBoxLayout(body);layout.setContentsMargins(20,18,20,18);layout.setSpacing(12)
+        layout.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
+        self.panel_scroll.setWidget(body)
         layout.addWidget(PanelHeader('Study workspace','Mainframe',''))
         header=QHBoxLayout();self.connection=QLabel('No AI provider configured');self.connection.setWordWrap(True);self.connection.setTextFormat(Qt.TextFormat.PlainText);header.addWidget(self.connection,1)
         self.settings=QPushButton('AI connection');self.settings.clicked.connect(self.open_connections);header.addWidget(self.settings)
@@ -139,7 +148,9 @@ class StudyWindow(QDialog):
         self.chat_list.activated.connect(lambda index:self.switch_chat(self.chat_list.itemData(index)))
         self.refresh_history()
         self.focus=FocusPanel();layout.addWidget(self.focus);self.focus.completed.connect(self.focus_complete)
-        columns=QSplitter(Qt.Orientation.Horizontal)
+        columns=self.columns=QSplitter(Qt.Orientation.Horizontal)
+        columns.setChildrenCollapsible(False)
+        columns.setMinimumHeight(252)
         self.course_card,course_layout=workspace_card('Courses')
         self.course_list=role(QListWidget(),'flat')
         self.course_list.setAccessibleName('Mainframe course navigator')
@@ -171,6 +182,7 @@ class StudyWindow(QDialog):
         self.course_card.setMinimumWidth(220)
         columns.addWidget(self.course_card)
         self.transcript=ConversationView();self.transcript.setObjectName('conversation');palette=self.transcript.palette();palette.setColor(QPalette.ColorRole.PlaceholderText,QColor('#b8b3a3'));self.transcript.setPalette(palette);self.transcript.setReadOnly(True);self.transcript.setAccessibleName('Study conversation');self.transcript.setPlaceholderText('Your conversation will appear here. Connect a model to ask your first question.')
+        self.transcript.setMinimumSize(235,180)
         columns.addWidget(self.transcript)
         self.source_card,source_layout=workspace_card('Selected sources')
         self.source_card.setMinimumWidth(170)
@@ -187,7 +199,6 @@ class StudyWindow(QDialog):
         self.source_passage.setReadOnly(True)
         source_layout.addWidget(self.source_passage,1)
         columns.addWidget(self.source_card)
-        columns.setCollapsible(1,False)
         columns.setStretchFactor(1,1)
         columns.setSizes([220,650,280])
         layout.addWidget(columns,1)
@@ -198,11 +209,29 @@ class StudyWindow(QDialog):
         self.sources_button=QPushButton('Source history');self.sources_button.clicked.connect(self.show_sources);actions.addWidget(self.sources_button)
         self.stop=QPushButton('Stop');self.stop.setEnabled(False);self.stop.clicked.connect(self.stop_all);actions.addWidget(self.stop)
         self.send=role(QPushButton('Send'),'primary');self.send.clicked.connect(self.send_message);actions.addWidget(self.send);layout.addLayout(actions)
+        self.arrange_panels(self.width())
         self.restore_saved()
         self.input.textChanged.connect(self.persist)
         self.mode.currentTextChanged.connect(self.persist)
         self.focus.minutes.valueChanged.connect(self.persist)
         self.focus.runningChanged.connect(self.persist)
+
+    def arrange_panels(self, width):
+        vertical = width < 720
+        orientation = Qt.Orientation.Vertical if vertical else Qt.Orientation.Horizontal
+        if self.columns.orientation() == orientation:
+            return
+        self.columns.setOrientation(orientation)
+        self.columns.insertWidget(0, self.transcript if vertical else self.course_card)
+        self.columns.setStretchFactor(0, 1 if vertical else 0)
+        self.columns.setStretchFactor(1, 0 if vertical else 1)
+        self.columns.setMinimumHeight(0 if vertical else 252)
+        self.columns.setSizes([250, 230, 160] if vertical else [220, 650, 280])
+
+    def resizeEvent(self,event):
+        super().resizeEvent(event)
+        if hasattr(self, 'columns'):
+            self.arrange_panels(event.size().width())
 
     def showEvent(self,event):
         super().showEvent(event)

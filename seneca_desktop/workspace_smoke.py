@@ -150,6 +150,20 @@ class WorkspaceSmoke(QObject):
         app.processEvents();assert quick.grab().save(str(self.output.parent/(self.output.stem+'-quick.png')))
         assert quick.bubble.grab().save(str(self.output.parent/(self.output.stem+'-bubble.png')))
         self.window.open_study();app.processEvents()
+        from PySide6.QtCore import Qt
+        self.study.resize(500,400)
+        app.processEvents()
+        assert self.study.columns.orientation()==Qt.Orientation.Vertical
+        assert self.study.columns.widget(0) is self.study.transcript
+        assert self.study.transcript.height()>=180
+        assert self.study.panel_scroll.verticalScrollBar().maximum()>0
+        self.study.panel_scroll.ensureWidgetVisible(self.study.send)
+        app.processEvents()
+        assert self.study.send.visibleRegion().boundingRect()==self.study.send.rect()
+        work=self.window._work_area()
+        self.study.resize(min(1140,work.width),min(780,work.height-28))
+        self.study.panel_scroll.verticalScrollBar().setValue(0)
+        app.processEvents()
         assert self.study.grab().save(str(self.output.parent/(self.output.stem+'-mainframe.png')))
         self.study.hide()
         self.mark('compact native draft is shared with full chat; reply bubble renders offline mathematical notation without avatar chat data')
