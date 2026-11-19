@@ -10,6 +10,10 @@ on:
         required: true
       intel_run:
         required: false
+      prerelease:
+        description: 'Archive a tester build without changing the latest stable release'
+        type: boolean
+        default: false
 permissions:
   actions: read
   contents: write
@@ -23,6 +27,7 @@ jobs:
       WINDOWS_RUN: ${{ inputs.windows_run }}
       MACOS_RUN: ${{ inputs.macos_run }}
       INTEL_RUN: ${{ inputs.intel_run }}
+      TEST_RELEASE: ${{ inputs.prerelease }}
     steps:
       - uses: actions/checkout@v4
       - name: Download successful architecture-specific builds
@@ -48,7 +53,7 @@ jobs:
           python - <<'PY'
           import hashlib,json,os,pathlib,shutil,zipfile
           v=os.environ['VERSION'];root=pathlib.Path('release');out=root/'assets';out.mkdir()
-          info=json.loads(next((root/'windows').rglob('build-info.json')).read_text());assert info['version']==v
+          info=json.loads(next((root/'windows').rglob('build-info.json')).read_text());assert info['version']==v and info['commit']==os.environ['GITHUB_SHA']
           for p in (root/'windows').rglob('*'):
               if p.is_file():
                   assert p.name in {f'Seneca-{v}-Windows-x64-Setup.exe',f'Seneca-{v}-Windows-x64-Portable.zip','SHA256SUMS.txt','build-info.json'}
@@ -58,13 +63,21 @@ jobs:
           for folder,arch in [('mac-arm64','arm64'),('mac-intel','x86_64')]:
               p=root/folder/f'Seneca-{v}-macOS-{arch}.zip'
               with zipfile.ZipFile(p) as z:
-                  info=json.loads(z.read('build-info.json'));assert info['version']==v and info['architecture']==arch and info['platform']=='macOS'
+                  info=json.loads(z.read('build-info.json'));assert info['version']==v and info['architecture']==arch and info['platform']=='macOS' and info['commit']==os.environ['GITHUB_SHA']
               shutil.copyfile(p,out/p.name)
           (out/'SHA256SUMS-all.txt').write_text(''.join(hashlib.file_digest(p.open('rb'),'sha256').hexdigest()+'  '+p.name+'\n' for p in sorted(out.iterdir()) if p.suffix in {'.zip','.exe'}))
-          pathlib.Path('release/notes.md').write_text(f'Seneca {v}: Windows x64, Apple Silicon Mac and Intel Mac. This private release mirrors the verified binaries distributed publicly in project-seneca-downloads. Mac profiles use Keychain-backed encryption and manual app replacement; Windows retains its separate installer/update flow. Mac is ad-hoc signed, without Developer ID/notarization. Physical desktop/audio acceptance remains separate from CI checks. See TEST_STATUS.md and MACOS_PACKAGING.md for scope and provenance.\n')
+          test_release = os.environ['TEST_RELEASE']=='true'
+          destination = 'This private tester release contains the verified candidate binaries.' if test_release else 'This private release mirrors the verified binaries distributed publicly in project-seneca-downloads.'
+          notes = f'Seneca {v} for Windows x64, Apple Silicon Mac and Intel Mac. {destination} Mac profiles use Keychain-backed encryption and manual app replacement. The Mac app uses ad-hoc signing. Physical desktop and audio acceptance remain separate from CI checks. See TEST_STATUS.md and MACOS_PACKAGING.md for scope and provenance.\n'
+          guide = pathlib.Path('PACKAGED_RELEASE_NOTES.md')
+          if test_release and guide.is_file():
+              notes += '\n' + guide.read_text(encoding='utf-8').removeprefix('# Using this Seneca release\n\n')
+          pathlib.Path('release/notes.md').write_text(notes, encoding='utf-8')
           PY
       - name: Publish private release without changing repository visibility
         shell: bash
         run: |
           set -euo pipefail
-          gh release create "v$VERSION" release/assets/* --repo "$GITHUB_REPOSITORY" --title "Seneca $VERSION · Windows & macOS" --notes-file release/notes.md --target "$GITHUB_SHA"
+          flags=()
+          if [[ "$TEST_RELEASE" == true ]]; then flags=(--prerelease --latest=false); fi
+          gh release create "v$VERSION" release/assets/* --repo "$GITHUB_REPOSITORY" --title "Seneca $VERSION · Windows & macOS" --notes-file release/notes.md --target "$GITHUB_SHA" "${flags[@]}"

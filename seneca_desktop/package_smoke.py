@@ -3,7 +3,7 @@ import json,platform,sys,time
 from pathlib import Path
 from PySide6.QtCore import QObject,QTimer,qVersion
 from PySide6.QtGui import QFontInfo,QIcon
-from PySide6.QtWidgets import QApplication,QLabel,QPlainTextEdit
+from PySide6.QtWidgets import QApplication,QPlainTextEdit
 from . import __version__
 from .study_window import ProviderDialog, RequestPreview
 
@@ -76,13 +76,14 @@ class PackageSmoke(QObject):
             self.mark('public update panel opens without making a check during QA and shows the installed version')
             self.window.open_study();study=self.window.study
             app.processEvents()
-            heading=next((label for label in study.findChildren(QLabel) if label.property('role')=='title'),None)
-            assert heading is not None,'Mainframe title widget missing.'
+            home=self.window.home
+            heading=home.heading
+            assert heading.text()=='Chat','Home did not open directly to Chat.'
             heading_font=QFontInfo(heading.font()).family()
             button_font=QFontInfo(study.send.font()).family()
             assert heading_font=='Oxanium',f'Mainframe title resolved to {heading_font!r}.'
             assert button_font=='Atkinson Hyperlegible Next',f'Mainframe button resolved to {button_font!r}.'
-            self.mark('native Mainframe heading and button use the two bundled font families')
+            self.mark('native Home heading and chat button use the two bundled font families')
             assert study.config is None and study.voice is None and study.transport.reply is None
             text=r'**PACKAGING EXAMPLE — not an AI response.** Plain x^2 and $\frac{1}{2x}$ with $\sqrt{x+1}$.'
             study.append('SENECA',text)
@@ -102,9 +103,9 @@ class PackageSmoke(QObject):
             assert study.transport.reply is None and study.config is None and study.voice is None
             self.mark('OpenRouter free preset and exact cloud preview work without sending or initializing audio')
             self.output.parent.mkdir(parents=True,exist_ok=True);app.processEvents()
-            assert study.grab().save(str(self.output.parent/(self.output.stem+'-mainframe.png')))
+            assert home.grab().save(str(self.output.parent/(self.output.stem+'-home.png')))
             self.window.set_paused(True);app.processEvents()
             assert self.window.web.grab().save(str(self.output.parent/(self.output.stem+'-avatar.png')))
-            self.mark('native Mainframe and avatar renders captured from this process')
+            self.mark('native Home and avatar renders captured from this process')
             self.finish(True)
         except Exception as error:self.finish(False,error)

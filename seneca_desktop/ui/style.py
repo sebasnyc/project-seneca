@@ -88,6 +88,12 @@ QLabel[role="empty"] {color:$MUTED;font-size:$BODYpx;}
 QLabel[role="error"], QLabel[role="recording"] {color:$RED;font-weight:600;}
 QPlainTextEdit[role="terminal"] {background:$INK;color:$PAPER;border:1px solid $GOLD;padding:16px;}
 QWidget[role="sidebar"] {background:$WASH;border-radius:$CARD_RADIUSpx;}
+QWidget[role="sidebar"][surface="home"] {background:$INK;}
+QLabel[role="homeWordmark"] {color:$IVORY;font-family:"$DISPLAY_FONT";font-size:$PAGEpx;padding:8px;}
+QPushButton[role="homeNavigation"] {background:transparent;border:1px solid transparent;color:$IVORY;text-align:left;padding:8px;}
+QPushButton[role="homeNavigation"]:hover {border-color:$GOLD;}
+QPushButton[role="homeNavigation"]:checked {background:$GOLD;color:$INK;}
+QPushButton[role="homeNavigation"]:focus {border-color:$TEAL;}
 QWebEngineView[role="avatarRenderer"] {background:transparent;}
 QPushButton,QToolButton {font-size:$BODYpx;font-weight:600;}
 """

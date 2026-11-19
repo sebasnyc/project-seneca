@@ -188,8 +188,6 @@ class Updater(QObject):
     def busy(self):
         pilot=getattr(self.owner,'pilot',None)
         if pilot and pilot.exam() and not pilot.exam()['finished']:return True
-        learning=getattr(self.owner,'learning',None)
-        if learning and learning.running_session:return True
         group=getattr(self.owner,'group',None)
         if group and (group.room or group.remote or group.pending):return True
         for panel in (getattr(self.owner,'workspace_view',None),getattr(self.owner,'syllabus',None),getattr(self.owner,'teach',None)):

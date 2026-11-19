@@ -1,5 +1,5 @@
 """A local daily starting point, linked to existing study controllers."""
-from datetime import datetime,timedelta
+from datetime import datetime,time,timedelta
 from PySide6.QtCore import Qt,QTimer
 from PySide6.QtWidgets import QDialog,QVBoxLayout,QLabel,QPushButton,QHBoxLayout,QGridLayout,QListWidget,QListWidgetItem,QSpinBox,QScrollArea,QWidget,QLayout
 from .ui.components import PrimaryButton, SectionHeader, panel_layout
@@ -9,20 +9,21 @@ from .strings import TODAY_DEADLINE,TODAY_REVIEW
 
 
 class TodayWindow(QDialog):
-    def __init__(self,owner):
-        super().__init__(owner,WORK_WINDOW)
+    def __init__(self,owner,*,embedded=False):
+        super().__init__(owner,Qt.WindowType.Widget if embedded else WORK_WINDOW)
         self.owner=owner
+        self.embedded=embedded
         self.setWindowTitle('Seneca · Today')
         self.resize(800,760)
-        self.setMinimumSize(460,360)
+        if not embedded:self.setMinimumSize(460,360)
 
         outer=QVBoxLayout(self);scroll=QScrollArea();scroll.setWidgetResizable(True);outer.addWidget(scroll);body=QWidget();body.setObjectName('settingsContent');scroll.setWidget(body);layout=panel_layout(body);layout.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
-        layout.addWidget(PanelHeader('Study workspace','Today','',prominent=True))
+        if not embedded:layout.addWidget(PanelHeader('Study workspace','Today','',prominent=True))
         self.summary=role(QLabel(),'date')
         self.summary.setWordWrap(True)
         layout.addWidget(self.summary)
 
-        hero, hero_layout = workspace_card('Continue studying', 'resume')
+        hero, hero_layout = workspace_card('Next up' if embedded else 'Continue studying', 'resume')
         self.resume_title=role(QLabel(),'reading')
         self.resume_title.setWordWrap(True)
         hero_layout.addWidget(self.resume_title)
@@ -30,10 +31,25 @@ class TodayWindow(QDialog):
         self.block.setWordWrap(True)
         hero_layout.addWidget(self.block)
         actions=QHBoxLayout()
-        self.resume=PrimaryButton('Resume study');self.resume.clicked.connect(self.resume_chat);actions.addWidget(self.resume)
+        self.resume=PrimaryButton('Resume study');self.resume.clicked.connect(self.open_next if embedded else self.resume_chat);actions.addWidget(self.resume)
         self.start=self.button('Start next study block',self.start_focus,actions)
+        self.start.setVisible(not embedded)
         hero_layout.addLayout(actions)
         layout.addWidget(hero)
+
+        if embedded:
+            timeline, events = workspace_card('Today’s timeline')
+            self.timeline=role(QListWidget(),'flat')
+            self.timeline.setAccessibleName('Classes, study blocks and deadlines today')
+            self.timeline.setFixedHeight(56)
+            self.timeline.itemActivated.connect(self.open_timeline_event)
+            events.addWidget(self.timeline)
+            layout.addWidget(timeline)
+            actions=QHBoxLayout()
+            self.inbox_button=self.button('Capture inbox',lambda:owner.open_learning('inbox'),actions)
+            self.button('Study with me',lambda:owner.open_learning('session'),actions)
+            self.button('Next topics',lambda:owner.open_learning('gaps'),actions)
+            layout.addLayout(actions)
 
         row=QHBoxLayout()
         card, content=workspace_card('Next class')
@@ -59,16 +75,18 @@ class TodayWindow(QDialog):
         self.reviews=role(QListWidget(),'flat');self.reviews.setFixedHeight(97);self.reviews.itemDoubleClicked.connect(self.start_review);review_layout.addWidget(self.reviews)
         self.review_button=self.button('Start review',self.start_review,review_layout)
         layout.addWidget(SectionHeader('Topics to revisit'));self.topics=QListWidget();self.topics.setFixedHeight(90);self.topics.itemDoubleClicked.connect(self.study_topic);layout.addWidget(self.topics);self.button('Study selected topic',self.study_topic,layout)
-        navigation=QGridLayout()
-        navigation.setSpacing(7)
-        for index,(label,action) in enumerate([
-            ('Courses',owner.open_courses),('Second Brain',owner.open_brain),('Mainframe',owner.open_study),
-            ('Study with me',lambda:owner.open_learning('session')),
-            ('Capture inbox',lambda:owner.open_learning('inbox')),('Study room',owner.open_group),
-        ]):
-            control=QPushButton(label);control.clicked.connect(lambda _checked,action=action:action())
-            navigation.addWidget(control,index//3,index%3)
-        outer.addLayout(navigation)
+        if not embedded:
+            navigation=QGridLayout()
+            navigation.setSpacing(7)
+            for index,(label,action) in enumerate([
+                ('Classes',owner.open_courses),('Linked notes',owner.open_brain),('Chat',owner.open_study),
+                ('Study with me',lambda:owner.open_learning('session')),
+                ('Capture inbox',lambda:owner.open_learning('inbox')),('Study room',owner.open_group),
+            ]):
+                control=QPushButton(label)
+                control.clicked.connect(lambda _checked,action=action:action())
+                navigation.addWidget(control,index//3,index%3)
+            outer.addLayout(navigation)
         shortcuts=QHBoxLayout()
         self.button('Weekly summary',owner.open_weekly,shortcuts)
         self.button('Search',owner.open_search,shortcuts)
@@ -109,9 +127,82 @@ class TodayWindow(QDialog):
         self.resume_title.setText(records[0]['title'])
         counts=[f'{n} {words[n!=1]}' for n,words in [(len(near),TODAY_DEADLINE),(len(queue),TODAY_REVIEW)] if n]
         self.summary.setText(' · '.join([now.astimezone().strftime('%A, %B %d'),*counts]))
+        if self.embedded:self.refresh_agenda(now, tasks, queue)
+
+    def refresh_agenda(self, now, tasks, queue):
+        from .school_core import aware, meetings
+        data=self.owner.workspace().data
+        local=now.astimezone()
+        day=datetime.combine(local.date(),time.min).astimezone()
+        tomorrow=datetime.combine(local.date()+timedelta(days=1),time.min).astimezone()
+        self.timeline.clear()
+        events=[(entry['start'], 'Class', entry['name'], None)
+                for entry in meetings(data,day,tomorrow)]
+        blocks=[b for b in data.get('school_blocks',[]) if not b.get('done')
+                and day <= aware(b['start']) < tomorrow]
+        events.extend((aware(b['start']), 'Study', b['name'], b['id']) for b in blocks)
+        events.extend((aware(t['due']), 'Due', t['name'], t['id']) for t in tasks
+                      if day <= aware(t['due']) < tomorrow)
+        for begins, kind, name, identity in sorted(events,key=lambda event:event[0]):
+            label=f'{begins.astimezone():%H:%M} · {kind} · {name}'
+            item=QListWidgetItem(label)
+            item.setToolTip(label)
+            item.setData(Qt.ItemDataRole.UserRole,(kind,identity))
+            self.timeline.addItem(item)
+        if not events:self.timeline.addItem('Nothing scheduled today.')
+        row_height = self.timeline.sizeHintForRow(0)
+        self.timeline.setFixedHeight(min(188, max(42, row_height * min(5,self.timeline.count()) + 16)))
+        recent=[event for event in sorted(events,key=lambda event:event[0]) if event[0]>=now]
+        self.next_scheduled=recent[0] if recent else None
+        if self.next_scheduled:
+            stamp,kind,name,identity=self.next_scheduled
+            self.resume_title.setText(name)
+            self.block.setText(f'{kind} · {stamp.astimezone():%H:%M}')
+            self.resume.setText({'Class':'Open calendar','Study':'Start study block','Due':'View assignment'}[kind])
+        elif self.next_block:
+            self.resume_title.setText(self.next_block['name'])
+            self.block.setText(f"Study block · {self.next_block['minutes']} min")
+            self.resume.setText('Start study block')
+        else:
+            self.block.setText('Pick up your last conversation.')
+            self.resume.setText('Open chat')
+        inbox=sum('inbox' in entry.get('tags',[]) for entry in data.get('brain_notes',[]))
+        self.inbox_button.setText(f'Capture inbox · {inbox}' if inbox else 'Capture inbox')
+        self.review_button.setText(f'Start review · {len(queue)}' if queue else 'Start review')
+
+    def open_next(self):
+        if self.next_scheduled:
+            _,kind,_,identity=self.next_scheduled
+            self.open_timeline_action(kind,identity)
+        elif self.next_block:
+            self.start_focus()
+        else:
+            self.resume_chat()
+
+    def open_timeline_event(self, item):
+        entry=item.data(Qt.ItemDataRole.UserRole)
+        if entry:self.open_timeline_action(*entry)
+
+    def open_timeline_action(self, kind, identity):
+        self.owner.open_school()
+        school=self.owner.school
+        if kind=='Class':
+            school.tabs.setCurrentIndex(0)
+        elif kind=='Study':
+            school.tabs.setCurrentIndex(3)
+            school.start_block(identity=identity)
+        else:
+            school.tabs.setCurrentIndex(2)
+            school.mode.setCurrentIndex(0)
+            for index in range(school.tasks.topLevelItemCount()):
+                task=school.tasks.topLevelItem(index)
+                if task.data(0,Qt.ItemDataRole.UserRole)==identity:
+                    school.tasks.setCurrentItem(task)
+                    break
     def resume_chat(self):
         study=self.owner.ensure_study();study.switch_chat(self.resume_id)
-        if study.library.active==self.resume_id:self.owner.open_quick_chat()
+        if study.library.active==self.resume_id:
+            (self.owner.open_study if self.embedded else self.owner.open_quick_chat)()
     def start_focus(self):
         if not self.next_block:return
         self.owner.open_workspace();view=self.owner.workspace_view;view.plan()

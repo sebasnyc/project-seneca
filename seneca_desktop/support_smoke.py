@@ -22,10 +22,10 @@ class SupportSmoke(QObject):
         self.done=True;self.timer.stop();w=self.window
         try:
             assert w.ready
-            assert [b.text() for b in w.controls.navigation]==['Today','Continue studying','My courses','Ask Seneca','Settings']
+            assert [b.text() for b in w.controls.navigation]==['Today','Classes','Chat','Calendar','Settings']
             w.controls.navigation[0].click()
             assert w.today and w.today.isVisible() and not w.controls.isVisible()
-            w.today.close()
+            w.home.close()
             w.open_preferences();prefs=w.preferences
             assert [prefs.tabs.tabText(i).replace('&&','&') for i in range(prefs.tabs.count())]==['Companion','AI & Voice','Privacy & Data']
             assert not prefs.movement.isChecked() and prefs.movement_body.isHidden()
@@ -38,7 +38,7 @@ class SupportSmoke(QObject):
                 model=w.workspace();s=model.add_subject('BIOLOGY QA');t=model.add_topic(s['id'],'Mitosis QA');t.update(notes='Local course notes',checkpoint='Continue with metaphase',drawing=[[[.1,.2],[.3,.4]]],glossary=[{'id':'f'*32,'term':'Mitosis','definition':'Reviewed local definition'}])
                 from .workspace_core import key
                 model.data['resources']=[{'id':key(),'subject':s['id'],'topic':t['id'],'video':'dQw4w9WgXcQ','title':'LINK FIXTURE · not a live video test','channel':''}]
-                w.open_courses();v=w.course_view;v.topics.setCurrentIndex(v.topics.findData(t['id']));v.tabs.setCurrentIndex(1);v.videos.setCurrentRow(0);v.set_video_watched(True);assert model.data['resources'][0]['watched']
+                w.open_courses();v=w.course_view;v.topics.setCurrentIndex(v.topics.findData(t['id']));v.choose_section('Files');v.section_pages['Files'].setCurrentIndex(1);v.videos.setCurrentRow(0);v.set_video_watched(True);assert model.data['resources'][0]['watched']
                 assert v.canvas.strokes==t['drawing'];v.canvas.undo();assert t['drawing']==[]
                 self.report['checks'].append('course notes/checkpoint/glossary/drawing and explicit watched status work through native controls')
                 w.open_workspace();view=w.workspace_view;view.tree.setCurrentItem(view.tree.topLevelItem(0).child(0))
@@ -68,7 +68,7 @@ class SupportSmoke(QObject):
                 self.output.parent.mkdir(parents=True,exist_ok=True)
                 w.web.grab().save(str(self.output.with_name(self.output.stem+'-avatar.png')))
                 w.open_preferences();w.preferences.resize(500,560);QApplication.processEvents();w.preferences.grab().save(str(self.output.with_name(self.output.stem+'-settings.png')));w.preferences.hide()
-                w.palette.hide();w.local_search.hide();w.weekly.hide();w.privacy_panel.hide();w.reports.hide();view.hide();v.show();QApplication.processEvents();v.grab().save(str(self.output.with_name(self.output.stem+'-courses.png')))
+                w.palette.hide();w.local_search.hide();w.weekly.hide();w.privacy_panel.hide();w.reports.hide();w.open_courses();QApplication.processEvents();w.home.grab().save(str(self.output.with_name(self.output.stem+'-courses.png')))
                 w.open_weekly();QApplication.processEvents();w.weekly.grab().save(str(self.output.with_name(self.output.stem+'-weekly.png')))
                 w.save_all();w.profile.timer.stop();w.study.shutdown();w.profile=None
             self.report['status']='passed'

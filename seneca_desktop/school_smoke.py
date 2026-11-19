@@ -76,16 +76,16 @@ class SchoolSmoke(QObject):
                 assert school.week_table.today==now_dt.date()
                 free_column=(noon.weekday()+1)%7
                 with patch.object(QInputDialog,'getItem',return_value=('Class',True)) as chooser,patch.object(school,'add_class') as add_class:
-                    school.week_table.cellDoubleClicked.emit(at_noon,noon.weekday())
+                    school.week_table.cellClicked.emit(at_noon,noon.weekday())
                     chooser.assert_not_called()
-                    school.week_table.cellDoubleClicked.emit(at_noon,free_column)
+                    school.week_table.cellClicked.emit(at_noon,free_column)
                     assert chooser.call_args.args[1]=='Add class or study block'
                     slot=add_class.call_args.kwargs['slot']
                     assert slot.hour==12 and slot.weekday()==free_column
                 with patch.object(QInputDialog,'getItem',return_value=('Study block',True)),patch.object(school,'add_study_block') as add_block:
-                    school.week_table.cellDoubleClicked.emit(at_noon,free_column)
+                    school.week_table.cellClicked.emit(at_noon,free_column)
                     add_block.assert_called_once_with(slot)
-                self.mark('the current calendar column is marked Today; double-click routes empty slots to the selected form with the exact date and hour')
+                self.mark('the current calendar column is marked Today; a click routes empty slots to the selected form with the exact date and hour')
                 first_week=school.week_title.text()
                 school.move_week(1)
                 assert school.week_title.text()!=first_week
@@ -185,14 +185,15 @@ class SchoolSmoke(QObject):
                 teach.save_revision()
                 assert teach.saved_note()['id']==note['id'] and note['revisions']
                 from PySide6.QtTest import QTest
-                assert teach.windowFlags() & Qt.WindowType.WindowMinimizeButtonHint
-                teach.showMinimized()
+                home=w.home
+                assert home.windowFlags() & Qt.WindowType.WindowMinimizeButtonHint
+                home.showMinimized()
                 QTest.qWait(450 if sys.platform=='darwin' else 60)
                 w.open_teach()
                 for _ in range(30):
-                    if not teach.isMinimized() and teach.isVisible():break
+                    if not home.isMinimized() and teach.isVisible():break
                     QTest.qWait(50)
-                assert not teach.isMinimized() and teach.isVisible()
+                assert w.home is home and not home.isMinimized() and teach.isVisible()
                 assert teach.explanation.toPlainText()=='REVISED EXPLANATION FIXTURE'
                 self.mark('Teach Seneca saves original and revised student explanations to Second Brain; minimizing and reopening retains the editor')
                 w.open_learning('ask',s['id'],t['id'])
@@ -258,6 +259,7 @@ class SchoolSmoke(QObject):
                 assert learning.session['deck']==deck['id'] and learning.session['left']==900
                 learning.start_session()
                 assert learning.running_session and learning.pause_button.isEnabled() and w.updater.busy()
+                assert w.home.focus.service is learning.focus_timer and w.home.focus.service is study.focus.service
                 learning.pause_session()
                 assert not learning.pause_button.isEnabled()
                 learning.session_next.setPlainText('Practice the next stage.')
@@ -334,14 +336,26 @@ class SchoolSmoke(QObject):
                 w.save_all();backup=encode(w.profile.data);backup_path=Path(temp)/'school.seneca-backup';write_backup(str(backup_path),encrypt(backup,'SCHOOL QA password'));assert read_backup(str(backup_path),'SCHOOL QA password')==decode(backup)
                 again=SavedState(root=temp,protection=protection);assert again.data['workspace']['brain_notes'][0]['body']==a['body'] and again.data['workspace']['school_captures'];assert again.data['workspace']['brain_boards'];assert decode(backup)['workspace']['student_memory'][0]['id']==memory['id'];assert again.data['personal_touches']['pose']=='sit'
                 self.mark('new note/board/timetable/capture/plan data roundtrip through a real password backup and protected reload; cosmetic preferences and earned effort milestones persist')
-                self.output.parent.mkdir(parents=True,exist_ok=True);brain.refresh_list();brain.refresh_views();brain.tabs.setCurrentIndex(0);brain.show();QApplication.processEvents();brain.grab().save(str(self.output.with_name(self.output.stem+'-notes.png')));brain.tabs.setCurrentIndex(2);QApplication.processEvents();brain.grab().save(str(self.output.with_name(self.output.stem+'-map.png')))
-                school.show();school.tabs.setCurrentIndex(2);school.mode.setCurrentIndex(1);QApplication.processEvents();school.grab().save(str(self.output.with_name(self.output.stem+'-assignments.png')));school.tabs.setCurrentIndex(3);QApplication.processEvents();school.grab().save(str(self.output.with_name(self.output.stem+'-plan.png')))
-                school.tabs.setCurrentIndex(0)
-                w.open_today()
-                w.open_study()
-                for key,panel in [('timetable',school),('today',w.today),('mainframe',study),('teach',teach),('learning',learning)]:
+                self.output.parent.mkdir(parents=True,exist_ok=True)
+                home=w.home
+                for section in home.destinations:
+                    w.open_home(section)
+                    if section=='Classes':
+                        w.course_view.courses.setCurrentIndex(w.course_view.courses.findData(s['id']))
+                        w.course_view.choose_section('Overview')
+                    if section=='Calendar':
+                        school.tabs.setCurrentIndex(0)
                     QApplication.processEvents()
-                    assert panel.grab().save(str(self.output.with_name(self.output.stem+'-'+key+'.png')))
+                    assert w.home is home and home.section==section and home.isVisible()
+                    assert home.grab().save(str(self.output.with_name(f'{self.output.stem}-home-{section.lower()}.png')))
+                w.open_brain(s['id'])
+                brain.open_note(b['id'])
+                QApplication.processEvents()
+                assert w.home is home and home.section=='Classes' and brain.isVisible() and not brain.isWindow()
+                assert w.course_view.tabs.tabText(w.course_view.tabs.currentIndex())=='Notes'
+                assert brain.title.text()==b['title']
+                assert home.grab().save(str(self.output.with_name(self.output.stem+'-home-notes.png')))
+                self.mark('all four destinations reuse one Home; linked notes are visible inside their class')
                 w.save_all();w.study.shutdown();w.study.profile=None;w.profile.timer.stop();w.profile=None
             self.report['status']='passed'
         except Exception as error:self.report.update(status='failed',error=type(error).__name__+': '+str(error),trace=traceback.format_exc())

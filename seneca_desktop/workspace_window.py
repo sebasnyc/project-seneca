@@ -67,10 +67,13 @@ class PracticeSession(QDialog):
 
 
 class WorkspaceWindow(QDialog):
-    def __init__(self,owner):
-        super().__init__(owner,WORK_WINDOW);self.owner=owner;self.model=owner.workspace();self.refreshing=False;self.request=None;self.undo_operation=None;self.undo_chats=[]
-        self.setWindowTitle('Seneca · Study workspace');self.resize(900,760);self.setMinimumSize(650,500)
-        layout=panel_layout(self);layout.addWidget(PanelHeader('Your subjects, your pace','Workspace','Study. Practice. Come back a little stronger.'))
+    def __init__(self, owner, *, embedded=False):
+        super().__init__(owner, Qt.WindowType.Widget if embedded else WORK_WINDOW);self.owner=owner;self.embedded=embedded;self.model=owner.workspace();self.refreshing=False;self.request=None;self.undo_operation=None;self.undo_chats=[]
+        self.document_scope=None
+        self.setWindowTitle('Seneca · Study workspace');self.resize(900,760);
+        if not embedded:self.setMinimumSize(650,500)
+        layout=panel_layout(self)
+        if not embedded:layout.addWidget(PanelHeader('Your subjects, your pace','Workspace','Study. Practice. Come back a little stronger.'))
         self.tabs=QTabWidget();layout.addWidget(self.tabs,1)
         self.build_topics();self.build_documents();self.build_planner();self.build_practice()
         self.status=role(QLabel('Everything stays local until you approve an AI request. Progress counts activities and practice signals, not automatic mastery.'),'status');self.status.setWordWrap(True);layout.addWidget(self.status)
@@ -140,6 +143,10 @@ class WorkspaceWindow(QDialog):
         elif self.tree.topLevelItemCount():self.tree.setCurrentItem(self.tree.topLevelItem(0))
         self.documents.clear();study=self.owner.ensure_study()
         for document in self.model.data['documents']:
+            if self.document_scope:
+                subject,topic=self.document_scope
+                if document.get('subject')!=subject or (topic and document.get('topic')!=topic):
+                    continue
             item=QListWidgetItem(document['name']+f' · {len(document["pages"])} section(s)');item.setData(Qt.ItemDataRole.UserRole,document['id']);item.setFlags(item.flags()|Qt.ItemFlag.ItemIsUserCheckable)
             item.setCheckState(Qt.CheckState.Checked if document['id'] in study.source_ids else Qt.CheckState.Unchecked);self.documents.addItem(item)
         self.tasks.clear()
@@ -255,7 +262,7 @@ class WorkspaceWindow(QDialog):
         name=self.model.topic(subject,topic)['name'] if topic else self.model.subject(subject)['name']
         if study.input.toPlainText().strip() and (match is None or match['id']!=study.library.active):
             self.message(KEEP_TOPIC_DRAFT)
-            self.owner.open_quick_chat()
+            (self.owner.open_study if self.embedded else self.owner.open_quick_chat)()
             study.set_status(KEEP_TOPIC_DRAFT)
             return False
         if match:study.switch_chat(match['id'])
@@ -263,7 +270,7 @@ class WorkspaceWindow(QDialog):
             study.new_chat();study.library.rename(study.library.active,name[:80]);study.refresh_history()
             study.subject_id=subject;study.topic_id=topic;study.source_ids=[d['id'] for d in self.model.data['documents'] if d['id'] in self.selected_sources() and d.get('subject') in (None,subject)]
         if not study.input.toPlainText().strip():study.input.setPlainText('Help me understand '+name+'. Start by checking what I already know.')
-        study.persist();self.owner.open_quick_chat();return True
+        study.persist();(self.owner.open_study if self.embedded else self.owner.open_quick_chat)();return True
     def selected_sources(self):return [self.documents.item(i).data(Qt.ItemDataRole.UserRole) for i in range(self.documents.count()) if self.documents.item(i).checkState()==Qt.CheckState.Checked]
     def excerpts(self,query):return retrieve(self.model.data['documents'],self.selected_sources(),query)
     def import_document(self,path=None):
@@ -273,15 +280,28 @@ class WorkspaceWindow(QDialog):
         try:dialog=DocumentImport(path,self)
         except (OSError,ValueError) as error:self.message(error);return
         if dialog.exec()!=QDialog.DialogCode.Accepted or dialog.document is None:return
-        subject,topic=self.selected();dialog.document['subject']=subject;dialog.document['topic']=topic
+        subject,topic=self.document_scope or self.selected();dialog.document['subject']=subject;dialog.document['topic']=topic
         self.model.add_document(dialog.document);self.save();self.refresh();self.status.setText('Reviewed source snapshot added locally. Check it and choose Use checked sources before asking about it.')
     def preview_document(self):
         item=self.documents.currentItem()
-        if item is None:return
-        document=next(d for d in self.model.data['documents'] if d['id']==item.data(Qt.ItemDataRole.UserRole))
-        dialog=QDialog(self);dialog.setWindowTitle(document['name']);dialog.resize(650,650);layout=QVBoxLayout(dialog);preview=QPlainTextEdit();preview.setReadOnly(True);preview.setPlainText('Source S'+str(document.get('citation_id','?'))+' · '+document['name']+'\nSnapshot imported: '+str(document.get('imported_at','unknown'))+'\nOriginal SHA-256: '+document['sha256']+'\n\n'+'\n\n'.join('['+p['label']+']\n'+p['text'] for p in document['pages']));layout.addWidget(preview);close=QPushButton('Back');close.clicked.connect(dialog.accept);layout.addWidget(close);dialog.exec()
+        if item is not None:self.preview_document_id(item.data(Qt.ItemDataRole.UserRole))
+
+    def preview_document_id(self, identity):
+        document=next((d for d in self.model.data['documents'] if d['id']==identity),None)
+        if document is None:return
+        host=getattr(self.owner,'home',None) or self
+        dialog=QDialog(host);dialog.setWindowTitle(document['name']);dialog.resize(650,650);layout=QVBoxLayout(dialog);preview=QPlainTextEdit();preview.setReadOnly(True);preview.setPlainText('Source S'+str(document.get('citation_id','?'))+' · '+document['name']+'\nSnapshot imported: '+str(document.get('imported_at','unknown'))+'\nOriginal SHA-256: '+document['sha256']+'\n\n'+'\n\n'.join('['+p['label']+']\n'+p['text'] for p in document['pages']));layout.addWidget(preview);close=QPushButton('Back');close.clicked.connect(dialog.accept);layout.addWidget(close);dialog.exec()
     def attach_sources(self):
-        study=self.owner.ensure_study();study.source_ids=self.selected_sources();study.persist();self.status.setText(f'{len(study.source_ids)} source(s) attached to this conversation. Exact excerpts are visible in cloud request review.');self.owner.open_quick_chat()
+        study=self.owner.ensure_study()
+        if self.document_scope and study.subject_id!=self.document_scope[0]:
+            if not study.select_class_context(self.document_scope[0]):
+                self.status.setText('Finish the current response before changing class context.')
+                return
+        study.source_ids=self.selected_sources()
+        study.persist()
+        study.refresh_source_chips()
+        self.status.setText(f'{len(study.source_ids)} sources attached. Exact excerpts appear in cloud request review.')
+        self.owner.open_study()
     def remove_document(self):
         item=self.documents.currentItem()
         if item is None:return

@@ -30,7 +30,7 @@ class CompanionWindow(QWidget):
         from .perching import TaskbarReader
         self.taskbar_reader=TaskbarReader()
         self.today=None;self.syllabus=None;self.backups=None;self.global_help=None;self.teach=None;self.learning=None;self.group=None;self.pilot=None
-        self.quick=None;self.workspace_view=None;self.workspace_model=None;self.security=None;self.setup=None;self.focus_task=None;self.setup_prompted=False
+        self.home=None;self.quick=None;self.workspace_view=None;self.workspace_model=None;self.security=None;self.setup=None;self.focus_task=None;self.focus_context=None;self.setup_prompted=False
         self._restoring_profile=True
         self.ready = False
         self.started_at=time.monotonic() if started_at is None else started_at
@@ -168,6 +168,7 @@ class CompanionWindow(QWidget):
         self.persist_preferences()
         self.save_workspace()
         if self.study:self.study.persist()
+        if self.home:self.home.save_geometry()
         return self.profile.flush() if self.profile else True
 
     def moveEvent(self,event):
@@ -184,8 +185,11 @@ class CompanionWindow(QWidget):
 
     def _create_menu(self):
         self.menu=QMenu(self)
+        self.menu.addAction('Today',self.open_today)
+        self.menu.addAction('Open chat',self.open_study)
         self.menu.addAction('Continue studying',self.continue_studying)
-        self.menu.addAction('My courses',self.open_courses)
+        self.menu.addAction('Classes',self.open_courses)
+        self.menu.addAction('Calendar',self.open_school)
         self.menu.addAction('Ask Seneca',self.open_quick_chat)
         self.menu.addAction('Settings',self.open_preferences)
         self.menu.addSeparator()
@@ -221,23 +225,43 @@ class CompanionWindow(QWidget):
         if self.profile:self.profile.put('global_help_enabled',bool(value))
         if not success and self.profile:self.profile.changed.emit(self.global_help.status)
 
+    def home_window(self):
+        from .home_window import HomeWindow
+        if self.home is None:
+            self.home = HomeWindow(self)
+        return self.home
+
+    def open_home(self, section=None):
+        home = self.home_window()
+        section = section if section in home.destinations else home.section
+        if section == 'Classes':
+            self.open_courses()
+        elif section == 'Chat':
+            self.open_study()
+        elif section == 'Calendar':
+            self.open_school()
+        else:
+            self.open_today()
+
     def open_today(self):
         from .today_window import TodayWindow
-        if self.today is None:self.today=TodayWindow(self)
-        self.show_menu_panel(self.today)
+        if self.today is None:self.today=TodayWindow(self, embedded=True)
+        self.home_window().show_page('Today', self.today)
 
     def open_teach(self):
         from .teach_window import TeachWindow
         if self.teach is None:
-            self.teach = TeachWindow(self)
-        self.show_menu_panel(self.teach)
+            self.teach = TeachWindow(self, embedded=True)
+        self.home_window().show_page('Chat', self.teach, detail='Teach Seneca')
 
     def open_learning(self,page='ask',subject=None,topic=None):
         from .learning_window import LearningWindow
         if self.learning is None:
-            self.learning=LearningWindow(self)
+            self.learning=LearningWindow(self, embedded=True)
         self.learning.activate(page,subject,topic)
-        self.show_menu_panel(self.learning)
+        section = {'ask':'Chat','coach':'Chat','memory':'Chat','path':'Classes','lab':'Classes',
+                   'connections':'Classes','writing':'Classes'}.get(page,'Today')
+        self.home_window().show_page(section, self.learning, detail='Study tools')
 
     def open_pilot(self,subject=None,page=0):
         from .pilot_window import PilotWindow
@@ -291,16 +315,22 @@ class CompanionWindow(QWidget):
                     self.profile.put('personal_touches',{**pref,'earned':earned})
                     if not self.quiet and not self.class_quiet:self._notice('A small milestone · '+next(v for v in earned if v not in before),6)
 
-    def open_brain(self,subject=None):
+    def ensure_brain(self):
         from .brain_window import BrainWindow
-        if self.brain is None:self.brain=BrainWindow(self)
-        self.brain.refresh_scope(subject)
-        self.show_menu_panel(self.brain)
+        if self.brain is None:self.brain=BrainWindow(self, embedded=True)
+        return self.brain
+
+    def open_brain(self,subject=None):
+        self.open_courses()
+        self.course_view.open_linked_notes(subject)
+
+    def ensure_school(self):
+        from .school_window import SchoolWindow
+        if self.school is None:self.school=SchoolWindow(self, embedded=True)
+        return self.school
 
     def open_school(self):
-        from .school_window import SchoolWindow
-        if self.school is None:self.school=SchoolWindow(self)
-        self.show_menu_panel(self.school)
+        self.home_window().show_page('Calendar', self.ensure_school())
 
     def open_personal(self):
         from .personal_window import PersonalWindow
@@ -336,10 +366,14 @@ class CompanionWindow(QWidget):
         self.show_menu_panel(self.about)
 
     def add_class(self):
-        self.open_workspace()
-        self.workspace_view.add_subject()
-        if self.course_view:
-            self.course_view.refresh()
+        view=self.ensure_workspace()
+        before=set(record['id'] for record in self.workspace().classes)
+        view.add_subject()
+        added=next((record for record in self.workspace().classes if record['id'] not in before),None)
+        if added:
+            self.open_courses()
+            self.course_view.courses.setCurrentIndex(self.course_view.courses.findData(added['id']))
+            self.course_view.choose_section('Overview')
         if self.study:
             self.study.refresh_mainframe_sidebar()
 
@@ -382,19 +416,27 @@ class CompanionWindow(QWidget):
         if len(urls)!=1 or not urls[0].isLocalFile():return
         path=urls[0].toLocalFile()
         if Path(path).suffix.lower() not in {'.pdf','.pptx','.txt','.md'}:return
-        event.acceptProposedAction();self.open_workspace()
+        event.acceptProposedAction();self.open_workspace(1)
         QTimer.singleShot(0,lambda:self.workspace_view.import_document(path))
 
-    def open_workspace(self):
+    def ensure_workspace(self):
         from .workspace_window import WorkspaceWindow
-        if self.workspace_view is None:self.workspace_view=WorkspaceWindow(self)
-        self.workspace_view.refresh();restore_window(self.workspace_view)
+        if self.workspace_view is None:self.workspace_view=WorkspaceWindow(self, embedded=True)
+        return self.workspace_view
+
+    def open_workspace(self, page=None, *, class_scope=None):
+        view = self.ensure_workspace()
+        view.document_scope=class_scope
+        view.refresh()
+        if type(page) is int:view.tabs.setCurrentIndex(page)
+        self.home_window().show_page('Classes', view, detail='Manage study material')
 
     def open_courses(self):
         if self.profile:self.profile.put('last_study_place','courses')
         from .course_window import CourseWindow
-        if self.course_view is None:self.course_view=CourseWindow(self)
-        self.course_view.refresh();restore_window(self.course_view)
+        if self.course_view is None:self.course_view=CourseWindow(self, embedded=True)
+        self.course_view.refresh()
+        self.home_window().show_page('Classes', self.course_view)
 
     def open_security(self):
         from .security_window import SecurityWindow
@@ -443,8 +485,10 @@ class CompanionWindow(QWidget):
         from datetime import datetime,timezone
         from .workspace_core import key
         model=self.workspace();block=self.focus_task;self.focus_task=None
+        subject,topic=self.focus_context or (self.study.subject_id,self.study.topic_id)
+        self.focus_context=None
         minutes=round(self.study.focus.clock.duration/60)
-        model.data.setdefault('sessions',[]).append({'id':key(),'when':datetime.now(timezone.utc).isoformat(),'minutes':minutes,'subject':block.get('subject',self.study.subject_id) if block else self.study.subject_id,'topic':block.get('topic',self.study.topic_id) if block else self.study.topic_id})
+        model.data.setdefault('sessions',[]).append({'id':key(),'when':datetime.now(timezone.utc).isoformat(),'minutes':minutes,'subject':block.get('subject',subject) if block else subject,'topic':block.get('topic',topic) if block else topic})
         self.save_workspace()
         if not block:return
         if not self.study or self.study.focus.clock.duration!=block['minutes']*60:return
@@ -461,8 +505,7 @@ class CompanionWindow(QWidget):
         if not self.quiet and not self.class_quiet:self.notify_local('Seneca · Focus complete',str(block['minutes'])+' minutes completed. Take a short break.')
 
     def open_controls(self):
-        if self.controls is None:return
-        restore_window(self.controls)
+        if self.controls is not None:restore_window(self.controls)
 
     def open_updates(self):
         from .update_window import UpdateWindow
@@ -570,16 +613,26 @@ class CompanionWindow(QWidget):
     def ensure_study(self):
         if self.study is None:
             from .study_window import StudyWindow
-            self.study=StudyWindow(self,profile=self.profile)
+            self.study=StudyWindow(self,profile=self.profile,embedded=True)
             self.study.activity.connect(self.set_student_activity)
-            self.study.focus.runningChanged.connect(self.set_focused)
+            self.study.focus.runningChanged.connect(self.focus_changed)
+            self.study.focus.service.configured.connect(self.clear_focus_context)
             self.study.focus.completed.connect(self.record_focus)
             self.study.input.textChanged.connect(lambda:self.bridge.send('attention'))
         return self.study
 
+    def focus_changed(self, running):
+        if running and self.study.focus.service.origin=='focus' and self.focus_context is None:
+            self.focus_context=(self.study.subject_id,self.study.topic_id)
+        self.set_focused(running)
+
+    def clear_focus_context(self):
+        self.focus_task=None
+        self.focus_context=None
+
     def open_study(self):
         if self.profile:self.profile.put('last_study_place','conversation')
-        self.show_menu_panel(self.ensure_study())
+        self.home_window().show_page('Chat', self.ensure_study())
 
     def set_student_activity(self, value):
         if value not in {'idle','thinking','success','error','listening','speaking'}:
@@ -749,7 +802,7 @@ class CompanionWindow(QWidget):
         self.next_teleport=time.monotonic()+random.uniform(25,50)
         if (self.quiet or getattr(self,'class_quiet',False) or not self.roaming or not self.ready or self.user_paused or self.focused
                 or self.student_activity in {'thinking','listening','speaking'} or self.perch or self.perch_pending
-                or any(panel and panel.isVisible() and not panel.isMinimized() for panel in (getattr(self,'teach',None),getattr(self,'today',None),getattr(self,'syllabus',None),getattr(self,'backups',None),getattr(self,'course_view',None),getattr(self,'palette',None),getattr(self,'local_search',None),getattr(self,'preferences',None),getattr(self,'about',None),getattr(self,'brain',None),getattr(self,'school',None),getattr(self,'personal',None)))
+                or any(panel and panel.isVisible() and not panel.isMinimized() for panel in (getattr(self,'home',None),getattr(self,'teach',None),getattr(self,'today',None),getattr(self,'syllabus',None),getattr(self,'backups',None),getattr(self,'course_view',None),getattr(self,'palette',None),getattr(self,'local_search',None),getattr(self,'preferences',None),getattr(self,'about',None),getattr(self,'brain',None),getattr(self,'school',None),getattr(self,'personal',None)))
                 or (self.controls.isVisible() and not self.controls.isMinimized()) or (self.study and self.study.isVisible() and not self.study.isMinimized()) or (self.quick and self.quick.isVisible()) or (self.workspace_view and self.workspace_view.isVisible() and not self.workspace_view.isMinimized()) or (self.security and self.security.isVisible() and not self.security.isMinimized())
                 or self.menu.isVisible() or not self.isVisible()):return
         self.teleport_random()

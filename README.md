@@ -1,4 +1,4 @@
-# Project Seneca — Student Prototype 0.14.0
+# Project Seneca — Student Prototype 0.14.1
 
 An original student-first desktop companion.
 
@@ -10,7 +10,7 @@ His design combines an ancient-futuristic feel with restrained cyberpunk details
 
 The ivory-and-gold interface uses Oxanium for titles and Atkinson Hyperlegible Next for buttons, chat and reading. Both fonts load offline. Their licenses are in `THIRD_PARTY_LICENSES`.
 
-**Single-click Seneca** for compact text and hold-to-talk controls, with reply bubbles beside him. Right-click or double-click opens **Today**, **Continue studying**, **My courses**, **Ask Seneca**, and **Settings**. Continue returns to my last course or conversation. **Mainframe** is the full Study workspace, available through Ask Seneca. The character and workspace share the same white-and-gold palette, with darker mechanical details and small cyan accents.
+**Single-click Seneca** for a quick question or hold-to-talk. Right-click to open **Today**, **Classes**, **Chat**, **Calendar**, or **Settings**. The four study destinations share one Home window and one focus timer. Home keeps its size and position and opens directly to the section I choose.
 
 <p><img src="docs/images/seneca-avatar.png" alt="Seneca ivory-and-gold cyberpunk avatar" width="250"> <img src="docs/images/mainframe.png" alt="Seneca mainframe" width="420"></p>
 
@@ -28,11 +28,11 @@ I keep Seneca’s source private and publish installers in [project-seneca-downl
 
 Installed Windows copies check for updates shortly after launch and every six hours. They download a newer stable release, verify its GitHub SHA-256 digest, and install after at least two minutes of inactivity, once tutoring, focus, voice and file operations have finished. Seneca saves your data before installation and restarts afterward. **Help & About → Updates** lets you check immediately, install a verified download, or switch automatic updates off. Portable copies use the manual download path.
 
-## A simpler menu
+## Home
 
-The main menu has four everyday choices. Settings is grouped into **Companion**, **AI & Voice**, and **Privacy & Data**, with movement/perching previews collapsed under advanced controls. Privacy & Data contains backup/restore. **Help & About** contains updates, problem reports, diagnostics, setup and local study/security tools. **Ctrl+Comma** opens Settings directly; **Ctrl+K** can still find every action.
+Today shows my next step and today's classes, study blocks, and deadlines. Classes puts the overview, notes, files, assignments, and practice together. Linked notebook notes appear inside their class. Chat keeps the full conversation, class picker, and attached sources together. Calendar shows the week and lets me click an empty slot to schedule class or study time.
 
-Today and weekly summaries are reached from Courses. Course actions groups syllabus import, revision export and study-pack sharing. Changing menus never sends a question or alters my saved study work.
+I can use Ctrl+K to find local actions and Ctrl+Comma to open Settings. Settings groups companion, AI and voice, and privacy and backup. Help & About contains updates and diagnostics.
 
 ## macOS
 

@@ -18,7 +18,7 @@ class StudentUpdateTests(unittest.TestCase):
         drafts=['My unfinished reasoning'];editor=SimpleNamespace(toPlainText=lambda:drafts[-1],setPlainText=drafts.append)
         study=SimpleNamespace(input=editor,conversation=SimpleNamespace(pending=None))
         owner=SimpleNamespace(workspace_view=SimpleNamespace(study_topic=lambda:True),ensure_study=lambda:study,open_quick_chat=lambda:None)
-        view=SimpleNamespace(record=lambda:{'name':'Algebra'},sync_workspace=lambda:None,owner=owner)
+        view=SimpleNamespace(record=lambda:{'name':'Algebra'},sync_workspace=lambda:None,owner=owner,embedded=False)
         CourseWindow.template(view,'Quiz me');self.assertIn('My unfinished reasoning',drafts[-1]);self.assertIn('Quiz me about Algebra',drafts[-1])
     def test_cancelled_practice_preview_preserves_selected_sources(self):
         from unittest.mock import patch

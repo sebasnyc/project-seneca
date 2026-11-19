@@ -27,8 +27,8 @@ class ControlsWindow(QDialog):
         layout.addWidget(PanelHeader('Companion menu','Seneca',''))
         self.navigation=[]
         for name,callback in [
-            ('Today',owner.open_today),('Continue studying',owner.continue_studying),
-            ('My courses',owner.open_courses),('Ask Seneca',owner.open_quick_chat),('Settings',owner.open_preferences),
+            ('Today',owner.open_today),('Classes',owner.open_courses),
+            ('Chat',owner.open_study),('Calendar',owner.open_school),('Settings',owner.open_preferences),
         ]:
             control=button(layout,name,lambda checked=False,callback=callback:(self.close(),callback()),primary=name=='Today')
             if name=='Today':
