@@ -21,7 +21,7 @@
 
 - The 0.14.1 fixture includes three classes, ten notes, two assignments, one chat and five practice items. Open, migrate and resave are covered at every step.
 - The nudge fixture covers five class days, priorities, silent class time, focus time, quiet hours, snoozing, and daily limits.
-- A native typed capture was saved and verified in a reopened protected fixture in under two seconds. Tests cover class routing, review intervals and backup restore.
+- A native typed capture was saved and verified in a reopened protected fixture in under two seconds. A separate image fixture saved in 0.018 s, was recognized by local Tesseract, and retained its screenshot and text after reopening. Tests also cover class routing, review intervals and backup restore.
 - The scripted new-profile interaction took 0.54 s at 100% and 0.55 s at 150% after the renderer was ready. It entered a name, added two classes, skipped AI, saved, and displayed a real next suggestion.
 - Xvfb screenshots use a 1920 × 1080 display with synthetic student data. Before and after sets are in the phase directories.
 
@@ -36,7 +36,7 @@ The web bundle grew from 1,376,681 to 1,377,285 bytes. The 0.14.1 Windows portab
 - Some older controllers and development entry points remain. The four main Home routes share a window, but the strict app-wide window cap and complete legacy module removal are unfinished.
 - Some legacy screens still contain old vocabulary, long forms and embedded copy. The strict central string file, every empty-state treatment and complete accessibility audit are unfinished.
 - The tutor transport returns complete replies. Live token streaming would require a transport change.
-- Physical cross-app hotkeys, Mac screen recording permissions, real OCR and assistive-technology testing are pending. Linux cannot verify system keychain or Windows-only updater behavior.
+- Physical cross-app hotkeys, Mac screen recording permissions and assistive-technology testing are pending. Linux cannot verify system keychain or Windows-only updater behavior.
 - The portable-size target is pending the package run.
 
 ## Screenshots
@@ -49,4 +49,4 @@ The web bundle grew from 1,376,681 to 1,377,285 bytes. The 0.14.1 Windows portab
 | [Calendar](docs/beta/e/after/100/calendar.jpg) | [Onboarding · nudge preferences](docs/beta/e/after/100/onboarding-nudges.jpg) |
 | [Capture and filing](docs/beta/d/after/100/capture-saved.jpg) | [First suggestion](docs/beta/e/after/100/onboarding-first-suggestion.jpg) |
 
-[100% comparisons](docs/beta/e/after/100/) · [150% comparisons](docs/beta/e/after/150/) · [Before](docs/beta/e/before/)
+[Night review](docs/beta/e/after/100/night-review.jpg) · [100% comparisons](docs/beta/e/after/100/) · [150% comparisons](docs/beta/e/after/150/) · [Before](docs/beta/e/before/)

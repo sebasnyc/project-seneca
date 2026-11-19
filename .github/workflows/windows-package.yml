@@ -82,17 +82,20 @@ jobs:
           if [[ "$RUNNER_OS" == Windows ]]; then
             export QT_QPA_PLATFORM=offscreen
           fi
-          flags=()
-          if [[ "$RUNNER_OS" == Windows ]]; then
-            flags+=(--software-rendering)
-          fi
+          run_smoke() {
+            if [[ "$RUNNER_OS" == Windows ]]; then
+              python -m seneca_desktop.dev_main --software-rendering "$@"
+            else
+              python -m seneca_desktop.dev_main "$@"
+            fi
+          }
           for suite in package-smoke student-smoke workspace-smoke school-smoke support-smoke voice-smoke tools-smoke health-smoke smoke-test; do
-            python -m seneca_desktop.dev_main "${flags[@]}" --"$suite" "qa/beta/$suite.json"
+            run_smoke --"$suite" "qa/beta/$suite.json"
           done
           export SENECA_QA_PROFILE_DIR
           SENECA_QA_PROFILE_DIR=$(python -c "import tempfile; print(tempfile.mkdtemp(prefix='SenecaProfileQA-'))")
           for phase in seed verify; do
-            SENECA_QA_PROFILE_PHASE="$phase" python -m seneca_desktop.dev_main "${flags[@]}" --profile-smoke "qa/beta/profile-$phase.json"
+            SENECA_QA_PROFILE_PHASE="$phase" run_smoke --profile-smoke "qa/beta/profile-$phase.json"
           done
       - name: Build standalone release
         shell: bash

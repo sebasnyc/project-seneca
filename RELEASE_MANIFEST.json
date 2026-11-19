@@ -36,8 +36,8 @@
       "sha256": "4c527f42516d97eb9d13566e9dc1284bedcd8a0cab16fe73f2d89c059d964118"
     },
     ".github/workflows/windows-package.yml": {
-      "bytes": 7422,
-      "sha256": "4b3dbd7d68290a3e3108a169dcd591684e50b67e65b27e5d043c9f4f3ed8356b"
+      "bytes": 7469,
+      "sha256": "10166e8dc62b8450d08ab447a90d5986829e6a3b3e763539a43d002013571a20"
     },
     ".gitignore": {
       "bytes": 236,
@@ -104,8 +104,8 @@
       "sha256": "6006d1d752a280e29f79b76bf1523484ac7da1f08fbc14b50494419579783fb0"
     },
     "SUMMARY.md": {
-      "bytes": 4872,
-      "sha256": "f6a80935b510dba200a1515df1f3b8d4ef46a9a2276441b31b75a3b9ff62183e"
+      "bytes": 5057,
+      "sha256": "0345d4b7a71234c2901d54cb8ae7abba0258656a49bb21abe7d989a155795e36"
     },
     "Seneca.spec": {
       "bytes": 4254,
@@ -611,6 +611,10 @@
       "bytes": 6553,
       "sha256": "7880bfd41447b04267132bd3b386f9a50d23a5c27824c10f54bb4d1d9fd46c95"
     },
+    "docs/beta/e/after/100/night-review.jpg": {
+      "bytes": 59028,
+      "sha256": "276146b101581ff3cd8be7f8e830d5dbb0ec091661f8053c3a83cb4b8d06d704"
+    },
     "docs/beta/e/after/100/onboarding-classes.jpg": {
       "bytes": 40926,
       "sha256": "0cfe56c053f142334f4ff734c010febbc317d56b390c4cbc90c41741eab04f69"
@@ -758,6 +762,10 @@
     "docs/beta/e/before/150/today.jpg": {
       "bytes": 108883,
       "sha256": "f3a1fda5ee4ba716bdac346ac46823eb60b39f1df9e900ee4db95187de225d7b"
+    },
+    "docs/beta/e/capture-review-native.json": {
+      "bytes": 233,
+      "sha256": "47438eaa7a9e9c535cfed1b686b78fdfcc0ad8b13c07049fb49a337a620217e2"
     },
     "docs/design/class-calc-2.png": {
       "bytes": 86341,
