@@ -27,6 +27,8 @@ export class StudentAvatar extends SenecaAvatar {
   else if(state==='success'||state==='welcome'){pose.glow=state==='success'?.65:.25;pose.headPitch=-.045}
   else if(state==='error'){pose.headPitch=.055;pose.glow=.04}
   else if(state==='resting'){pose.headPitch=.015;pose.gazeX=0;pose.gazeY=0}
+  else if(state==='sleepy'){pose.headPitch=.065;pose.gazeY=-.16;pose.glow=.045}
+  else if(state==='nudge'){pose.headYaw=-.18;pose.gazeX=-.42;pose.headPitch=-.025;pose.glow=.26;pose.roll=.045}
   else if(state==='glance'){pose.headYaw=e.direction*.19;pose.gazeX=e.direction*.5;pose.gazeY=.06;pose.roll=-e.direction*.025}
   return pose;
  }

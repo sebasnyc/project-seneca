@@ -149,11 +149,11 @@ class WorkspaceSmoke(QObject):
         self.window.workspace_view.study_topic()
         assert self.study.library.active==active and quick.input.toPlainText()=='QUICK QA unsent draft'
         quick.awaiting=True;quick.incoming('REQUEST FAILED','Fixture error')
-        assert not quick.bubble.isVisible() and not quick.awaiting
-        self.mark('studying a topic preserves an unsent draft, and request errors do not open a reply bubble')
-        quick.bubble.display('SENECA',r'**LOCAL UI QA — not an AI response.** $x^2$ and $\frac{1}{2x}$ render here.')
+        assert not quick.awaiting
+        self.mark('studying a topic preserves an unsent draft, and a failed request clears the pending state')
+        quick.display(r'**LOCAL UI QA — not an AI response.** $x^2$ and $\frac{1}{2x}$ render here.')
         app.processEvents();assert quick.grab().save(str(self.output.parent/(self.output.stem+'-quick.png')))
-        assert quick.bubble.grab().save(str(self.output.parent/(self.output.stem+'-bubble.png')))
+        assert quick.grab().save(str(self.output.parent/(self.output.stem+'-bubble.png')))
         self.window.open_study();app.processEvents()
         from PySide6.QtCore import Qt
         home=self.window.home

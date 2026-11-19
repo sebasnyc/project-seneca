@@ -22,8 +22,8 @@ class SupportSmoke(QObject):
         self.done=True;self.timer.stop();w=self.window
         try:
             assert w.ready
-            assert [b.text() for b in w.controls.navigation]==['Today','Classes','Chat','Calendar','Settings']
-            w.controls.navigation[0].click()
+            assert [a.text() for a in w.controls.actions()]==['Open Seneca','Capture','Start study block','Quiet for 1 hour','Quit']
+            w.controls.actions()[0].trigger()
             assert w.today and w.today.isVisible() and not w.controls.isVisible()
             w.home.close()
             w.open_preferences();prefs=w.preferences
@@ -32,7 +32,7 @@ class SupportSmoke(QObject):
             prefs.movement.setChecked(True);assert not prefs.movement_body.isHidden();prefs.movement.setChecked(False)
             prefs.hide();w.open_controls();QApplication.processEvents()
             self.output.parent.mkdir(parents=True,exist_ok=True);w.controls.grab().save(str(self.output.with_name(self.output.stem+'-menu.png')));w.controls.hide()
-            self.report['checks'].append('direct Today button, grouped scrollable settings pages and collapsed movement controls remain connected')
+            self.report['checks'].append('five-action companion menu, grouped scrollable settings pages and collapsed movement controls remain connected')
             with tempfile.TemporaryDirectory(prefix='SenecaSupportQA-') as temp,patch('PySide6.QtNetwork.QNetworkAccessManager.post',side_effect=AssertionError('Unexpected provider request')),patch('PySide6.QtNetwork.QNetworkAccessManager.get',side_effect=AssertionError('Unexpected internet request')):
                 protection=WindowsProtection() if sys.platform=='win32' else FixtureProtection();w.profile=SavedState(root=temp,protection=protection);w.workspace_model=None
                 model=w.workspace();s=model.add_subject('BIOLOGY QA');t=model.add_topic(s['id'],'Mitosis QA');t.update(notes='Local course notes',checkpoint='Continue with metaphase',drawing=[[[.1,.2],[.3,.4]]],glossary=[{'id':'f'*32,'term':'Mitosis','definition':'Reviewed local definition'}])

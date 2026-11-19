@@ -18,33 +18,6 @@ def toggle(layout,text,action):
     box.toggled.connect(lambda value:action.trigger() if action.isChecked()!=value else None);layout.addWidget(box);return box
 
 
-class ControlsWindow(QDialog):
-    def __init__(self,owner):
-        super().__init__(owner,WORK_WINDOW);self.owner=owner
-        self.setWindowTitle('Seneca · Menu');self.resize(380,465);self.setMinimumSize(330,360)
-        outer=QVBoxLayout(self);scroll=QScrollArea();scroll.setWidgetResizable(True);outer.addWidget(scroll);body=QWidget();body.setObjectName('settingsContent');scroll.setWidget(body)
-        layout=QVBoxLayout(body);layout.setContentsMargins(16,12,16,14);layout.setSpacing(8)
-        layout.addWidget(PanelHeader('Companion menu','Seneca',''))
-        self.navigation=[]
-        for name,callback in [
-            ('Today',owner.open_today),('Classes',owner.open_courses),
-            ('Chat',owner.open_study),('Calendar',owner.open_school),('Settings',owner.open_preferences),
-        ]:
-            control=button(layout,name,lambda checked=False,callback=callback:(self.close(),callback()),primary=name=='Today')
-            if name=='Today':
-                control.setObjectName('menuToday')
-            else:
-                role(control,'navigation')
-            self.navigation.append(control)
-        layout.addStretch();role(owner.state,'muted');layout.addWidget(owner.state)
-        row=QHBoxLayout()
-        button(row,'Help && About',owner.open_about)
-        row.addStretch(1)
-        button(row,'Close',self.close)
-        role(button(row,'Quit',owner.request_quit),'danger')
-        layout.addLayout(row)
-
-
 class PreferencesWindow(QDialog):
     def __init__(self,owner):
         super().__init__(owner,WORK_WINDOW);self.owner=owner
@@ -52,7 +25,7 @@ class PreferencesWindow(QDialog):
         layout=panel_layout(self);layout.addWidget(PanelHeader('Settings','Settings',''))
         self.tabs=QTabWidget();layout.addWidget(self.tabs,1)
         companion=self.page('Companion')
-        self.quiet_box=QCheckBox('Quiet Study');self.quiet_box.setToolTip('Temporarily mute companion sounds and reminders, and pause roaming and pointer tracking.');self.quiet_box.setChecked(owner.quiet);self.quiet_box.toggled.connect(owner.set_quiet);companion.addWidget(self.quiet_box)
+        self.quiet_box=QCheckBox('Quiet Study');self.quiet_box.setToolTip('Temporarily mute companion sounds and reminders, and pause roaming and pointer tracking.');self.quiet_box.setChecked(owner.manual_quiet);self.quiet_box.toggled.connect(owner.set_quiet);companion.addWidget(self.quiet_box)
         for name,action in [('Gentle sounds',owner.sound_action),('Pause motion',owner.pause_action),('Always on top',owner.top_action),('Launch Seneca when I sign in',owner.startup_action),('Assignment reminders',owner.reminder_action)]:toggle(companion,name,action)
         button(companion,'Text size, reduced motion && quiet hours',owner.open_comfort)
         button(companion,'Personal touches',owner.open_personal)

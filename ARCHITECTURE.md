@@ -162,3 +162,7 @@ The same student/companion code builds separate Apple Silicon and Intel app bund
 `mac_platform.py` owns the stable org.senecaproject.Seneca bundle identity and only its own current-user login LaunchAgent, available after moving the bundle into /Applications or ~/Applications. No shell, administrator service or Accessibility permission. Windows-only perch, security queries and global shortcut remain unavailable on Mac. Qt supplies native held-microphone permission and system voice; live hardware remains unverified.
 
 The updater accepts exact per-platform/per-processor asset names and fixed public repository URLs/digests. Mac verifies downloaded ZIP bytes and lets the user save a new file; replacing the app is manual. It never launches a Windows installer or automatically replaces a bundle. Windows installer/idle safeguards stay intact. Mac packaging includes local assets/notices and ad-hoc integrity signing; no Developer ID identity or notarization is claimed.
+
+## Companion bubble and local nudges
+
+The companion uses one anchored native window with the Home conversation draft. It displays tutor replies in the same window after the existing provider transport completes, and opens the same thread in Chat. The avatar bridge carries only expression enums. Local timetable, deadline, review and study-gap suggestions use a per-day profile ledger. Scheduled classes, quiet hours and the one-hour quiet action suppress suggestions. New profiles start with roaming and pointer tracking disabled.
