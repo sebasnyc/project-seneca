@@ -83,7 +83,7 @@ class TodayWindow(QDialog):
         b=QPushButton(title);b.clicked.connect(lambda:callback());layout.addWidget(b);return b
     def refresh(self,*_):
         model=self.owner.workspace();model.data['review_goal']=self.limit.value();study=self.owner.ensure_study();study.persist();now=instant()
-        tasks=sorted((t for t in model.data['tasks'] if not t.get('done')),key=lambda t:datetime.fromisoformat(t['due']))
+        tasks=sorted((t for t in model.data['tasks'] if not t.get('done') and not t.get('deadline_cancelled')),key=lambda t:datetime.fromisoformat(t['due']))
         near=[t for t in tasks if datetime.fromisoformat(t['due'])<=now+timedelta(days=7)]
         from .school_core import meetings
         upcoming=meetings(model.data,now,now+timedelta(days=7))

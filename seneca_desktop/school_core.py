@@ -141,7 +141,7 @@ def plan_fingerprint(data):return hashlib.sha256(json.dumps([data.get(k,[]) for 
 
 def catch_up_plan(data,now=None,days=7,daily_minutes=90):
     now=now or datetime.now().astimezone();slots=free_slots(data,now,days,daily_minutes);blocks=[];unplaced=[]
-    tasks=sorted((t for t in data.get('tasks',[]) if not t.get('done') and t['minutes']>0),key=lambda t:aware(t['due']))
+    tasks=sorted((t for t in data.get('tasks',[]) if not t.get('done') and not t.get('deadline_cancelled') and t['minutes']>0),key=lambda t:aware(t['due']))
     for task in tasks:
         left=task['minutes'];due=aware(task['due']);late=due<now
         for slot in slots:

@@ -27,7 +27,7 @@ class CompanionWindow(QWidget):
         self.local_search=None;self.weekly=None;self.comfort=None;self.preferences=None;self.about=None;self.brain=None;self.school=None;self.personal=None;self.class_quiet=False
         from .perching import TaskbarReader
         self.taskbar_reader=TaskbarReader()
-        self.today=None;self.syllabus=None;self.backups=None;self.global_help=None;self.teach=None;self.learning=None;self.group=None
+        self.today=None;self.syllabus=None;self.backups=None;self.global_help=None;self.teach=None;self.learning=None;self.group=None;self.pilot=None
         self.quick=None;self.workspace_view=None;self.workspace_model=None;self.security=None;self.setup=None;self.focus_task=None;self.setup_prompted=False
         self._restoring_profile=True
         self.ready = False
@@ -236,6 +236,13 @@ class CompanionWindow(QWidget):
         self.learning.activate(page,subject,topic)
         self.show_menu_panel(self.learning)
 
+    def open_pilot(self,subject=None,page=0):
+        from .pilot_window import PilotWindow
+        if self.pilot is None:
+            self.pilot=PilotWindow(self)
+        self.pilot.refresh(subject,page)
+        self.show_menu_panel(self.pilot)
+
     def open_group(self):
         from .group_window import GroupWindow
         if self.group is None:
@@ -419,7 +426,7 @@ class CompanionWindow(QWidget):
         from datetime import datetime
         due=[];now=datetime.now().astimezone()
         for task in self.workspace().data['tasks']:
-            if task.get('done') or task.get('notified') or not task.get('remind',True):continue
+            if task.get('done') or task.get('deadline_cancelled') or task.get('notified') or not task.get('remind',True):continue
             try:seconds=(datetime.fromisoformat(task['due'])-now).total_seconds()
             except (TypeError,ValueError):continue
             if seconds<=900:task['notified']=True;due.append(task['name'])
@@ -820,7 +827,7 @@ class CompanionWindow(QWidget):
         self.save_all()
         self.updater.shutdown()
         if self.global_help:self.global_help.close()
-        for panel in (self.today,self.syllabus,self.backups,self.reports,self.privacy_panel,self.course_view,self.palette,self.local_search,self.weekly,self.comfort,self.preferences,self.about,self.brain,self.school,self.personal,self.teach,self.learning,self.group):
+        for panel in (self.today,self.syllabus,self.backups,self.reports,self.privacy_panel,self.course_view,self.palette,self.local_search,self.weekly,self.comfort,self.preferences,self.about,self.brain,self.school,self.personal,self.teach,self.learning,self.group,self.pilot):
             if panel:panel.close()
         self._quitting = True
         self.save_timer.stop();self.reminder_timer.stop();self.school_timer.stop()

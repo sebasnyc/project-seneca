@@ -77,7 +77,11 @@ class BackupWindow(QDialog):
         if not self.owner.save_all():raise ValueError('Save your current data successfully before restoring.')
         profile=self.owner.profile;prepared=merge(profile.data,imported)
         # Atomic protected write succeeds before any in-memory controller changes.
-        profile.timer.stop();profile.file.save(prepared);profile.data=prepared
+        profile.timer.stop();profile.file.save(prepared)
+        self.activate(prepared)
+
+    def activate(self,prepared):
+        self.owner.profile.data=prepared
         from .workspace_core import Workspace
         from .chat_history import ChatLibrary
         self.owner.workspace_model=Workspace(prepared['workspace']);study=self.owner.ensure_study()
@@ -90,4 +94,5 @@ class BackupWindow(QDialog):
         if self.owner.school:self.owner.school.refresh()
         if getattr(self.owner,'learning',None):self.owner.learning.load_session();self.owner.learning.refresh_courses()
         if self.owner.course_view:self.owner.course_view.refresh()
+        if getattr(self.owner,'pilot',None):self.owner.pilot.refresh()
         self.owner.refresh_class_quiet()

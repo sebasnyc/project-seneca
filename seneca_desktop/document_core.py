@@ -17,7 +17,7 @@ def inspect_document(value):
         return str(path),identity(info)
 
 
-def extract_document(value,first,last,expected):
+def extract_document(value,first,last,expected,*,allow_empty=False):
     if type(first) is not int or type(last) is not int or not 1<=first<=last or last-first>=50:raise ValueError('Choose a range of at most 50 pages or slides.')
     path=selected_path(value,extensions=EXTENSIONS)
     with parent_guard(path) as parent:
@@ -72,7 +72,7 @@ def extract_document(value,first,last,expected):
         for number in range(first,min(last,total)+1):
             start=(number-1)*80;end=min(len(lines),start+80)
             pages.append({'number':number,'label':f'Lines {start+1}–{end}','text':'\n'.join(lines[start:end])})
-    if not any(p['text'].strip() for p in pages):raise ValueError('No readable text was found. Scanned/image-only documents need a text/OCR copy.')
+    if not allow_empty and not any(p['text'].strip() for p in pages):raise ValueError('No readable text was found. Scanned/image-only documents need a text/OCR copy.')
     if sum(len(p['text']) for p in pages)>MAX_TEXT:raise ValueError('Selected text exceeds 500,000 characters. Choose fewer pages; nothing was silently truncated.')
     return {'id':uuid.uuid4().hex,'name':path.name,'kind':extension[1:],'sha256':hashlib.sha256(raw).hexdigest(),'total_pages':total,'pages':pages}
 

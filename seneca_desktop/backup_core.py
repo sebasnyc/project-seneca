@@ -87,6 +87,8 @@ def clean_workspace(raw):
         r.update(done=boolean(task.get('done',False)),remind=boolean(task.get('remind',True)),notified=boolean(task.get('notified',False)))
         if 'completed_at' in task:r['completed_at']=date(task['completed_at'])
         if 'exam' in task:r['exam']=ident(task['exam'])
+        if 'deadline_source' in task:r['deadline_source']=ident(task['deadline_source'])
+        if task.get('deadline_cancelled'):r['deadline_cancelled']=boolean(task['deadline_cancelled'])
         w.data['tasks'].append(r)
     labels=set()
     for d in items(raw.get('documents',[]),100):
@@ -161,6 +163,44 @@ def clean_workspace(raw):
                                   'deck':deck if deck in decks and index<decks[deck] else None,'index':index,
                                   'goal':string(session.get('goal',''),240),'next':string(session.get('next',''),1000),
                                   'activity':string(session.get('activity',''),4000),**refs(session)}
+    if 'research_references' in raw:
+        from .pilot_core import DOI
+        refs_found=[]
+        for source in items(raw['research_references'],500):
+            doi=string(source.get('doi',''),300)
+            if doi and not DOI.fullmatch(doi):raise ValueError('Invalid research DOI.')
+            year=source.get('year')
+            refs_found.append({'id':unique(source.get('id')),'title':name(source.get('title'),300),
+                               'authors':string(source.get('authors',''),1100),'doi':doi,
+                               'year':number(year,1000,2100) if year is not None else None})
+        w.data['research_references']=refs_found
+    if 'mock_exams' in raw:
+        exam_records=[]
+        for record in items(raw['mock_exams'],40):
+            course=record.get('subject')
+            if course is not None and course not in subjects:raise ValueError('Unknown mock exam course.')
+            questions=[]
+            for q in items(record.get('questions'),30):
+                quiz=validate_practice('quiz',[q.get('snapshot')])[0]
+                choice=q.get('choice')
+                topic=q.get('topic')
+                if topic is not None:topic=ident(topic)
+                questions.append({'deck':ident(q.get('deck')),'item':number(q.get('item'),0,29),'topic':topic,
+                                  'choice':number(choice,0,len(quiz['choices'])-1) if choice is not None else None,
+                                  'unseen':boolean(q.get('unseen',False)),'snapshot':quiz})
+            if not questions:raise ValueError('A mock exam needs at least one question.')
+            finished=record.get('finished')
+            if finished:
+                finished={'when':date(finished.get('when')),
+                          'key_matches':sum(q['choice']==q['snapshot']['answer'] for q in questions),'items':len(questions)}
+            else:
+                finished=None
+            started,expires=date(record.get('started')),date(record.get('expires'))
+            if not 0<(datetime.fromisoformat(expires)-datetime.fromisoformat(started)).total_seconds()<=3600:
+                raise ValueError('Invalid mock exam time window.')
+            exam_records.append({'id':unique(record.get('id')),'subject':course,'started':started,'expires':expires,
+                                 'questions':questions,'finished':finished})
+        w.data['mock_exams']=exam_records
     return w.data
 
 
@@ -284,8 +324,18 @@ def merge(existing,imported):
             return value
         return value
     source=convert(source);chats=convert(imported['chat_library'])
+    for task in source['tasks']:
+        task.pop('deadline_source',None)
+    if target.data.get('mock_exams') or source.get('mock_exams'):
+        # Imported copies keep their results. An unfinished imported exam is visible as a past attempt.
+        for record in source.get('mock_exams',[]):
+            if record['finished'] is None:
+                record['finished']={'when':record['expires'],
+                    'key_matches':sum(q['choice']==q['snapshot']['answer'] for q in record['questions']),
+                    'items':len(record['questions'])}
+        target.data['mock_exams']=(source.get('mock_exams',[])+target.data.get('mock_exams',[]))[-40:]
     if 'school_preferences' not in target.data:target.data['school_preferences']=source.get('school_preferences',{})
-    for field in ('subjects','tasks','documents','decks','attempts','earned','sessions','resources','brain_notes','brain_boards','knowledge_links','school_classes','school_blocks','school_captures','student_memory','connection_dismissals'):
+    for field in ('subjects','tasks','documents','decks','attempts','earned','sessions','resources','brain_notes','brain_boards','knowledge_links','school_classes','school_blocks','school_captures','student_memory','connection_dismissals','research_references'):
         target.data.setdefault(field,[]);target.data[field].extend(source.get(field,[]))
     restored_session=source.get('guided_session')
     if restored_session:

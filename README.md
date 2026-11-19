@@ -1,4 +1,4 @@
-# Project Seneca — Student Prototype 0.12.0
+# Project Seneca — Student Prototype 0.13.0
 
 An original student-first desktop companion.
 
@@ -85,6 +85,14 @@ Today, Mainframe and the weekly timetable now have clearer navigation. Regular w
 - A reviewed microphone transcript can request Calculator or Notepad on Windows, and Calculator or TextEdit on macOS. Seneca asks before opening or closing an app. On macOS the system may request Automation permission for closing. Voice capture and AI provider sends still use their own review steps.
 
 [Student experience review and remaining acceptance checks](PRODUCT_REVIEW.md)
+
+### Exam and research tools
+
+- **Course actions → Mock exam** prioritizes questions I have not attempted, uses reviewed quiz keys, and keeps the timer and responses when I reopen the window.
+- **Course actions → Research library** imports Zotero’s CSL JSON export. I can pick a saved source page, select the exact words and save the quote and reference as a Second Brain note.
+- **Course actions → Deadline inbox** compares an iCalendar export against previous deadlines from the same label. New, changed and explicitly cancelled events need individual review.
+- **Import a document → Use local OCR** reads selected scanned PDF pages and PNG/JPEG images embedded on PowerPoint slides. It uses my local Tesseract installation and labels text read from images.
+- **Settings → Privacy & Data → Encrypted sync** publishes a password-encrypted study revision to a folder I can access on both computers. I review each incoming revision. Local work is merged as a copy when both devices were edited, and provider keys stay in the protected profile for each device.
 
 ### Free cloud tutoring with OpenRouter
 

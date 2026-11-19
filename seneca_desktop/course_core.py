@@ -38,6 +38,9 @@ def delete_scope(model,subject,topic=None):
     removed_nodes=topics|({subject} if not topic else set())
     knowledge=[e for e in model.data.get('knowledge_links',[]) if e['from_id'] in removed_nodes or e['to_id'] in removed_nodes]
     model.data['knowledge_links']=[e for e in model.data.get('knowledge_links',[]) if e not in knowledge]
+    for exam in model.data.get('mock_exams',[]):
+        if not topic and exam.get('subject')==subject:
+            exam['subject']=None
     session=model.data.get('guided_session',{})
     if session.get('subject')==subject and (not topic or session.get('topic')==topic):
         if not topic:session['subject']=None

@@ -85,7 +85,7 @@ class Workspace:
     def daily_plan(self,minutes=90):
         if type(minutes) is not int or not 5<=minutes<=600:raise ValueError('Choose 5–600 available minutes.')
         remaining=minutes;plan=[]
-        tasks=sorted((t for t in self.data['tasks'] if not t.get('done')),key=lambda t:datetime.fromisoformat(t['due']).timestamp())
+        tasks=sorted((t for t in self.data['tasks'] if not t.get('done') and not t.get('deadline_cancelled')),key=lambda t:datetime.fromisoformat(t['due']).timestamp())
         for task in tasks:
             left=max(0,int(task.get('minutes',0)))
             while remaining>0 and left>0:

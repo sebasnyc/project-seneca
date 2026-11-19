@@ -186,6 +186,8 @@ class Updater(QObject):
         self.request(self.update.url, 'installer')
 
     def busy(self):
+        pilot=getattr(self.owner,'pilot',None)
+        if pilot and pilot.exam() and not pilot.exam()['finished']:return True
         learning=getattr(self.owner,'learning',None)
         if learning and learning.running_session:return True
         group=getattr(self.owner,'group',None)

@@ -246,6 +246,31 @@ class SchoolSmoke(QObject):
                 finally:
                     room.close()
                 self.mark('three concept lab options include a plotted offline function, inspected cross-course evidence creates a graph link, and a local TLS room restricts selected content to active guests')
+                from PySide6.QtWidgets import QFileDialog,QMessageBox
+                w.open_pilot(s['id'])
+                pilot=w.pilot
+                with patch.object(QMessageBox,'question',return_value=QMessageBox.StandardButton.Yes):
+                    pilot.start_exam()
+                    assert pilot.exam() and not pilot.exam()['finished'] and w.updater.busy()
+                    pilot.choices.setCurrentRow(1)
+                    pilot.submit()
+                assert pilot.exam()['finished']['key_matches']==1 and not w.updater.busy()
+                self.mark('native mock exam stores reviewed answers and releases the active-study gate after grading')
+                csl=Path(temp)/'references.json'
+                csl.write_text(json.dumps([{'title':'Study methods','author':[{'family':'Fixture'}],'DOI':'10.1212/study'}]))
+                with patch.object(QFileDialog,'getOpenFileName',return_value=(str(csl),'JSON')),patch.object(QMessageBox,'question',return_value=QMessageBox.StandardButton.Yes):
+                    pilot.import_references()
+                assert pilot.references.count()==1 and model.data['research_references'][0]['doi']=='10.1212/study'
+                ics=Path(temp)/'course-deadlines.ics'
+                ics.write_text('BEGIN:VCALENDAR\nBEGIN:VTODO\nUID:deadline-qa\nSUMMARY:Review articles\nDUE:20261231T173000Z\nEND:VTODO\nEND:VCALENDAR')
+                with patch.object(QFileDialog,'getOpenFileName',return_value=(str(ics),'iCalendar')),patch.object(QInputDialog,'getText',return_value=('QA course',True)):
+                    pilot.read_deadlines()
+                pilot.deadlines.setCurrentRow(0)
+                assert 'Review articles' in pilot.deadline_preview.toPlainText()
+                with patch.object(QMessageBox,'question',return_value=QMessageBox.StandardButton.Yes):
+                    pilot.apply_deadline()
+                assert any(row.get('deadline_source') and row['name']=='Review articles' for row in model.data['tasks'])
+                self.mark('native reference and calendar files are explicitly read, reviewed and connected to the workspace')
                 w.open_personal();w.personal.accent.setCurrentText('Solar gold');w.personal.pose.setCurrentIndex(1);w.personal.rewards.setChecked(True);w.personal.save();assert w.profile.data['personal_touches']['accent']=='Solar gold';assert w.profile.data['personal_touches']['earned']
                 from .backup_core import encode,decode,read_backup,write_backup
                 from .backup_crypto import encrypt

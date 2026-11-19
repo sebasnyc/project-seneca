@@ -12,7 +12,7 @@ REQUIRED.update({'seneca_desktop/'+n+'.py' for n in ['brain_core','brain_window'
 REQUIRED.update({'THIRD_PARTY_LICENSES/JSON-Canvas-FORMAT-NOTICE.txt','THIRD_PARTY_LICENSES/tzdata-LICENSE','THIRD_PARTY_LICENSES/tzdata-LICENSE_APACHE'})
 REQUIRED.update({'seneca_desktop/'+name+'.py' for name in (
     'app_commands','graph_layout','group_core','group_window','learning_core','learning_window',
-    'open_practice','practice_review','screen_context','teach_window')})
+    'open_practice','practice_review','screen_context','teach_window','document_ocr','pilot_core','pilot_window')})
 SKIP={'.venv','node_modules','__pycache__','.git','build','dist'}
 MANIFEST='RELEASE_MANIFEST.json'
 

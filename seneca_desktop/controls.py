@@ -60,6 +60,7 @@ class PreferencesWindow(QDialog):
         privacy=self.page('Privacy && Data');note=QLabel('Your saved connections and study work stay on this PC. Review cloud-sharing choices and keep a backup here.');note.setWordWrap(True);privacy.addWidget(note)
         button(privacy,'Privacy && cloud-sharing controls',owner.open_privacy)
         button(privacy,'Backup && restore',owner.open_backup)
+        button(privacy,'Encrypted sync',lambda:owner.open_pilot(page=3))
         if owner.profile:
             saved=QLabel(owner.profile.message);saved.setWordWrap(True);privacy.addWidget(saved);owner.profile.changed.connect(saved.setText)
         privacy.addStretch()
