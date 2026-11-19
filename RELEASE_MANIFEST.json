@@ -3304,8 +3304,8 @@
       "sha256": "2d88f55eddc39d9aa96f6ff82375b0ffe15fc1fe641e9b65545ad6eb525e078e"
     },
     "tests/test_beta_phase_zero.py": {
-      "bytes": 2050,
-      "sha256": "8121b599dd00b964b5a5cfd1183d5f33eaa5d63f91409d3e7624e74e01acf42d"
+      "bytes": 2046,
+      "sha256": "3bb3418bf6016c492199d87af3b22d4c61b52c07db91e9bf5677a85231fa25db"
     },
     "tests/test_beta_profile.py": {
       "bytes": 1995,
@@ -3504,8 +3504,8 @@
       "sha256": "ea2fcff8635c1f12fb3fd421687142a0a4c399c1f6a86cca5989ce77140c3e2a"
     },
     "tools/portable_readme.py": {
-      "bytes": 2178,
-      "sha256": "b826981d18f19d673cd46ffd6277b4ff6d7b15f5003d895d640fecfd05b73779"
+      "bytes": 2397,
+      "sha256": "e90dbd72e5a0096b528f6c1b262d0efc3c14e875c98cee99c0e32fb4328530bc"
     },
     "tools/probe_macos_canvas.mjs": {
       "bytes": 3555,

@@ -30,9 +30,9 @@ class BetaPhaseZeroTests(unittest.TestCase):
             guide = Path(directory) / 'README.txt'
             for platform, title in [('windows', 'Windows x64'), ('macos', 'macOS arm64')]:
                 with self.subTest(platform=platform):
-                    write_readme(guide, platform, arch='arm64', minimum='13.0')
+                    write_readme(guide, platform, arch='arm64', minimum='14.0')
                     contents = guide.read_text(encoding='utf-8')
                     self.assertTrue(contents.startswith(f'Seneca {__version__} for {title}\n'))
-                    self.assertIn('Help & About → Updates', contents)
+                    self.assertIn('Settings → Updates', contents)
                     self.assertIn('password-protected study backup', contents)
                     self.assertNotIn('readable .seneca-backup', contents)
