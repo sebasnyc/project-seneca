@@ -72,9 +72,24 @@ class SchoolSmoke(QObject):
                 school.refresh()
                 at_noon=next(row for row in range(school.week_table.rowCount()) if school.week_table.verticalHeaderItem(row).text()=='12:00')
                 assert 'Biology seminar' in school.week_table.item(at_noon,noon.weekday()).text()
+                assert school.week_table.horizontalHeaderItem(noon.weekday()).text().startswith('Today')
+                assert school.week_table.today==now_dt.date()
+                free_column=(noon.weekday()+1)%7
+                with patch.object(QInputDialog,'getItem',return_value=('Class',True)) as chooser,patch.object(school,'add_class') as add_class:
+                    school.week_table.cellDoubleClicked.emit(at_noon,noon.weekday())
+                    chooser.assert_not_called()
+                    school.week_table.cellDoubleClicked.emit(at_noon,free_column)
+                    assert chooser.call_args.args[1]=='Add class or study block'
+                    slot=add_class.call_args.kwargs['slot']
+                    assert slot.hour==12 and slot.weekday()==free_column
+                with patch.object(QInputDialog,'getItem',return_value=('Study block',True)),patch.object(school,'add_study_block') as add_block:
+                    school.week_table.cellDoubleClicked.emit(at_noon,free_column)
+                    add_block.assert_called_once_with(slot)
+                self.mark('the current calendar column is marked Today; double-click routes empty slots to the selected form with the exact date and hour')
                 first_week=school.week_title.text()
                 school.move_week(1)
                 assert school.week_title.text()!=first_week
+                assert school.week_table.today is None
                 school.move_week(0)
                 assert school.week_title.text()==first_week
                 brain.refresh_views()
@@ -238,11 +253,13 @@ class SchoolSmoke(QObject):
                 learning.refresh_path()
                 assert [learning.path_list.item(i).data(aid) for i in range(2)]==[t['id'],topic2['id']]
                 learning.activate('session',s['id'],t['id'])
+                assert not learning.pause_button.isEnabled() and not learning.status.isVisible()
                 learning.plan_session()
                 assert learning.session['deck']==deck['id'] and learning.session['left']==900
                 learning.start_session()
-                assert learning.running_session and w.updater.busy()
+                assert learning.running_session and learning.pause_button.isEnabled() and w.updater.busy()
                 learning.pause_session()
+                assert not learning.pause_button.isEnabled()
                 learning.session_next.setPlainText('Practice the next stage.')
                 learning.finish_session()
                 assert model.topic(s['id'],t['id'])['checkpoint']=='Practice the next stage.' and not learning.session
@@ -252,6 +269,8 @@ class SchoolSmoke(QObject):
                 learning.activate('lab',s['id'],t['id'])
                 learning.prediction.setText('Seven')
                 assert learning.run_lab()=='y = 7'
+                assert learning.lab_result.text()=='You predicted Seven. Result: y = 7'
+                assert learning.lab_point.scene() is learning.lab_scene and learning.lab_point.toolTip()=='y = 7'
                 learning.save_lab()
                 learning.activate('connections')
                 learning.find_connections()

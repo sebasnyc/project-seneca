@@ -68,7 +68,7 @@ jobs:
         run: |
           python -m PyInstaller --noconfirm --clean Seneca.spec
           if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed." }
-          Copy-Item installer/PORTABLE_README.txt dist/Seneca/README.txt
+          python -m tools.portable_readme windows dist/Seneca/README.txt
           Copy-Item LICENSE.md,NOTICE.txt dist/Seneca/
           Copy-Item -Recurse THIRD_PARTY_LICENSES dist/Seneca/THIRD_PARTY_LICENSES
           python tools/collect_dependency_notices.py dist/Seneca/THIRD_PARTY_LICENSES/python

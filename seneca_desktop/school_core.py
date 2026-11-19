@@ -26,6 +26,23 @@ def manual_class(name,subject,weekday,start,end,first,last):
     return {'id':key(),'name':name,'subject':subject,'topic':None,'meetings':meetings}
 
 
+def schedule_study_block(data, assignment, start, minutes):
+    task = next((task for task in data['tasks'] if task['id'] == assignment and not task.get('done')), None)
+    if task is None or task.get('deadline_cancelled'):
+        raise ValueError('Choose an active assignment.')
+    if not 1 <= minutes <= 120:
+        raise ValueError('Choose a study block of 1 to 120 minutes.')
+    end = start + timedelta(minutes=minutes)
+    blocks = data.get('school_blocks', [])
+    if len(blocks) >= 5000:
+        raise ValueError('The timetable has reached its study block limit.')
+    if meetings(data, start, end) or any(aware(b['start']) < end and aware(b['end']) > start for b in blocks):
+        raise ValueError('This time overlaps another entry. Choose a different time.')
+    data.setdefault('school_blocks', []).append({'id': key(), 'task': assignment, 'name': task['name'], 'subject': task.get('subject'),
+                   'topic': task.get('topic'), 'start': start.isoformat(), 'end': end.isoformat(),
+                   'minutes': minutes, 'done': False, 'late': end > aware(task['due']), 'deadline': task['due']})
+
+
 def import_ics(raw,first=None,weeks=16):
     """Import dated meetings, not calendar accounts. Unsupported recurrence fails visibly."""
     if not isinstance(raw,str) or len(raw.encode())>512*1024:raise ValueError('Choose a calendar up to 512 KiB.')

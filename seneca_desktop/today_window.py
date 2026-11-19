@@ -4,6 +4,7 @@ from PySide6.QtCore import Qt,QTimer
 from PySide6.QtWidgets import QDialog,QVBoxLayout,QLabel,QPushButton,QHBoxLayout,QGridLayout,QListWidget,QListWidgetItem,QSpinBox,QScrollArea,QWidget,QLayout
 from .theme import WORK_WINDOW,WORKSPACE_STYLE,PanelHeader,role,workspace_card
 from .daily_core import instant,review_queue
+from .strings import TODAY_DEADLINE,TODAY_REVIEW
 
 
 class TodayWindow(QDialog):
@@ -106,7 +107,8 @@ class TodayWindow(QDialog):
         records=sorted(study.library.records,key=lambda r:r['updated'],reverse=True)
         self.resume_id=records[0]['id']
         self.resume_title.setText(records[0]['title'])
-        self.summary.setText(now.astimezone().strftime('%A, %B %d'))
+        counts=[f'{n} {words[n!=1]}' for n,words in [(len(near),TODAY_DEADLINE),(len(queue),TODAY_REVIEW)] if n]
+        self.summary.setText(' · '.join([now.astimezone().strftime('%A, %B %d'),*counts]))
     def resume_chat(self):
         study=self.owner.ensure_study();study.switch_chat(self.resume_id)
         if study.library.active==self.resume_id:self.owner.open_quick_chat()

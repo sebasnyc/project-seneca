@@ -76,6 +76,7 @@ class Owner(QWidget):
     def workspace(self):return model
     def save_workspace(self):self.saved+=1
     def open_workspace(self):pass
+    def add_class(self):pass
     def open_today(self):pass
     def open_school(self):pass
     def open_syllabus(self):pass

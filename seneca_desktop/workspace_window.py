@@ -5,6 +5,7 @@ from PySide6.QtCore import Qt,QDateTime
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,QTabWidget,QWidget,
     QTreeWidget,QTreeWidgetItem,QListWidget,QListWidgetItem,QInputDialog,QMessageBox,QCheckBox,QProgressBar,
     QScrollArea,QLayout,QComboBox,QSpinBox,QDateTimeEdit,QDialogButtonBox,QFormLayout,QFileDialog,QPlainTextEdit,QRadioButton,QButtonGroup,QHeaderView)
+from .strings import KEEP_TOPIC_DRAFT
 from .theme import STYLE,PanelHeader,role, WORK_WINDOW
 from .workspace_core import MISSIONS,parse_practice
 from .document_core import retrieve
@@ -87,19 +88,20 @@ class WorkspaceWindow(QDialog):
         button=QPushButton(text);button.clicked.connect(callback);row.addWidget(button);return button
     def add_tab(self,widget,title):
         scroll=QScrollArea();scroll.setWidgetResizable(True)
+        widget.layout().setContentsMargins(12,12,12,24)
         widget.layout().setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
         scroll.setWidget(widget);self.tabs.addTab(scroll,title)
 
     def build_topics(self):
         widget=QWidget();layout=QVBoxLayout(widget);self.tree=QTreeWidget();self.tree.setHeaderLabels(['Subject / topic','Study activities']);self.tree.setAccessibleName('Subjects and topics');self.tree.header().setSectionResizeMode(0,QHeaderView.ResizeMode.Stretch);self.tree.header().setSectionResizeMode(1,QHeaderView.ResizeMode.ResizeToContents);self.tree.currentItemChanged.connect(self.topic_changed);layout.addWidget(self.tree,1)
-        row=QHBoxLayout();self.button('Add subject',self.add_subject,row);self.button('Add topic',self.add_topic,row);self.button('Generate topic plan…',self.generate_topics,row);self.button('Rename',self.rename_topic,row);layout.addLayout(row)
-        row=QHBoxLayout();self.button('Delete subject / topic…',self.delete_selected,row);self.undo_button=self.button('Undo last deletion',self.undo_delete,row);self.undo_button.setEnabled(False);self.button('Course notes and videos',self.owner.open_courses,row);layout.addLayout(row)
+        row=QHBoxLayout();self.button('Add subject',self.add_subject,row);self.button('Add topic',self.add_topic,row);self.button('Generate topic plan…',self.generate_topics,row);self.rename_button=self.button('Rename',self.rename_topic,row);layout.addLayout(row)
+        row=QHBoxLayout();self.delete_button=self.button('Delete subject / topic…',self.delete_selected,row);self.undo_button=self.button('Undo last deletion',self.undo_delete,row);self.undo_button.setEnabled(False);self.button('Course notes and videos',self.owner.open_courses,row);layout.addLayout(row)
         self.subject_progress=QProgressBar();self.subject_progress.setFormat('Subject activity progress · %p%');layout.addWidget(self.subject_progress)
         self.topic_progress=QProgressBar();self.topic_progress.setFormat('Topic activity progress · %p%');layout.addWidget(self.topic_progress)
         self.missions=[]
         for index,name in enumerate(MISSIONS):
             box=QCheckBox(name);box.toggled.connect(lambda value,i=index:self.mission(i,value));self.missions.append(box);layout.addWidget(box)
-        row=QHBoxLayout();row.addWidget(QLabel('My confidence · 0 = not rated'));self.confidence=QSpinBox();self.confidence.setRange(0,5);self.confidence.valueChanged.connect(self.confidence_changed);row.addWidget(self.confidence);self.button('Study this topic',self.study_topic,row);layout.addLayout(row)
+        row=QHBoxLayout();row.addWidget(QLabel('My confidence · 0 = not rated'));self.confidence=QSpinBox();self.confidence.setRange(0,5);self.confidence.valueChanged.connect(self.confidence_changed);row.addWidget(self.confidence);self.study_button=self.button('Study this topic',self.study_topic,row);layout.addLayout(row)
         self.gamification=QCheckBox('Show study XP and activity milestones');self.gamification.setChecked(self.model.data['gamification']);self.gamification.toggled.connect(self.toggle_gamification);layout.addWidget(self.gamification)
         self.evidence=QLabel();self.evidence.setWordWrap(True);layout.addWidget(self.evidence)
         self.summary=QLabel();self.summary.setWordWrap(True);layout.addWidget(self.summary);self.add_tab(widget,'Subjects / progress')
@@ -127,10 +129,10 @@ class WorkspaceWindow(QDialog):
         previous=self.selected() if hasattr(self,'tree') else (None,None);self.refreshing=True
         self.tree.clear();chosen=None
         for subject in self.model.data['subjects']:
-            item=QTreeWidgetItem([subject['name'],str(self.model.progress(subject['id']))+'% activities']);item.setData(0,Qt.ItemDataRole.UserRole,(subject['id'],None));self.tree.addTopLevelItem(item)
+            item=QTreeWidgetItem([subject['name'],self.activity_count(subject['topics'])]);item.setData(0,Qt.ItemDataRole.UserRole,(subject['id'],None));self.tree.addTopLevelItem(item)
             if previous==(subject['id'],None):chosen=item
             for topic in subject['topics']:
-                child=QTreeWidgetItem([topic['name'],f'{len(topic.get("done",[]))}/{len(MISSIONS)} activities']);child.setData(0,Qt.ItemDataRole.UserRole,(subject['id'],topic['id']));item.addChild(child)
+                child=QTreeWidgetItem([topic['name'],self.topic_activity_count(topic)]);child.setData(0,Qt.ItemDataRole.UserRole,(subject['id'],topic['id']));item.addChild(child)
                 if previous==(subject['id'],topic['id']):chosen=child
             item.setExpanded(True)
         if chosen:self.tree.setCurrentItem(chosen)
@@ -157,11 +159,23 @@ class WorkspaceWindow(QDialog):
         cycles=sum(len(set(t.get('done',[])))==len(MISSIONS) for s in self.model.data['subjects'] for t in s.get('topics',[]))
         badges=(' Activity milestones: '+('First step' if self.model.xp else 'Not started')+(' · '+str(cycles)+' topic activity cycle(s)' if cycles else '')) if self.model.data['gamification'] else ''
         self.summary.setText(prefix+'Confidence is self-rated. Activity progress is separate from mastery.'+badges)
+    @staticmethod
+    def activity_count(topics):
+        return f'{sum(len(topic.get("done", [])) for topic in topics)} of {len(MISSIONS)*len(topics)} done'
+
+    @staticmethod
+    def topic_activity_count(topic):
+        return f'{len(topic.get("done", [])) if topic else 0}/{len(MISSIONS)} activities'
+
     def topic_changed(self,*_):
         subject,topic=self.selected();previous=self.refreshing;self.refreshing=True
+        for button in (self.rename_button,self.delete_button,self.study_button):
+            button.setEnabled(bool(subject))
+        self.subject_progress.setFormat(self.activity_count(self.model.subject(subject)['topics'] if subject else []))
         self.subject_progress.setValue(self.model.progress(subject) if subject else 0)
         record=self.model.topic(subject,topic) if subject and topic else None
         for index,box in enumerate(self.missions):box.setEnabled(record is not None);box.setChecked(bool(record and index in record.get('done',[])))
+        self.topic_progress.setFormat(self.topic_activity_count(record))
         self.topic_progress.setValue(round(100*len(record.get('done',[]))/len(MISSIONS)) if record else 0)
         attempts=[a for a in self.model.data['attempts'] if a.get('topic')==topic and topic and a.get('kind')=='quiz']
         reviewed=[a for a in attempts if a.get('key_reviewed')]
@@ -238,6 +252,11 @@ class WorkspaceWindow(QDialog):
         if study.conversation.pending or study.focus.clock.started is not None:self.message('Stop the response or pause focus before changing study topics.');return
         match=next((r for r in study.library.records if r['state'].get('subject_id')==subject and r['state'].get('topic_id')==topic and not r['state'].get('brain_note_id')),None)
         name=self.model.topic(subject,topic)['name'] if topic else self.model.subject(subject)['name']
+        if study.input.toPlainText().strip() and (match is None or match['id']!=study.library.active):
+            self.message(KEEP_TOPIC_DRAFT)
+            self.owner.open_quick_chat()
+            study.set_status(KEEP_TOPIC_DRAFT)
+            return False
         if match:study.switch_chat(match['id'])
         else:
             study.new_chat();study.library.rename(study.library.active,name[:80]);study.refresh_history()
