@@ -5,7 +5,7 @@ from datetime import datetime,time,timedelta
 from PySide6.QtCore import Qt,QDate,QDateTime,QTime,QMimeData,QTimer
 from PySide6.QtGui import QColor,QDrag,QPainter,QPen
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QFormLayout,QLabel,QPushButton,QComboBox,QSpinBox,QTabWidget,QWidget,QListWidget,QListWidgetItem,QTreeWidget,QTreeWidgetItem,QCalendarWidget,QStackedWidget,QPlainTextEdit,QLineEdit,QDateTimeEdit,QDateEdit,QTimeEdit,QDialogButtonBox,QCheckBox,QMessageBox,QFileDialog,QInputDialog,QScrollArea,QLayout,QAbstractItemView,QHeaderView,QTableWidget,QTableWidgetItem)
-from .ui.components import panel_layout
+from .ui.components import Toast, panel_layout
 from .theme import WORK_WINDOW, PanelHeader, role, workspace_card
 from .school_core import DAYS,manual_class,import_ics,meetings,catch_up_plan,apply_plan,aware,schedule_study_block
 from .brain_core import new_note,stamp
@@ -38,7 +38,7 @@ class SchoolWindow(QDialog):
         layout=panel_layout(self)
         if not embedded:layout.addWidget(PanelHeader('Study workspace','School Day','Your week at a glance.'))
         self.tabs=QTabWidget();layout.addWidget(self.tabs,1);self.build_timetable();self.build_capture();self.build_assignments();self.build_plan()
-        self.status=role(QLabel('Classes and planning stay local. New plans require review; assignment deadlines are never moved automatically.'),'status');self.status.setWordWrap(True);self.status.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.status)
+        self.status=Toast('');self.status.setWordWrap(True);self.status.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.status);self.status.setVisible(False)
         self.refresh()
         for label in self.findChildren(QLabel):label.setWordWrap(True)
         for editor in self.findChildren(QTimeEdit):editor.setDisplayFormat('HH:mm')
@@ -68,7 +68,8 @@ class SchoolWindow(QDialog):
         self.week_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.week_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.week_table.horizontalHeader().setMinimumSectionSize(60)
-        self.week_table.setMinimumHeight(288 if self.embedded else 232)
+        self.week_table.setMinimumHeight(320 if self.embedded else 290)
+        self.week_table.verticalHeader().setMinimumSectionSize(23)
         self.week_table.setWordWrap(False)
         slot_signal = self.week_table.cellClicked if self.embedded else self.week_table.cellDoubleClicked
         slot_signal.connect(self.add_at_slot)
@@ -93,6 +94,10 @@ class SchoolWindow(QDialog):
             self.week_assignments.setMaximumHeight(88)
             self.week_assignments.itemDoubleClicked.connect(self.edit_week_assignment)
             layout.addWidget(self.week_assignments)
+            from .ui.components import EmptyState
+            from .strings import NO_ASSIGNMENTS_WEEK
+            self.week_empty = EmptyState(NO_ASSIGNMENTS_WEEK, None)
+            layout.addWidget(self.week_empty)
             self.button(layout,'Import syllabus',self.owner.open_syllabus)
             layout.addWidget(card)
         layout.addWidget(role(QLabel('Class meetings'),'section'))
@@ -145,7 +150,9 @@ class SchoolWindow(QDialog):
                 first_slot=False
         today_hours=[now.hour] if now.date() in dates else []
         hours=[hour for hour,_ in slots]+today_hours
-        first=min([8,*hours])
+        self.week_open_hour = min(8, min((hour for hour, _ in slots), default=9)-1)
+        self.week_open_hour = max(0, self.week_open_hour)
+        first=min([self.week_open_hour,*hours])
         last=max([17,*hours])
         self.week_table.clearContents()
         self.week_table.setRowCount(last-first+1)
@@ -179,8 +186,8 @@ class SchoolWindow(QDialog):
                     item=QListWidgetItem(f"{due:%a %H:%M} · {task['name']}" + (' · Done' if task['done'] else ''))
                     item.setData(Qt.ItemDataRole.UserRole, task['id'])
                     self.week_assignments.addItem(item)
-            if not self.week_assignments.count():
-                self.week_assignments.addItem('No assignments due this week.')
+            self.week_assignments.setVisible(bool(self.week_assignments.count()))
+            self.week_empty.setVisible(not self.week_assignments.count())
         upcoming=sorted((b for b in blocks if aware(b['end'])>now),key=lambda b:aware(b['start']))[:3]
         self.plan_summary.setText('\n\n'.join(f'{b["name"]}\n{aware(b["start"]).astimezone():%a %H:%M} · {b["minutes"]} min' for b in upcoming) or 'No upcoming study blocks. Review a plan to schedule time around class.')
     def add_at_slot(self, row, column):
@@ -433,4 +440,12 @@ class SchoolWindow(QDialog):
         for task in self.data['tasks']:
             day=aware(task['due']).astimezone().date();fmt=QTextCharFormat();fmt.setBackground(QColor(tokens.GOLD_WASH if not task.get('done') else tokens.WASH));fmt.setForeground(QColor(tokens.INK));self.calendar.setDateTextFormat(QDate(day.year,day.month,day.day),fmt)
         self.calendar_day();self.loading=False
-    def showEvent(self,event):super().showEvent(event);self.refresh()
+    def showEvent(self,event):
+        super().showEvent(event)
+        self.refresh()
+        QTimer.singleShot(0, self.scroll_to_class_hours)
+
+    def scroll_to_class_hours(self):
+        row = self.week_open_hour-self.week_table.first_hour
+        index = self.week_table.model().index(row, 0)
+        self.week_table.scrollTo(index, QAbstractItemView.ScrollHint.PositionAtTop)

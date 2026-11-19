@@ -5,7 +5,7 @@ from PySide6.QtCore import Qt,QDateTime
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,QTabWidget,QWidget,
     QTreeWidget,QTreeWidgetItem,QListWidget,QListWidgetItem,QInputDialog,QMessageBox,QCheckBox,QProgressBar,
     QScrollArea,QLayout,QComboBox,QSpinBox,QDateTimeEdit,QDialogButtonBox,QFormLayout,QFileDialog,QPlainTextEdit,QRadioButton,QButtonGroup,QHeaderView)
-from .strings import KEEP_TOPIC_DRAFT
+from .strings import ADD_CLASS, CLASS_NAME, KEEP_TOPIC_DRAFT, progress_text
 from .ui.components import panel_layout
 from .theme import PanelHeader, role, WORK_WINDOW
 from .workspace_core import MISSIONS,parse_practice
@@ -76,7 +76,7 @@ class WorkspaceWindow(QDialog):
         if not embedded:layout.addWidget(PanelHeader('Your subjects, your pace','Workspace','Study. Practice. Come back a little stronger.'))
         self.tabs=QTabWidget();layout.addWidget(self.tabs,1)
         self.build_topics();self.build_documents();self.build_planner();self.build_practice()
-        self.status=role(QLabel('Everything stays local until you approve an AI request. Progress counts activities and practice signals, not automatic mastery.'),'status');self.status.setWordWrap(True);layout.addWidget(self.status)
+        self.status=role(QLabel(''),'status');self.status.setWordWrap(True);layout.addWidget(self.status)
         self.refresh()
     def save(self):
         self.owner.save_workspace();self.refresh_summary();self.topic_changed()
@@ -97,7 +97,7 @@ class WorkspaceWindow(QDialog):
         scroll.setWidget(widget);self.tabs.addTab(scroll,title)
 
     def build_topics(self):
-        widget=QWidget();layout=QVBoxLayout(widget);self.tree=QTreeWidget();self.tree.setHeaderLabels(['Subject / topic','Study activities']);self.tree.setAccessibleName('Subjects and topics');self.tree.header().setSectionResizeMode(0,QHeaderView.ResizeMode.Stretch);self.tree.header().setSectionResizeMode(1,QHeaderView.ResizeMode.ResizeToContents);self.tree.currentItemChanged.connect(self.topic_changed);layout.addWidget(self.tree,1)
+        widget=QWidget();layout=QVBoxLayout(widget);self.tree=QTreeWidget();self.tree.setHeaderLabels(['Class / topic','Progress']);self.tree.setAccessibleName('Classes and topics');self.tree.header().setSectionResizeMode(0,QHeaderView.ResizeMode.Stretch);self.tree.header().setSectionResizeMode(1,QHeaderView.ResizeMode.ResizeToContents);self.tree.currentItemChanged.connect(self.topic_changed);layout.addWidget(self.tree,1)
         row=QHBoxLayout();self.button('Add subject',self.add_subject,row);self.button('Add topic',self.add_topic,row);self.button('Generate topic plan…',self.generate_topics,row);self.rename_button=self.button('Rename',self.rename_topic,row);layout.addLayout(row)
         row=QHBoxLayout();self.delete_button=self.button('Delete subject / topic…',self.delete_selected,row);self.undo_button=self.button('Undo last deletion',self.undo_delete,row);self.undo_button.setEnabled(False);self.button('Course notes and videos',self.owner.open_courses,row);layout.addLayout(row)
         self.subject_progress=QProgressBar();self.subject_progress.setFormat('Subject activity progress · %p%');layout.addWidget(self.subject_progress)
@@ -169,11 +169,11 @@ class WorkspaceWindow(QDialog):
         self.summary.setText(prefix+'Confidence is self-rated. Activity progress is separate from mastery.'+badges)
     @staticmethod
     def activity_count(topics):
-        return f'{sum(len(topic.get("done", [])) for topic in topics)} of {len(MISSIONS)*len(topics)} done'
+        return progress_text(sum(len(topic.get('done', [])) for topic in topics), len(MISSIONS)*len(topics))
 
     @staticmethod
     def topic_activity_count(topic):
-        return f'{len(topic.get("done", [])) if topic else 0}/{len(MISSIONS)} activities'
+        return progress_text(len(topic.get('done', [])), len(MISSIONS)) if topic else ''
 
     def topic_changed(self,*_):
         subject,topic=self.selected();previous=self.refreshing;self.refreshing=True
@@ -183,7 +183,9 @@ class WorkspaceWindow(QDialog):
         self.subject_progress.setValue(self.model.progress(subject) if subject else 0)
         record=self.model.topic(subject,topic) if subject and topic else None
         for index,box in enumerate(self.missions):box.setEnabled(record is not None);box.setChecked(bool(record and index in record.get('done',[])))
+        self.subject_progress.setVisible(bool(self.subject_progress.format()))
         self.topic_progress.setFormat(self.topic_activity_count(record))
+        self.topic_progress.setVisible(record is not None)
         self.topic_progress.setValue(round(100*len(record.get('done',[]))/len(MISSIONS)) if record else 0)
         attempts=[a for a in self.model.data['attempts'] if a.get('topic')==topic and topic and a.get('kind')=='quiz']
         reviewed=[a for a in attempts if a.get('key_reviewed')]
@@ -234,8 +236,16 @@ class WorkspaceWindow(QDialog):
                 if study.library.active==identity:study.subject_id=subject;study.topic_id=topic
         study.persist();self.undo_operation=None;self.undo_chats=[];self.undo_button.setEnabled(False);self.save();self.refresh()
     def add_subject(self):
-        value,ok=QInputDialog.getText(self,'Add subject','Subject or project name')
-        if ok:
+        host = self.owner.home_window() if self.embedded else self
+        dialog = QInputDialog(host)
+        dialog.setWindowTitle(ADD_CLASS)
+        dialog.setLabelText(CLASS_NAME)
+        from .ui.components import role
+        accept = dialog.findChild(QDialogButtonBox)
+        if accept is not None:
+            role(accept.button(QDialogButtonBox.StandardButton.Ok), 'primary')
+        if dialog.exec():
+            value = dialog.textValue()
             try:self.model.add_subject(value);self.save();self.refresh()
             except ValueError as error:self.message(error)
     def add_topic(self):

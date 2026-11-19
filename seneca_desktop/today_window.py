@@ -2,10 +2,10 @@
 from datetime import datetime,time,timedelta
 from PySide6.QtCore import Qt,QTimer
 from PySide6.QtWidgets import QDialog,QVBoxLayout,QLabel,QPushButton,QHBoxLayout,QGridLayout,QListWidget,QListWidgetItem,QSpinBox,QScrollArea,QWidget,QLayout
-from .ui.components import PrimaryButton, SectionHeader, panel_layout
+from .ui.components import EmptyState, PrimaryButton, SectionHeader, panel_layout
 from .theme import WORK_WINDOW, PanelHeader, role, workspace_card
 from .daily_core import instant,review_queue
-from .strings import TODAY_DEADLINE,TODAY_REVIEW
+from .strings import ADD_CLASS, ADD_YOUR_CLASSES, NO_REVIEWS, NO_TOPICS_TODAY, TODAY_DEADLINE, TODAY_REVIEW
 
 
 class TodayWindow(QDialog):
@@ -31,7 +31,7 @@ class TodayWindow(QDialog):
         self.block.setWordWrap(True)
         hero_layout.addWidget(self.block)
         actions=QHBoxLayout()
-        self.resume=PrimaryButton('Resume study');self.resume.clicked.connect(self.open_next if embedded else self.resume_chat);actions.addWidget(self.resume)
+        self.resume=PrimaryButton('Resume study');self.resume.clicked.connect(self.next_action);actions.addWidget(self.resume)
         self.start=self.button('Start next study block',self.start_focus,actions)
         self.start.setVisible(not embedded)
         hero_layout.addLayout(actions)
@@ -74,7 +74,9 @@ class TodayWindow(QDialog):
         row=QHBoxLayout();row.addWidget(QLabel('Daily goal'));self.limit=QSpinBox();self.limit.setRange(1,50);self.limit.setValue(owner.workspace().data.get('review_goal',10));self.limit.valueChanged.connect(self.refresh);row.addWidget(self.limit);review_layout.addLayout(row)
         self.reviews=role(QListWidget(),'flat');self.reviews.setFixedHeight(97);self.reviews.itemDoubleClicked.connect(self.start_review);review_layout.addWidget(self.reviews)
         self.review_button=self.button('Start review',self.start_review,review_layout)
-        layout.addWidget(SectionHeader('Topics to revisit'));self.topics=QListWidget();self.topics.setFixedHeight(90);self.topics.itemDoubleClicked.connect(self.study_topic);layout.addWidget(self.topics);self.button('Study selected topic',self.study_topic,layout)
+        layout.addWidget(SectionHeader('Topics to revisit'));self.topics=QListWidget();self.topics.setFixedHeight(90);self.topics.itemDoubleClicked.connect(self.study_topic);layout.addWidget(self.topics);self.study_topic_button=self.button('Study selected topic',self.study_topic,layout)
+        self.topics_empty = EmptyState(NO_TOPICS_TODAY, None)
+        layout.addWidget(self.topics_empty)
         if not embedded:
             navigation=QGridLayout()
             navigation.setSpacing(7)
@@ -102,7 +104,7 @@ class TodayWindow(QDialog):
         near=[t for t in tasks if datetime.fromisoformat(t['due'])<=now+timedelta(days=7)]
         from .school_core import meetings
         upcoming=meetings(model.data,now,now+timedelta(days=7))
-        self.school_summary.setText((('In class · '+upcoming[0]['name']+' · until '+upcoming[0]['end'].astimezone().strftime('%H:%M')) if upcoming[0]['start']<=now else 'Next class · '+upcoming[0]['name']+' · '+upcoming[0]['start'].astimezone().strftime('%a %H:%M')) if upcoming else 'No class in the next seven days. Open School day to add or review the timetable.')
+        self.school_summary.setText((('In class · '+upcoming[0]['name']+' · until '+upcoming[0]['end'].astimezone().strftime('%H:%M')) if upcoming[0]['start']<=now else 'Next class · '+upcoming[0]['name']+' · '+upcoming[0]['start'].astimezone().strftime('%a %H:%M')) if upcoming else 'No class in the next seven days. Open Calendar to add a meeting.')
         self.deadlines.clear()
         for task in near:
             due=datetime.fromisoformat(task['due']);label=('Overdue · ' if due<now else '')+task['name']+' · '+due.astimezone().strftime('%b %d, %I:%M %p')
@@ -114,7 +116,7 @@ class TodayWindow(QDialog):
         for row in queue:
             item=QListWidgetItem(('New · ' if row['new'] else 'Due · ')+row['name']+' · '+row['prompt'].replace('\n',' ')[:100]);item.setData(Qt.ItemDataRole.UserRole,row);self.reviews.addItem(item)
         self.review_button.setEnabled(bool(queue))
-        if not queue:self.reviews.addItem('No reviews due. Add practice in Workspace, or return later.')
+        if not queue:self.reviews.addItem(NO_REVIEWS)
         self.topics.clear()
         for s in model.data['subjects']:
             for t in s['topics']:
@@ -124,10 +126,24 @@ class TodayWindow(QDialog):
             if self.topics.count()>=5:break
         records=sorted(study.library.records,key=lambda r:r['updated'],reverse=True)
         self.resume_id=records[0]['id']
-        self.resume_title.setText(records[0]['title'])
+        has_classes = bool(model.classes)
+        self.resume_title.setText(records[0]['title'] if has_classes else ADD_YOUR_CLASSES)
+        self.resume.setText('Resume study' if has_classes else ADD_CLASS)
+        self.block.setVisible(has_classes)
+        self.topics.setVisible(bool(self.topics.count()))
+        self.study_topic_button.setVisible(bool(self.topics.count()))
+        self.topics_empty.setVisible(not self.topics.count())
         counts=[f'{n} {words[n!=1]}' for n,words in [(len(near),TODAY_DEADLINE),(len(queue),TODAY_REVIEW)] if n]
         self.summary.setText(' · '.join([now.astimezone().strftime('%A, %B %d'),*counts]))
         if self.embedded:self.refresh_agenda(now, tasks, queue)
+
+    def next_action(self):
+        if not self.owner.workspace().classes:
+            self.owner.add_class()
+        elif self.embedded:
+            self.open_next()
+        else:
+            self.resume_chat()
 
     def refresh_agenda(self, now, tasks, queue):
         from .school_core import aware, meetings
@@ -154,7 +170,10 @@ class TodayWindow(QDialog):
         self.timeline.setFixedHeight(min(188, max(42, row_height * min(5,self.timeline.count()) + 16)))
         recent=[event for event in sorted(events,key=lambda event:event[0]) if event[0]>=now]
         self.next_scheduled=recent[0] if recent else None
-        if self.next_scheduled:
+        if not data["subjects"]:
+            self.resume_title.setText(ADD_YOUR_CLASSES)
+            self.resume.setText(ADD_CLASS)
+        elif self.next_scheduled:
             stamp,kind,name,identity=self.next_scheduled
             self.resume_title.setText(name)
             self.block.setText(f'{kind} · {stamp.astimezone():%H:%M}')
