@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "0.13.0",
+  "version": "0.14.0",
   "purpose": "Unsigned local integrity inventory, not proof of publisher authenticity",
   "files": {
     ".gitattributes": {
@@ -80,8 +80,8 @@
       "sha256": "e0c1b5e85baf8455aac30cc25db8aca0fd04c9407f869e44989141e070caee7a"
     },
     "PACKAGED_RELEASE_NOTES.md": {
-      "bytes": 837,
-      "sha256": "d27845d83574c901bd98e88da589739c4d9fb38c7a9cfff21f9d9ad9fa38cecc"
+      "bytes": 1153,
+      "sha256": "5d56f23de2fc20746ead11ae10f09a01cee5add707e891c91b8448b04d68d81d"
     },
     "PRODUCT_REVIEW.md": {
       "bytes": 7185,
@@ -93,7 +93,7 @@
     },
     "README.md": {
       "bytes": 39029,
-      "sha256": "6532a51bc1e2aa56fecd02cb777fae76248795090d28a526992c8c400a436ba2"
+      "sha256": "dce013182585265ca759d85350f219da9001a22c60d028864e144c136f178e8f"
     },
     "REFERENCE_REVIEW.md": {
       "bytes": 1418,
@@ -289,11 +289,11 @@
     },
     "installer/Seneca.iss": {
       "bytes": 1988,
-      "sha256": "0d6da75deb634c7b5b3d7a6a8d37c2dfbc1d61ee54b17f6569b73c3e8edbd762"
+      "sha256": "3ba0174145cbfca404212bb775972914e2b8f25c283329662905eab21a5dc87a"
     },
     "installer/version_info.txt": {
       "bytes": 739,
-      "sha256": "72927ade231ae3ef35fe9d22466c43637ca9e3562811df1982717a423550dacb"
+      "sha256": "dcd509b5bcea90d78f314b78544b35be65491cde248d7c78ac11bb3d27ada5b8"
     },
     "launch-macos.command": {
       "bytes": 102,
@@ -309,11 +309,11 @@
     },
     "package-lock.json": {
       "bytes": 14963,
-      "sha256": "4550bb5efd0d7d17f116872a964869675ababa2c60c42c52d869c2016b1c0690"
+      "sha256": "2cb3a92a410c39edfa49dc650ec93250240f0e53f59571108a87a1cc02bb470b"
     },
     "package.json": {
       "bytes": 749,
-      "sha256": "8f8d9ea0ab35c2951594540af187035921c82ade88d5689392bb3ff8f9c24076"
+      "sha256": "df62e921a24f03a38fac0ae6118e524b65abc707e036ff3cacc2208b91f29bcf"
     },
     "qa/linux-cyber-avatar-native.json": {
       "bytes": 1353,
@@ -2161,7 +2161,7 @@
     },
     "seneca_desktop/__init__.py": {
       "bytes": 89,
-      "sha256": "fd796bdb10cff4b463acc7920eccb8af9b4f9e20eadc9da415866363a98f1a79"
+      "sha256": "e0251c238fcd8e33aef78d8538ea51062caa95d50b7880f53bb2b36456f6a64d"
     },
     "seneca_desktop/__main__.py": {
       "bytes": 7811,
