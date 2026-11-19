@@ -93,6 +93,7 @@ class WorkspaceSmoke(QObject):
         self.window.today.hide()
         self.window.open_preferences()
         panel=self.window.preferences
+        panel.go_to('Companion')
         assert panel.movement.isCheckable() and not panel.movement_body.isVisible()
         from PySide6.QtWidgets import QCheckBox
         startup=next(box for box in panel.findChildren(QCheckBox) if 'when I sign in' in box.text())
@@ -241,7 +242,7 @@ class WorkspaceSmoke(QObject):
         from .daily_core import parse_syllabus,import_syllabus,review_queue
         from datetime import datetime,timezone,timedelta
         self.window.open_today();today=self.window.today;app=QApplication.instance();app.processEvents()
-        assert today.deadlines.count()>0 and isinstance(today.reviews.item(0).data(__import__('PySide6.QtCore',fromlist=['Qt']).Qt.ItemDataRole.UserRole),dict)
+        assert today.deadlines.count()>0 and today.review_count.text()
         today.resume_chat();assert self.window.home.section=='Chat' and self.study.isVisible()
         today.start_focus();assert self.study.focus.clock.started is not None and self.window.focus_task
         focus=self.study.focus.service

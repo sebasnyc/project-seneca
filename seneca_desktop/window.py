@@ -119,7 +119,7 @@ class CompanionWindow(QWidget):
         self.load_timer=QTimer(self);self.load_timer.setSingleShot(True)
         self.load_timer.timeout.connect(lambda:self._failed('Avatar startup timed out.','startup_timeout'))
         self.shortcuts=[]
-        for keys,callback in [('Ctrl+K',self.open_palette),('F1',self.open_health),('Ctrl+,',self.open_preferences),('Ctrl+Shift+P',lambda:self.set_paused(not self.user_paused)),('Ctrl+Shift+H',self.reset_position)]:
+        for keys,callback in [('Ctrl+K',self.open_home),('F1',self.open_health),('Ctrl+,',self.open_preferences),('Ctrl+Shift+P',lambda:self.set_paused(not self.user_paused)),('Ctrl+Shift+H',self.reset_position)]:
             shortcut=QShortcut(QKeySequence(keys),self);shortcut.setContext(Qt.ShortcutContext.ApplicationShortcut);shortcut.activated.connect(callback);self.shortcuts.append(shortcut)
         from .updater import Updater
         self.updater=Updater(self,automatic=profile is not None)
@@ -187,7 +187,6 @@ class CompanionWindow(QWidget):
         self.menu=QMenu(self)
         self.menu.addAction('Today',self.open_today)
         self.menu.addAction('Open chat',self.open_study)
-        self.menu.addAction('Continue studying',self.continue_studying)
         self.menu.addAction('Classes',self.open_courses)
         self.menu.addAction('Calendar',self.open_school)
         self.menu.addAction('Ask Seneca',self.open_quick_chat)
@@ -244,8 +243,8 @@ class CompanionWindow(QWidget):
             self.open_today()
 
     def open_today(self):
-        from .today_window import TodayWindow
-        if self.today is None:self.today=TodayWindow(self, embedded=True)
+        from .today_page import TodayPage
+        if self.today is None:self.today=TodayPage(self)
         self.home_window().show_page('Today', self.today)
 
     def open_teach(self):
@@ -316,8 +315,8 @@ class CompanionWindow(QWidget):
                     if not self.quiet and not self.class_quiet:self._notice('A small milestone · '+next(v for v in earned if v not in before),6)
 
     def ensure_brain(self):
-        from .brain_window import BrainWindow
-        if self.brain is None:self.brain=BrainWindow(self, embedded=True)
+        from .notes_page import NotesPane
+        if self.brain is None:self.brain=NotesPane(self, embedded=True)
         return self.brain
 
     def open_brain(self,subject=None):
@@ -325,8 +324,8 @@ class CompanionWindow(QWidget):
         self.course_view.open_linked_notes(subject)
 
     def ensure_school(self):
-        from .school_window import SchoolWindow
-        if self.school is None:self.school=SchoolWindow(self, embedded=True)
+        from .calendar_page import CalendarPage
+        if self.school is None:self.school=CalendarPage(self)
         return self.school
 
     def open_school(self):
@@ -361,9 +360,8 @@ class CompanionWindow(QWidget):
         self.show_menu_panel(self.preferences)
 
     def open_about(self):
-        from .controls import AboutWindow
-        if self.about is None:self.about=AboutWindow(self)
-        self.show_menu_panel(self.about)
+        self.open_preferences()
+        self.preferences.go_to('About & help')
 
     def add_class(self):
         view=self.ensure_workspace()
@@ -416,8 +414,9 @@ class CompanionWindow(QWidget):
         if len(urls)!=1 or not urls[0].isLocalFile():return
         path=urls[0].toLocalFile()
         if Path(path).suffix.lower() not in {'.pdf','.pptx','.txt','.md'}:return
-        event.acceptProposedAction();self.open_workspace(1)
-        QTimer.singleShot(0,lambda:self.workspace_view.import_document(path))
+        event.acceptProposedAction();self.open_courses()
+        self.course_view.choose_section('Files')
+        QTimer.singleShot(0,lambda:self.course_view.import_file(path))
 
     def ensure_workspace(self):
         from .workspace_window import WorkspaceWindow
@@ -433,8 +432,8 @@ class CompanionWindow(QWidget):
 
     def open_courses(self):
         if self.profile:self.profile.put('last_study_place','courses')
-        from .course_window import CourseWindow
-        if self.course_view is None:self.course_view=CourseWindow(self, embedded=True)
+        from .classes_page import ClassesPage
+        if self.course_view is None:self.course_view=ClassesPage(self)
         self.course_view.refresh()
         self.home_window().show_page('Classes', self.course_view)
 
@@ -480,6 +479,18 @@ class CompanionWindow(QWidget):
             if seconds<=900:task['notified']=True;due.append(task['name'])
         if due:self.save_workspace();self.notify_local('Seneca · Assignment reminder','Due soon or overdue: '+', '.join(due[:3])+('…' if len(due)>3 else ''))
 
+    def start_study_block(self):
+        study = self.ensure_study()
+        if study.focus.clock.started is not None:
+            return
+        plan = self.workspace().daily_plan(25)
+        block = plan[0] if plan else None
+        from .workspace_core import key
+        study.focus.service.configure(block['minutes'] if block else 25)
+        if block:
+            self.focus_task = {**block, 'id': key()}
+        study.focus.toggle()
+
     def record_focus(self):
         if not self.study:return
         from datetime import datetime,timezone
@@ -516,9 +527,8 @@ class CompanionWindow(QWidget):
         self.controls.activateWindow()
 
     def open_updates(self):
-        from .update_window import UpdateWindow
-        if self.updates is None:self.updates=UpdateWindow(self)
-        restore_window(self.updates)
+        self.open_preferences()
+        self.preferences.go_to('Updates')
 
     def open_health(self):
         from .health_window import HealthWindow

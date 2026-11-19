@@ -1,6 +1,6 @@
 """A small launcher, grouped preferences and a separate support panel."""
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QDialog,QVBoxLayout,QLabel,QCheckBox,QHBoxLayout,QPushButton,QComboBox,QGroupBox,QScrollArea,QWidget,QTabWidget,QLayout,QToolButton)
+from PySide6.QtCore import Qt, QTime
+from PySide6.QtWidgets import (QDialog,QVBoxLayout,QLabel,QCheckBox,QHBoxLayout,QPushButton,QComboBox,QGroupBox,QScrollArea,QWidget,QTabWidget,QLayout,QToolButton,QSpinBox,QTimeEdit,QFormLayout,QListWidget)
 from .ui.components import panel_layout
 from .theme import PanelHeader, role, WORK_WINDOW
 from .strings import STARTUP_UNAVAILABLE
@@ -49,16 +49,44 @@ class ControlsWindow(QDialog):
 class PreferencesWindow(QDialog):
     def __init__(self,owner):
         super().__init__(owner,WORK_WINDOW);self.owner=owner
-        self.setWindowTitle('Seneca · Settings');self.resize(570,640);self.setMinimumSize(430,360)
+        self.setWindowTitle('Seneca · Settings');self.resize(730,570);self.setMinimumSize(470,360)
         layout=panel_layout(self);layout.addWidget(PanelHeader('Settings','Settings',''))
-        self.tabs=QTabWidget();layout.addWidget(self.tabs,1)
+        self.tabs = QTabWidget()
+        self.tabs.tabBar().hide()
+        self.sections = QListWidget()
+        self.sections.setAccessibleName('Settings sections')
+        self.sections.setFixedWidth(158)
+        row = QHBoxLayout()
+        row.addWidget(self.sections)
+        row.addWidget(self.tabs, 1)
+        layout.addLayout(row, 1)
+        self.sections.currentRowChanged.connect(self.tabs.setCurrentIndex)
+        self.tabs.currentChanged.connect(self.sections.setCurrentRow)
+        general = self.page('General')
+        toggle(general, 'Launch Seneca when I sign in', owner.startup_action)
+        if not owner.startup_action.isEnabled():
+            general.addWidget(role(QLabel(STARTUP_UNAVAILABLE), 'muted'))
+        from .daily_extras import apply_scale
+        profile_data = owner.profile.data if owner.profile else {}
+        self.scale = QSpinBox()
+        self.scale.setAccessibleName('Text size')
+        self.scale.setRange(90, 150)
+        self.scale.setSuffix('%')
+        self.scale.setValue(profile_data.get('interface_scale', 100))
+
+        def scale_changed(value):
+            apply_scale(value)
+            if owner.profile:
+                owner.profile.put('interface_scale', value)
+
+        self.scale.valueChanged.connect(scale_changed)
+        form = QFormLayout()
+        form.addRow('Text size', self.scale)
+        general.addLayout(form)
+        general.addStretch()
         companion=self.page('Companion')
         self.quiet_box=QCheckBox('Quiet Study');self.quiet_box.setToolTip('Temporarily mute companion sounds and reminders, and pause roaming and pointer tracking.');self.quiet_box.setChecked(owner.quiet);self.quiet_box.toggled.connect(owner.set_quiet);companion.addWidget(self.quiet_box)
-        for name,action in [('Gentle sounds',owner.sound_action),('Pause motion',owner.pause_action),('Always on top',owner.top_action),('Launch Seneca when I sign in',owner.startup_action),('Assignment reminders',owner.reminder_action)]:toggle(companion,name,action)
-        if not owner.startup_action.isEnabled():
-            companion.addWidget(role(QLabel(STARTUP_UNAVAILABLE), 'muted'))
-        button(companion,'Text size, reduced motion && quiet hours',owner.open_comfort)
-        button(companion,'Personal touches',owner.open_personal)
+        for name,action in [('Gentle sounds',owner.sound_action),('Pause motion',owner.pause_action),('Always on top',owner.top_action)]:toggle(companion,name,action)
         self.movement=role(QToolButton(),'expander')
         self.movement.setText('Movement and advanced controls')
         self.movement.setCheckable(True)
@@ -83,24 +111,89 @@ class PreferencesWindow(QDialog):
         companion.addWidget(self.movement)
         companion.addWidget(self.movement_body)
         companion.addStretch()
-        ai=self.page('AI && Voice');note=QLabel('Choose your tutor and voice connections here. Opening settings does not send a request or turn on the microphone.');note.setWordWrap(True);ai.addWidget(note)
-        button(ai,'AI tutor connection',lambda:owner.ensure_study().open_connections())
-        button(ai,'Microphone, transcription and speakers',lambda:owner.ensure_study().open_voice())
+        self.notifications = self.page('Notifications')
+        toggle(self.notifications, 'Assignment reminders', owner.reminder_action)
+        quiet_hours = QCheckBox('Quiet hours')
+        quiet_hours.setChecked(profile_data.get('quiet_hours_enabled', False))
+        start = QTimeEdit(QTime(profile_data.get('quiet_hours_start', 22), 0))
+        end = QTimeEdit(QTime(profile_data.get('quiet_hours_end', 8), 0))
+        start.setDisplayFormat('HH:00')
+        end.setDisplayFormat('HH:00')
+
+        def save_quiet_hours():
+            if owner.profile:
+                for key, value in [('quiet_hours_enabled', quiet_hours.isChecked()),
+                                   ('quiet_hours_start', start.time().hour()), ('quiet_hours_end', end.time().hour())]:
+                    owner.profile.put(key, value)
+
+        quiet_hours.toggled.connect(save_quiet_hours)
+        start.timeChanged.connect(save_quiet_hours)
+        end.timeChanged.connect(save_quiet_hours)
+        self.notifications.addWidget(quiet_hours)
+        quiet_form = QFormLayout()
+        quiet_form.addRow('Starts', start)
+        quiet_form.addRow('Ends', end)
+        self.notifications.addLayout(quiet_form)
+        self.notifications.addStretch()
+
+        self.study = self.page('Study')
+        self.review_goal = QSpinBox()
+        self.review_goal.setAccessibleName('Daily review goal')
+        self.review_goal.setRange(1, 50)
+        self.review_goal.setValue(owner.workspace().data['review_goal'])
+
+        def save_review_goal(value):
+            owner.workspace().data['review_goal'] = value
+            owner.save_workspace()
+
+        self.review_goal.valueChanged.connect(save_review_goal)
+        goal = QFormLayout()
+        goal.addRow('Daily review goal', self.review_goal)
+        self.study.addLayout(goal)
+        self.study.addStretch()
+        ai = self.page('AI')
+        button(ai, 'AI tutor connection', lambda: owner.ensure_study().open_connections())
         ai.addStretch()
-        privacy=self.page('Privacy && Data');note=QLabel('Your saved connections and study work stay on this PC. Review cloud-sharing choices and keep a backup here.');note.setWordWrap(True);privacy.addWidget(note)
-        button(privacy,'Privacy && cloud-sharing controls',owner.open_privacy)
-        button(privacy,'Backup && restore',owner.open_backup)
-        button(privacy,'Encrypted sync',lambda:owner.open_pilot(page=3))
-        if owner.profile:
-            saved=QLabel(owner.profile.message);saved.setWordWrap(True);privacy.addWidget(saved);owner.profile.changed.connect(saved.setText)
-        privacy.addStretch()
-        row=QHBoxLayout();button(row,'Help && About',owner.open_about);button(row,'Back',self.close);layout.addLayout(row)
+        voice = self.page('Voice')
+        button(voice, 'Microphone, transcription and speakers', lambda: owner.ensure_study().open_voice())
+        voice.addStretch()
+
+        self.privacy = self.page('Privacy && backup')
+        note = QLabel('Your study data is saved on this device. Review the text shared with your cloud tutor before sending.')
+        note.setWordWrap(True)
+        self.privacy.addWidget(note)
+        button(self.privacy, 'Cloud-sharing controls', owner.open_privacy)
+        button(self.privacy, 'Backup && restore', owner.open_backup)
+        self.privacy.addStretch()
+
+        updates = self.page('Updates')
+        from .update_window import UpdateWindow
+        owner.updates = UpdateWindow(owner, embedded=True)
+        updates.addWidget(owner.updates)
+        self.help = self.page('About && help')
+        from . import __version__
+        about = QLabel(f'Seneca {__version__}\nBy Sebastian Canales, Seneca’s artist and art rights holder.')
+        about.setWordWrap(True)
+        self.help.addWidget(about)
+        for name, action in [('Report a problem', owner.open_reports), ('Diagnostics', owner.open_health),
+                             ('Setup guide', owner.open_setup), ('Retry avatar', owner.retry)]:
+            button(self.help, name, action)
+        self.help.addStretch()
         self.tabs.currentChanged.connect(self.remember)
-        if owner.profile:self.tabs.setCurrentIndex(max(0,min(2,owner.profile.data.get('settings_page',0))))
+        self.sections.setCurrentRow(0)
+        if owner.profile:
+            self.go_to(owner.profile.data.get('settings_section', 'General'))
+
+    def go_to(self, title):
+        for index in range(self.tabs.count()):
+            if self.tabs.tabText(index).replace('&&', '&') == title:
+                self.tabs.setCurrentIndex(index)
+                break
+
     def page(self,title):
-        scroll=QScrollArea();scroll.setWidgetResizable(True);body=QWidget();body.setObjectName('settingsContent');scroll.setWidget(body);layout=QVBoxLayout(body);layout.setSpacing(12);layout.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize);self.tabs.addTab(scroll,title);return layout
+        scroll=QScrollArea();scroll.setWidgetResizable(True);body=QWidget();body.setObjectName('settingsContent');scroll.setWidget(body);layout=QVBoxLayout(body);layout.setSpacing(12);layout.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize);self.sections.addItem(title.replace('&&', '&'));self.tabs.addTab(scroll,title);return layout
     def remember(self,index):
-        if self.owner.profile:self.owner.profile.put('settings_page',index)
+        if self.owner.profile:self.owner.profile.put('settings_section',self.tabs.tabText(index).replace('&&','&'))
 
 
 class AboutWindow(QDialog):

@@ -1,0 +1,209 @@
+"""The student's next action, timeline, deadlines and review in Home."""
+from datetime import datetime, time, timedelta
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtGui import QColor
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QPushButton, QScrollArea, QVBoxLayout, QWidget
+from .daily_core import review_queue
+from .school_core import meetings, aware
+from .strings import ADD_CLASS, ADD_YOUR_CLASSES
+from .theme import workspace_card, role
+from .ui import tokens
+from .ui.components import EmptyState, PrimaryButton, panel_layout
+
+
+def next_up(data, now):
+    if not data['subjects']:
+        return ADD_YOUR_CLASSES, ADD_CLASS, 'class'
+    upcoming = meetings(data, now, now + timedelta(minutes=60, seconds=1))
+    lesson = next((row for row in upcoming if row['start'] > now), None)
+    if lesson:
+        return 'Get ready for ' + lesson['name'], 'Open calendar', 'calendar'
+    due = sum(not row['new'] for row in review_queue(data, now))
+    if due:
+        return f'Review {due} ' + ('question' if due == 1 else 'questions'), 'Review now', 'review'
+    return 'Start a 25-minute study block', 'Start study block', 'focus'
+
+
+class TodayPage(QWidget):
+    def __init__(self, owner):
+        super().__init__()
+        self.owner = owner
+        self.alternative = False
+        shell = QVBoxLayout(self)
+        shell.setContentsMargins(0, 0, 0, 0)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        shell.addWidget(scroll)
+        content = QWidget()
+        content.setObjectName('settingsContent')
+        scroll.setWidget(content)
+        layout = panel_layout(content, compact=True)
+
+        self.summary = role(QLabel(), 'date')
+        layout.addWidget(self.summary)
+        card, body = workspace_card('Next up', 'resume')
+        self.resume_title = self.label(body)
+        actions = QHBoxLayout()
+        self.resume = PrimaryButton('')
+        self.resume.clicked.connect(self.open_next)
+        actions.addWidget(self.resume)
+        alternative = QPushButton('Something else')
+        alternative.setFlat(True)
+        alternative.clicked.connect(self.switch_suggestion)
+        actions.addWidget(alternative)
+        actions.addStretch()
+        body.addLayout(actions)
+        layout.addWidget(card)
+
+        card, body = workspace_card('Today’s timeline')
+        self.timeline, self.timeline_empty = self.list_and_empty(body, 'Nothing scheduled today.')
+        self.timeline.itemActivated.connect(self.open_timeline)
+        layout.addWidget(card)
+
+        row = QHBoxLayout()
+        card, body = workspace_card('Due soon')
+        self.deadlines, self.deadlines_empty = self.list_and_empty(body, 'Nothing due in the next seven days.')
+        self.deadlines.itemActivated.connect(self.open_deadline)
+        row.addWidget(card, 1)
+        card, body = workspace_card('Tonight’s review')
+        self.review_count = self.label(body)
+        self.review_button = QPushButton('Review now')
+        self.review_button.clicked.connect(self.start_review)
+        body.addWidget(self.review_button)
+        row.addWidget(card, 1)
+        layout.addLayout(row)
+        layout.addStretch()
+        self.content_layout = layout
+
+        self.timer = QTimer(self)
+        self.timer.setInterval(60000)
+        self.timer.timeout.connect(self.refresh)
+
+    def label(self, layout):
+        label = role(QLabel(), 'reading')
+        label.setTextFormat(Qt.TextFormat.PlainText)
+        label.setWordWrap(True)
+        layout.addWidget(label)
+        return label
+
+    def list_and_empty(self, body, text):
+        items = role(QListWidget(), 'flat')
+        items.setMaximumHeight(132)
+        items.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        body.addWidget(items)
+        empty = EmptyState(text, None)
+        body.addWidget(empty)
+        return items, empty
+
+    def open_next(self):
+        action = {'class': self.owner.add_class, 'calendar': self.owner.open_school,
+                  'review': self.start_review, 'focus': self.start_focus, 'chat': self.owner.open_study}
+        action[self.next_action]()
+
+    def switch_suggestion(self):
+        self.alternative = not self.alternative
+        self.refresh()
+
+    def resume_chat(self):
+        self.owner.open_study()
+
+    def start_focus(self):
+        self.owner.start_study_block()
+
+    def open_assignment(self, identity):
+        self.owner.open_school()
+        school = self.owner.school
+        school.tabs.setCurrentWidget(school.assignment_page)
+        school.mode.setCurrentIndex(0)
+        for index in range(school.tasks.topLevelItemCount()):
+            item = school.tasks.topLevelItem(index)
+            if item.data(0, Qt.ItemDataRole.UserRole) == identity:
+                school.tasks.setCurrentItem(item)
+                school.tasks.scrollToItem(item)
+                break
+
+    def open_deadline(self, item):
+        self.open_assignment(item.data(Qt.ItemDataRole.UserRole))
+
+    def open_timeline(self, item):
+        action, ref = item.data(Qt.ItemDataRole.UserRole)
+        if action == 'assignment':
+            self.open_assignment(ref)
+        elif action == 'review':
+            self.start_review()
+        else:
+            self.owner.open_school()
+
+    def start_review(self):
+        row = next((row for row in self.queue if not row['new']), None)
+        if row is None:
+            return
+        model = self.owner.workspace()
+        deck = next((deck for deck in model.data['decks'] if deck['id'] == row['deck']), None)
+        if deck:
+            from .workspace_window import PracticeSession
+            self.practice = PracticeSession(model, deck, self.owner.save_workspace, self, [row['index']])
+            self.practice.finished.connect(self.refresh)
+            self.practice.show()
+
+    def refresh(self):
+        now = datetime.now().astimezone()
+        data = self.owner.workspace().data
+        self.summary.setText(now.strftime('%A, %B %d'))
+        title, button, self.next_action = next_up(data, now)
+        if self.alternative and data['subjects']:
+            title, button, self.next_action = 'Continue a conversation', 'Open Chat', 'chat'
+        self.resume_title.setText(title)
+        self.resume.setText(button)
+        self.queue = review_queue(data, now)
+        count = sum(not row['new'] for row in self.queue)
+        self.review_count.setText(f'{count} due' if count else 'You’re caught up.')
+        self.review_button.setEnabled(bool(count))
+
+        start = datetime.combine(now.date(), time.min).astimezone()
+        end = datetime.combine(now.date()+timedelta(days=1), time.min).astimezone()
+        due = sorted((task for task in data['tasks'] if not task.get('done') and not task.get('deadline_cancelled')),
+                     key=lambda task: aware(task['due']))
+        near = [task for task in due if aware(task['due']) <= now+timedelta(days=7)][:4]
+        self.deadlines.clear()
+        for task in near:
+            deadline = aware(task['due']).astimezone()
+            item = QListWidgetItem(f"{task['name']} · {deadline:%a %b %d, %H:%M}")
+            item.setData(Qt.ItemDataRole.UserRole, task['id'])
+            self.deadlines.addItem(item)
+        self.deadlines.setVisible(bool(near))
+        self.deadlines_empty.setVisible(not near)
+
+        events = [(row['start'], row['end'], row['name'], 'class', row['class']) for row in meetings(data, start, end)]
+        for block in data.get('school_blocks', []):
+            begins, ends = aware(block['start']), aware(block['end'])
+            if start <= begins < end:
+                events.append((begins, ends, block['name'], 'block', block['id']))
+        for task in due:
+            deadline = aware(task['due'])
+            if start <= deadline < end:
+                events.append((deadline, deadline, task['name'], 'assignment', task['id']))
+        if count:
+            review = datetime.combine(now.date(), time(20)).astimezone()
+            events.append((review, review+timedelta(minutes=15), 'Night review', 'review', None))
+        self.timeline.clear()
+        for begins, ends, name, action, ref in sorted(events):
+            item = QListWidgetItem(f'{begins.astimezone():%H:%M} · {name}')
+            item.setData(Qt.ItemDataRole.UserRole, (action, ref))
+            if ends < now:
+                item.setForeground(QColor(tokens.MUTED))
+            elif begins <= now < ends:
+                item.setBackground(QColor(tokens.TEAL_WASH))
+            item.setToolTip(item.text())
+            self.timeline.addItem(item)
+        self.timeline.setVisible(bool(events))
+        self.timeline_empty.setVisible(not events)
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self.refresh()
+        self.timer.start()
+
+    def hideEvent(self, event):
+        self.timer.stop()
+        super().hideEvent(event)

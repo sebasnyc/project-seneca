@@ -2,7 +2,7 @@
 from datetime import datetime
 from copy import deepcopy
 from PySide6.QtCore import Qt,QDateTime
-from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QComboBox,QPushButton,QTabWidget,QWidget,QPlainTextEdit,QListWidget,QListWidgetItem,QInputDialog,QMessageBox,QFileDialog,QDateTimeEdit,QSpinBox,QFormLayout,QDialogButtonBox,QCheckBox,QScrollArea,QLayout,QToolButton,QMenu)
+from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QComboBox,QPushButton,QTabWidget,QWidget,QPlainTextEdit,QListWidget,QListWidgetItem,QInputDialog,QMessageBox,QFileDialog,QDateTimeEdit,QSpinBox,QFormLayout,QDialogButtonBox,QCheckBox,QScrollArea,QLayout,QToolButton,QMenu,QLineEdit)
 from .ui.components import Toast, EmptyState, SecondaryButton, Sidebar, panel_layout
 from .strings import ADD_CLASS, NO_CLASSES, NO_TOPICS
 from .theme import PanelHeader, role, WORK_WINDOW, workspace_card
@@ -10,12 +10,10 @@ from .workspace_core import MISSIONS,key,text
 from .course_core import LEVELS,APPROACHES,make_revision,study_pack
 
 
-class CourseWindow(QDialog):
-    def __init__(self, owner, *, embedded=False):
-        super().__init__(owner, Qt.WindowType.Widget if embedded else WORK_WINDOW);self.owner=owner;self.loading=False;self.player=None;self.lookup=None
+class ClassesPage(QWidget):
+    def __init__(self, owner, *, embedded=True):
+        super().__init__();self.owner=owner;self.loading=False;self.player=None;self.lookup=None
         self.embedded=embedded
-        self.setWindowTitle('Seneca · My courses');self.resize(900,760);
-        if not embedded:self.setMinimumSize(600,450)
         if embedded:
             columns=QHBoxLayout(self)
             columns.setContentsMargins(8,8,8,8)
@@ -28,7 +26,7 @@ class CourseWindow(QDialog):
             self.class_list.setAccessibleName('Your classes')
             self.class_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
             picker.addWidget(self.class_list,1)
-            self.sidebar_add=self.button('Add class',owner.add_class,picker)
+            self.sidebar_add=self.button('+ Add a class',owner.add_class,picker)
             columns.addWidget(self.class_sidebar)
             content=QWidget()
             layout=QVBoxLayout(content)
@@ -37,58 +35,41 @@ class CourseWindow(QDialog):
         else:
             layout=panel_layout(self)
             layout.addWidget(PanelHeader('A place for your learning','Courses','Continue at your own pace.'))
-        row=QHBoxLayout();self.courses=QComboBox();self.courses.setAccessibleName('Saved courses');self.courses.currentIndexChanged.connect(self.select_course);row.addWidget(self.courses,1)
-        self.topics=QComboBox();self.topics.setAccessibleName('Course topic');self.topics.currentIndexChanged.connect(self.select_topic);row.addWidget(self.topics,1);layout.addLayout(row)
+        row=QHBoxLayout();self.courses=QComboBox();self.courses.setAccessibleName('Saved classes');self.courses.currentIndexChanged.connect(self.select_course);row.addWidget(self.courses,1)
+        self.topics=QComboBox();self.topics.setAccessibleName('Class topic');self.topics.currentIndexChanged.connect(self.select_topic);row.addWidget(self.topics,1);layout.addLayout(row)
         if embedded:
             self.add_class_toolbar=self.button('Add class', owner.add_class, row)
         else:
             row=QHBoxLayout();self.button('Today',owner.open_today,row);self.button('Ask Seneca',lambda:self.template('Help me understand'),row);self.button('Continue studying',self.continue_study,row);self.button('Review',self.review,row);layout.addLayout(row)
         self.courses.setPlaceholderText(NO_CLASSES)
         self.topics.setPlaceholderText(NO_TOPICS)
-        self.empty_class=EmptyState(NO_CLASSES, (ADD_CLASS, owner.add_class))
+        self.empty_class=EmptyState('Add your first class', (ADD_CLASS, owner.add_class))
         layout.addWidget(self.empty_class)
         self.tabs=QTabWidget();layout.addWidget(self.tabs,1)
         if embedded:self.build_class_sections()
         self.build_notes();self.build_videos();self.build_practice();self.build_plan();self.build_scratch();self.build_terms()
-        row=QHBoxLayout()
-        if embedded:
-            self.button('Manage classes and topics',owner.open_workspace,row)
-        else:
-            self.button('Manage classes && study material',owner.open_workspace,row)
-        more=QToolButton();more.setText('Course actions');more.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup);menu=QMenu(more)
-        for name,callback in [('Import syllabus',owner.open_syllabus),('Export revision pack',self.export_revision),('Share study pack',self.export_pack)]:menu.addAction(name,callback)
-        menu.addAction('Adaptive course path',lambda:self.owner.open_learning('path',*self.selection()))
-        menu.addAction('Learning gaps',lambda:self.owner.open_learning('gaps',*self.selection()))
-        menu.addAction('Concept lab',lambda:self.owner.open_learning('lab',*self.selection()))
-        menu.addAction('Writing studio',lambda:self.owner.open_learning('writing',*self.selection()))
-        menu.addAction('Mock exam',lambda:self.owner.open_pilot(self.selection()[0]))
-        menu.addAction('Research library',lambda:self.owner.open_pilot(self.selection()[0],1))
-        menu.addAction('Deadline inbox',lambda:self.owner.open_pilot(self.selection()[0],2))
-        more.setMenu(menu);row.addWidget(more);layout.addLayout(row)
         if embedded:
             self.class_list.currentRowChanged.connect(self.courses.setCurrentIndex)
-            self.section_pages['Notes'].setCurrentIndex(0)
             self.tabs.currentChanged.connect(lambda _index:self.refresh_linked_notes())
         self.tabs.currentChanged.connect(self.remember_tab)
         self.status=Toast('');self.status.setWordWrap(True);self.status.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.status);self.status.setVisible(False)
     def button(self,name,callback,layout):
         b=SecondaryButton(name);b.clicked.connect(callback);layout.addWidget(b);return b
-    def page(self,title):
-        page=QWidget();layout=QVBoxLayout(page);layout.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
-        scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(page)
-        if self.embedded:
-            section = {'Notes':'Notes','Videos':'Files','Practice':'Practice',
-                       'Plan':'Overview','Scratchpad':'Overview','Glossary':'Notes'}[title]
-            if section == 'Practice':
-                self.section_pages[section].addWidget(scroll)
-            else:
-                label = {'Notes':'Class notes','Plan':'Study plan'}.get(title,title)
-                if title == 'Notes':
-                    self.section_pages[section].insertTab(0,scroll,label)
-                else:
-                    self.section_pages[section].addTab(scroll,label)
-        else:
-            self.tabs.addTab(scroll,title)
+    def page(self, title):
+        page = QWidget()
+        layout = panel_layout(page, compact=True)
+        section = {'Notes': 'Notes', 'Videos': 'Files', 'Practice': 'Practice',
+                   'Plan': 'Overview', 'Scratchpad': 'Overview', 'Glossary': 'Notes'}[title]
+        holder = self.section_pages[section]
+        if title in {'Notes', 'Glossary', 'Scratchpad', 'Plan'}:
+            label = {'Notes': 'Earlier class notes', 'Plan': 'Study plan'}.get(title, title)
+            toggle = QToolButton()
+            toggle.setText(label)
+            toggle.setCheckable(True)
+            toggle.toggled.connect(page.setVisible)
+            holder.addWidget(toggle)
+            page.hide()
+        holder.addWidget(page, 1 if title == 'Practice' else 0)
         return layout
 
     def build_class_sections(self):
@@ -97,25 +78,32 @@ class CourseWindow(QDialog):
         self.linked_notes_layout = QVBoxLayout(self.linked_notes_page)
         self.linked_notes_layout.setContentsMargins(0,0,0,0)
         for name in ('Overview','Notes','Files','Assignments','Practice'):
-            if name in ('Overview','Notes','Files'):
-                pages = QTabWidget()
-                self.tabs.addTab(pages,name)
-                self.section_pages[name] = pages
+            content = QWidget()
+            content.setObjectName('settingsContent')
+            layout = panel_layout(content, compact=True)
+            self.section_pages[name] = layout
+            if name == 'Notes':
+                self.tabs.addTab(content, name)
+                layout.addWidget(self.linked_notes_page, 1)
             else:
-                page = QWidget()
-                self.section_pages[name] = QVBoxLayout(page)
-                self.tabs.addTab(page,name)
+                scroll = QScrollArea()
+                scroll.setWidgetResizable(True)
+                scroll.setWidget(content)
+                self.tabs.addTab(scroll, name)
+                if name == 'Overview':
+                    self.overview_scroll = scroll
 
-        overview = QWidget()
-        layout = panel_layout(overview)
-        layout.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
+        layout = self.section_pages['Overview']
+        self.meeting_times = QLabel()
+        self.meeting_times.setTextFormat(Qt.TextFormat.PlainText)
         self.class_summary = role(QLabel(), 'title')
         self.class_summary.setWordWrap(True)
         self.class_summary.setTextFormat(Qt.TextFormat.PlainText)
         layout.addWidget(self.class_summary)
+        layout.addWidget(self.meeting_times)
         actions = QHBoxLayout()
         self.ask_class_button=self.button('Ask about this class', lambda:self.template('Help me understand'), actions)
-        self.resume_class_button=self.button('Continue studying',self.continue_study,actions)
+        self.resume_class_button=self.button('Practice 5 problems',self.practice_five,actions)
         role(self.resume_class_button,'primary')
         layout.addLayout(actions)
         for title, field in [('Last time','last_time'),('Due next','due_next'),('Study activity','class_activity')]:
@@ -126,24 +114,33 @@ class CourseWindow(QDialog):
             body.addWidget(value)
             setattr(self,field,value)
             layout.addWidget(card)
-        layout.addStretch()
-        self.overview_scroll=QScrollArea()
-        self.overview_scroll.setWidgetResizable(True)
-        self.overview_scroll.setWidget(overview)
-        self.section_pages['Overview'].addTab(self.overview_scroll,'Class overview')
-
-        notes = self.section_pages['Notes']
-        notes.addTab(self.linked_notes_page,'Linked notes')
-        notes.currentChanged.connect(lambda _index:self.refresh_linked_notes())
-
-        files = QWidget()
-        layout = panel_layout(files)
+        self.topic_list = QListWidget()
+        self.topic_list.setAccessibleName('Topics in this class')
+        self.topic_list.setMaximumHeight(160)
+        layout.addWidget(role(QLabel('Topics'), 'section'))
+        layout.addWidget(self.topic_list)
+        row = QHBoxLayout()
+        self.topic_input = QLineEdit()
+        self.topic_input.setPlaceholderText('Topic name')
+        self.topic_input.setAccessibleName('Topic name')
+        self.topic_input.setMaxLength(120)
+        self.topic_input.returnPressed.connect(self.add_inline_topic)
+        row.addWidget(self.topic_input, 1)
+        self.button('Add topic', self.add_inline_topic, row)
+        self.button('Rename', self.rename_inline_topic, row)
+        self.button('Delete', self.delete_inline_topic, row)
+        self.button('Move up', self.reorder_topic, row)
+        layout.addLayout(row)
+        self.topic_list.currentItemChanged.connect(lambda item, _: self.topic_input.setText(item.data(Qt.ItemDataRole.UserRole+1) if item else ''))
+        layout = self.section_pages['Files']
         self.documents = QListWidget()
         self.documents.setAccessibleName('Class snapshots')
         self.documents.itemDoubleClicked.connect(self.preview_class_document)
         layout.addWidget(self.documents, 1)
-        self.button('Manage files and citations', self.open_files, layout)
-        self.section_pages['Files'].addTab(files,'Snapshots')
+        row = QHBoxLayout()
+        self.button('Add file…', self.import_file, row)
+        self.button('Attach checked files to Chat', self.attach_files, row)
+        layout.addLayout(row)
 
         layout = self.section_pages['Assignments']
         self.assignments = QListWidget()
@@ -164,9 +161,7 @@ class CourseWindow(QDialog):
                 break
 
     def refresh_linked_notes(self):
-        if self.tabs.currentWidget() is not self.section_pages['Notes']:
-            return
-        if self.section_pages['Notes'].currentWidget() is not self.linked_notes_page:
+        if self.tabs.tabText(self.tabs.currentIndex()) != 'Notes':
             return
         brain = self.owner.ensure_brain()
         if self.linked_notes_layout.indexOf(brain) < 0:
@@ -180,18 +175,59 @@ class CourseWindow(QDialog):
         index = self.courses.findData(subject)
         if index >= 0:self.courses.setCurrentIndex(index)
         self.choose_section('Notes')
-        self.section_pages['Notes'].setCurrentWidget(self.linked_notes_page)
         self.refresh_linked_notes()
         return self.owner.brain
 
-    def preview_class_document(self,item):
-        identity=item.data(Qt.ItemDataRole.UserRole)
-        if identity:self.owner.ensure_workspace().preview_document_id(identity)
+    def preview_class_document(self, item):
+        identity = item.data(Qt.ItemDataRole.UserRole)
+        document = next((doc for doc in self.owner.workspace().data['documents'] if doc['id'] == identity), None)
+        if document:
+            dialog = QDialog(self)
+            dialog.setWindowTitle(document['name'])
+            dialog.resize(620, 540)
+            layout = panel_layout(dialog)
+            text_view = QPlainTextEdit()
+            text_view.setReadOnly(True)
+            text_view.setPlainText('\n\n'.join(page['label']+'\n'+page['text'] for page in document['pages']))
+            layout.addWidget(text_view, 1)
+            self.button('Done', dialog.accept, layout)
+            dialog.exec()
 
-    def open_files(self):
-        subject, topic = self.selection()
-        if subject:
-            self.owner.open_workspace(1, class_scope=(subject,topic))
+    def chosen_files(self):
+        return [self.documents.item(index).data(Qt.ItemDataRole.UserRole)
+                for index in range(self.documents.count())
+                if self.documents.item(index).checkState() == Qt.CheckState.Checked]
+
+    def attach_files(self):
+        subject, _ = self.selection()
+        study = self.owner.ensure_study()
+        files = self.chosen_files()
+        if not study.select_class_context(subject):
+            return
+        study.source_ids = files
+        study.persist()
+        study.refresh_source_chips()
+        self.owner.open_study()
+
+    def import_file(self, path=None):
+        if not isinstance(path, str):
+            path, _ = QFileDialog.getOpenFileName(self, 'Add study file', '', 'Study documents (*.pdf *.pptx *.txt *.md)')
+        if not path:
+            return
+        from .document_window import DocumentImport
+        try:
+            dialog = DocumentImport(path, self)
+            if dialog.exec() != QDialog.DialogCode.Accepted or dialog.document is None:
+                return
+            subject, topic = self.selection()
+            dialog.document.update(subject=subject, topic=topic)
+            self.owner.workspace().add_document(dialog.document)
+        except (ValueError, OSError) as error:
+            self.status.setText(str(error))
+            return
+        self.owner.save_workspace()
+        self.refresh_class_details()
+        self.status.setText('File added.')
 
     def update_assignment_buttons(self, *_):
         self.add_assignment_button.setEnabled(bool(self.courses.currentData()))
@@ -218,6 +254,8 @@ class CourseWindow(QDialog):
             if subject and doc.get('subject') == subject and (not topic or doc.get('topic') == topic):
                 item = QListWidgetItem(doc['name'])
                 item.setData(Qt.ItemDataRole.UserRole,doc['id'])
+                study = getattr(self.owner, 'study', None)
+                item.setCheckState(Qt.CheckState.Checked if study and doc['id'] in study.source_ids else Qt.CheckState.Unchecked)
                 self.documents.addItem(item)
         if not self.documents.count():
             self.documents.addItem('No snapshots for this class yet.')
@@ -236,8 +274,23 @@ class CourseWindow(QDialog):
         notes = sorted((note for note in data.get('brain_notes',[])
                         if subject and note.get('subject')==subject and (not topic or note.get('topic')==topic)),
                        key=lambda note:note['updated_at'],reverse=True)
-        checkpoint = record.get('checkpoint') if record else None
-        self.last_time.setText(checkpoint or (notes[0]['title'] if notes else 'No checkpoint or linked note yet.'))
+        captures = [note for note in notes if note.get('origin') == 'capture'][:3]
+        study = getattr(self.owner, 'study', None)
+        profile = self.owner.profile
+        chats = study.library.records if study else profile.data.get('chat_library', {}).get('records', []) if profile else []
+        last_chat = next((row for row in reversed(chats) if row['state'].get('subject_id') == subject and row['state'].get('messages')), None)
+        recap = [note['title'] + ' · ' + note['body'].split('\n')[0][:105] for note in captures]
+        if last_chat:
+            recap.append('Chat · '+last_chat['title'])
+        self.last_time.setText('\n'.join(recap) or 'No captures or conversations for this class yet.')
+        from .school_core import meetings
+        from datetime import timedelta
+        now = datetime.now().astimezone()
+        upcoming = [row['start'].astimezone() for row in meetings(data, now, now+timedelta(days=14))
+                    if row['subject'] == subject and row['start'] >= now]
+        self.meeting_times.setText(f'Next meeting · {upcoming[0]:%a %H:%M}' if upcoming else 'No upcoming meeting')
+        self.refresh_topics()
+
         due = [task for task in tasks if subject and task.get('subject')==subject
                and (not topic or task.get('topic')==topic) and not task['done'] and not task.get('deadline_cancelled')]
         self.due_next.setText('\n'.join(f"{task['name']} · {datetime.fromisoformat(task['due']).astimezone():%b %d, %H:%M}"
@@ -252,11 +305,80 @@ class CourseWindow(QDialog):
         self.class_activity.setVisible(bool(total))
         self.refresh_linked_notes()
 
+    def refresh_topics(self):
+        from .topic_status import topic_status
+        previous = self.topic_list.currentItem()
+        identity = previous.data(Qt.ItemDataRole.UserRole) if previous else None
+        self.topic_list.clear()
+        subject = self.courses.currentData()
+        if not subject:
+            return
+        data = self.owner.workspace().data
+        for topic in self.owner.workspace().subject(subject)['topics']:
+            item = QListWidgetItem(topic['name'] + ' · ' + topic_status(data, topic['id']))
+            item.setData(Qt.ItemDataRole.UserRole, topic['id'])
+            item.setData(Qt.ItemDataRole.UserRole + 1, topic['name'])
+            self.topic_list.addItem(item)
+            if identity == topic['id']:
+                self.topic_list.setCurrentItem(item)
+        self.topic_list.setVisible(bool(self.topic_list.count()))
+
+    def active_topic(self):
+        item = self.topic_list.currentItem()
+        return (self.courses.currentData(), item.data(Qt.ItemDataRole.UserRole)) if item else (None, None)
+
+    def add_inline_topic(self):
+        subject = self.courses.currentData()
+        if subject:
+            try:
+                self.owner.workspace().add_topic(subject, self.topic_input.text())
+                self.owner.save_workspace()
+                self.refresh_topics()
+                self.topic_input.clear()
+            except ValueError as error:
+                self.status.setText(str(error))
+
+    def rename_inline_topic(self):
+        subject, identity = self.active_topic()
+        if identity:
+            try:
+                record = self.owner.workspace().topic(subject, identity)
+                record['name'] = text(self.topic_input.text(), 120)
+                self.owner.save_workspace()
+                self.refresh_topics()
+            except ValueError as error:
+                self.status.setText(str(error))
+
+    def delete_inline_topic(self):
+        subject, identity = self.active_topic()
+        if identity and QMessageBox.question(self, 'Delete topic?', 'Keep the class and remove this topic?') == QMessageBox.StandardButton.Yes:
+            from .course_core import delete_scope
+            delete_scope(self.owner.workspace(), subject, identity)
+            self.owner.save_workspace()
+            self.refresh()
+
+    def reorder_topic(self):
+        subject, identity = self.active_topic()
+        index = self.topic_list.currentRow()
+        if identity and index > 0:
+            topics = self.owner.workspace().subject(subject)['topics']
+            topics[index-1], topics[index] = topics[index], topics[index-1]
+            self.owner.save_workspace()
+            self.refresh_topics()
+
+    def practice_five(self):
+        self.choose_section('Practice')
+        if self.decks.count():
+            self.decks.setCurrentRow(0)
+            self.start_practice(short=True)
+        else:
+            self.generate_practice()
+
     def adjust_class_navigation(self):
-        show_list=self.width()>=760 and bool(self.courses.count())
-        self.class_sidebar.setVisible(show_list)
-        self.courses.setVisible(not show_list)
-        self.add_class_toolbar.setVisible(not show_list and bool(self.courses.count()))
+        self.class_sidebar.setVisible(bool(self.courses.count()))
+        self.courses.hide()
+        self.topics.hide()
+        self.add_class_toolbar.hide()
 
     def resizeEvent(self,event):
         super().resizeEvent(event)
@@ -277,6 +399,7 @@ class CourseWindow(QDialog):
         for s in self.owner.workspace().data['subjects']:self.courses.addItem(s['name'],s['id'])
         stored=self.owner.profile.data.get('active_course') if self.owner.profile else None
         self.empty_class.setVisible(self.courses.count()==0)
+        self.tabs.setVisible(bool(self.courses.count()))
         if self.embedded:
             self.class_list.blockSignals(True)
             self.class_list.clear()
@@ -372,7 +495,7 @@ class CourseWindow(QDialog):
         self.status.setText('Marked watched and saved. You can mark it unwatched anytime.' if watched else 'Marked unwatched and saved.')
     def find_video(self):
         s,t=self.selection()
-        if not s:self.status.setText('Add a course in Manage subjects first.');return
+        if not s:self.status.setText('Add a class first.');return
         from .video_window import VideoSearch
         model=self.owner.workspace()
         def save(v):model.data.setdefault('resources',[]).append({'id':key(),**v,'subject':s,'topic':t});self.owner.save_workspace();self.select_topic()
@@ -404,7 +527,45 @@ class CourseWindow(QDialog):
         self.practice=PracticeSession(self.owner.workspace(),deck,self.owner.save_workspace,self,list(range(min(5,len(deck['items'])))) if short else None);self.practice.show()
         if short:self.status.setText('A short set of up to five items. Five minutes is a suggested budget, not a forced timer.')
     def generate_practice(self):
-        self.sync_workspace();self.owner.workspace_view.tabs.setCurrentIndex(3);self.owner.workspace_view.generate_practice()
+        from dataclasses import asdict
+        from .practice_review import PracticeSources, PracticeReview
+        from .study_request import StudyRequest
+        from .workspace_core import parse_practice
+        subject, topic = self.selection()
+        if not subject:
+            return
+        model = self.owner.workspace()
+        name = model.subject(subject)['name']
+        request = getattr(self, 'request', None)
+        if request and request.isVisible():
+            request.raise_()
+            return
+        sources = PracticeSources(model.data, subject, topic, name, set(self.chosen_files()), None, self)
+        if sources.exec() != QDialog.DialogCode.Accepted:
+            return
+        prompt = (f'Write up to five quiz questions for {name}. Use supplied passages when present. '
+                  'Return only JSON with kind "quiz" and items. Each item needs question, choices, '
+                  'zero-based answer index, and an explanation. If passages were supplied, cite them.')
+
+        def review(raw):
+            kind, items = parse_practice(raw)
+            excerpts = self.request.submitted_excerpts
+            dialog = PracticeReview(kind, items, excerpts, self)
+            if dialog.exec() != QDialog.DialogCode.Accepted:
+                return
+            title, questions, checked = dialog.validated
+            deck = model.add_deck(title, kind, questions, subject, topic, checked, [asdict(e) for e in excerpts])
+            self.owner.save_workspace()
+            self.request.accept()
+            self.refresh()
+            for index in range(self.decks.count()):
+                if self.decks.item(index).data(Qt.ItemDataRole.UserRole) == deck['id']:
+                    self.decks.setCurrentRow(index)
+                    break
+
+        self.request = StudyRequest(self.owner.ensure_study(), prompt, sources.excerpts, review, self)
+        self.request.show()
+
     def sync_workspace(self):
         s,t=self.selection();self.owner.open_workspace();v=self.owner.workspace_view
         for i in range(v.tree.topLevelItemCount()):
@@ -413,7 +574,7 @@ class CourseWindow(QDialog):
                 if tuple(item.data(0,Qt.ItemDataRole.UserRole))==(s,t):v.tree.setCurrentItem(item);return
     def template(self,prefix):
         r=self.record()
-        if r is None:self.status.setText('Choose or add a course first.');return
+        if r is None:self.status.setText('Choose or add a class first.');return
         self.sync_workspace()
         if not self.owner.workspace_view.study_topic():return
         study=self.owner.ensure_study()
@@ -450,7 +611,7 @@ class CourseWindow(QDialog):
         item=self.exams.currentItem();r=self.record()
         if item is None or r is None:return
         exam=next(e for e in r['exams'] if e['id']==item.data(Qt.ItemDataRole.UserRole));s,t=self.selection();model=self.owner.workspace()
-        if any(a.get('exam')==exam['id'] for a in model.data['tasks']):self.status.setText('This exam already has study blocks. Edit or remove those assignments in Workspace.');return
+        if any(a.get('exam')==exam['id'] for a in model.data['tasks']):self.status.setText('This exam already has study blocks. Edit or remove those assignments in Calendar.');return
         from datetime import timedelta
         due=datetime.fromisoformat(exam['due']);now=datetime.now().astimezone()
         if due<=now:self.status.setText('Choose a future exam date before planning.');return

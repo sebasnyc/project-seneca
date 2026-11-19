@@ -361,6 +361,15 @@ class SchoolSmoke(QObject):
                 assert brain.title.text()==b['title']
                 assert home.grab().save(str(self.output.with_name(self.output.stem+'-home-notes.png')))
                 self.mark('all four destinations reuse one Home; linked notes are visible inside their class')
+                assert all(not page.isWindow() for page in (w.today, w.course_view, w.study, school, brain))
+                w.open_quick_chat()
+                assert w.quick.isWindow()
+                w.quick.hide()
+                w.open_preferences()
+                assert w.preferences.isWindow()
+                assert not w.updates.isWindow()
+                w.preferences.hide()
+                self.mark('Home routes attach pages as child widgets; bubble and Settings keep their own windows')
                 w.save_all();w.study.shutdown();w.study.profile=None;w.profile.timer.stop();w.profile=None
             self.report['status']='passed'
         except Exception as error:self.report.update(status='failed',error=type(error).__name__+': '+str(error),trace=traceback.format_exc())

@@ -17,14 +17,15 @@ BUILDS_URL = RELEASES_URL
 
 
 class UpdateWindow(QDialog):
-    def __init__(self, owner):
-        super().__init__(owner, WORK_WINDOW)
+    def __init__(self, owner, *, embedded=False):
+        super().__init__(owner, Qt.WindowType.Widget if embedded else WORK_WINDOW)
         self.owner = owner
         self.updater=getattr(owner,"updater",None)
         self.setWindowTitle('Seneca · Updates')
 
         self.resize(540, 740)
-        self.setMinimumSize(400, 360)
+        if not embedded:
+            self.setMinimumSize(400, 360)
         outer = QVBoxLayout(self)
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
@@ -36,7 +37,8 @@ class UpdateWindow(QDialog):
         layout.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
         layout.setContentsMargins(22, 20, 22, 20)
         layout.setSpacing(12)
-        layout.addWidget(PanelHeader('Keep Seneca current', 'Updates', 'Your companion, getting better.'))
+        if not embedded:
+            layout.addWidget(PanelHeader('Keep Seneca current', 'Updates', 'Your companion, getting better.'))
         self.version = QLabel(f'Installed version · {__version__}')
         layout.addWidget(role(self.version, 'section'))
         intro = QLabel('Seneca checks the official public downloads for newer releases. Installed copies can download, verify and install updates automatically when you are idle. Your private saved data stays on this PC.')
@@ -83,7 +85,7 @@ class UpdateWindow(QDialog):
         self.quit_button.clicked.connect(self.quit_for_update)
         layout.addWidget(self.quit_button)
         close = QPushButton('Back to Seneca')
-        close.clicked.connect(self.close)
+        close.clicked.connect(lambda: owner.preferences.go_to('General') if embedded else self.close())
         layout.addWidget(close)
         if self.updater:self.updater.changed.connect(self.refresh);self.refresh()
         for label in content.findChildren(QLabel):
