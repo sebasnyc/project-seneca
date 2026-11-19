@@ -21,6 +21,7 @@ function command(raw){
   else if(c.type==='sound'&&typeof c.value==='boolean')avatar.setSoundEnabled(c.value);
   else if(c.type==='gaze'&&Number.isFinite(c.x)&&Number.isFinite(c.y))avatar.setGaze(c.x,c.y);
   else if(c.type==='student_activity'&&['idle','thinking','success','error','listening','speaking'].includes(c.value))avatar.setActivity(c.value);
+  else if(c.type==='ambient_expression'&&['idle','sleepy','nudge'].includes(c.value))avatar.expressions.ambient=c.value;
   else if(c.type==='attention'){if(!avatar.paused)avatar.expressions.input(avatar.time)}
   else if(c.type==='automatic'&&typeof c.value==='boolean')avatar.setAutomatic(c.value);
   else if(c.type==='focused'&&typeof c.value==='boolean')avatar.setFocused(c.value);

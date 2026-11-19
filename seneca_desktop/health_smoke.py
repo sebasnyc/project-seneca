@@ -38,7 +38,7 @@ class HealthSmoke(QObject):
                 w.enter_safe_mode();self.stage='quiet'
             elif self.stage=='quiet' and not w.study.conversation.pending:
                 assert w.user_paused and not w.roaming and not w.follow_cursor and not w.automatic and w.battery_saver
-                assert w.study.transport.reply is None and w.study.conversation.messages==[] and w.controls.isVisible()
+                assert w.study.transport.reply is None and w.study.conversation.messages==[] and w.preferences.isVisible()
                 self.mark('safe mode cancels fixture request, preserves no fake turn, pauses/mutes and disables roaming/attention')
                 assert len(w.shortcuts)==5
                 w._failed('PRIVATE_RAW_ERROR_FIXTURE','renderer_stopped')
@@ -50,7 +50,7 @@ class HealthSmoke(QObject):
             elif self.stage=='retry' and w.ready:
                 assert not w.recovery.isVisible() and w.user_paused and w.failure_code is None and w.failure_count==1
                 self.mark('real local renderer reload completes and returns from recovery with safe pause retained')
-                w.controls.close();w.set_paused(False);w.set_battery_saver(True)
+                w.preferences.close();w.set_paused(False);w.set_battery_saver(True)
                 self.stage='frames';self.frame_start=None
                 w.page.runJavaScript('window.desktopAvatar.renderInfo().frames',self.first_frame)
             elif self.stage=='frames' and self.frame_start is not None and time.monotonic()-self.since>1.3:
