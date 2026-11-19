@@ -1,4 +1,4 @@
-name: Seneca beta packages
+name: Seneca desktop packages
 
 on:
   workflow_dispatch:

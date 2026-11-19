@@ -26,7 +26,8 @@ class BetaExperienceTests(unittest.TestCase):
         self.assertLess(version('0.14.1'), version('0.15.0-beta.1'))
         self.assertLess(version('0.15.0-beta.1'), version('0.15.0-beta.2'))
         self.assertLess(version('0.15.0-beta.2'), version('0.15.0'))
-        self.assertIn('Seneca 0.15.0-beta.1', draft_text('Fixture feedback'))
+        from seneca_desktop import __version__
+        self.assertIn(f'Seneca {__version__}', draft_text('Fixture feedback'))
 
     def test_usage_off_default_allowlisted_and_deletable(self):
         with TemporaryDirectory() as root:

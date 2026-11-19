@@ -32,7 +32,7 @@ def write_readme(destination, platform, *, arch='', minimum=''):
     root = Path(__file__).resolve().parents[1]
     notes = (root / 'PACKAGED_RELEASE_NOTES.md').read_text(encoding='utf-8')
     contents = notes.removeprefix('# Using this Seneca release\n\n')
-    shared = ('Open Settings → Updates to check for a newer stable release. Install beta builds manually.\n'
+    shared = ('Open Settings → Updates to check for a newer release.\n'
               'Use Settings → Privacy & backup to create a password-protected study backup.')
     destination.write_text(f'Seneca {__version__} for {title}\n\n{setup}\n\n{shared}\n\n{contents}', encoding='utf-8')
 
