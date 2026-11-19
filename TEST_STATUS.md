@@ -1,4 +1,8 @@
 # Seneca Student Prototype 0.7 — verification
+
+## Beta phase 2
+
+The source loads and resaves a fixture generated with 0.12.0. It retains three classes with their topics and class notes, ten linked notebook notes with revision history, two assignments, and an unsent chat draft. Desktop fixtures verify the four Home routes reuse one window, linked notes stay inside their class, and guided and regular study use the same clock. Hands-on Windows 11 and macOS checks are tracked separately.
 ## Beta rebuild phase 1
 
 The shared native theme uses Atkinson Hyperlegible Next and Oxanium. The package smoke checks the bundled fonts and offline math rendering. Both fonts include their SIL Open Font License notices. Visual comparisons are in `docs/design/qa/`.

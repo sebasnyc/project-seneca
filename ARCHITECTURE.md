@@ -11,6 +11,12 @@ The user selected Windows 11 and approved Seneca's illustrated 3D design and mov
 - **Transport** (`tutor_transport.py`): asynchronous Qt Network HTTP. Explicit Send is required. Local requests use literal loopback and bypass proxies; Cloud requires HTTPS and the visible preview. No redirects, ignored certificate errors, hidden context collection or tool execution.
 - **Avatar boundary** (`web_runtime.py`): packaged asset allowlist, off-the-record WebEngine profile, denied remote/file/capture access and bounded structured bridge messages.
 
+## Home and focus
+
+`home_window.py` owns one window and four navigation destinations. The companion routes existing study controllers into that window. Files and notes use the same class and topic IDs as Workspace, and the protected profile keeps the existing schema and encrypted storage. Geometry and the shared focus duration are optional fields. Class notes and linked notebook notes retain their existing records and references.
+
+`focus_timer.py` owns a single monotonic clock. Calendar, Chat, Home, and guided sessions use the same service. Changing a conversation leaves a running timer and its original class context intact. Class context changes select or create a saved conversation locally and preserve other drafts. Existing provider transports and cloud review remain in the Study UI.
+
 ## Request lifecycle
 
 Preparing a request produces a concrete text payload without adding it to completed conversation history or making a connection. For Cloud, the UI previews that exact payload and endpoint before the user authorizes submission. API keys remain outside the JSON body and web renderer.

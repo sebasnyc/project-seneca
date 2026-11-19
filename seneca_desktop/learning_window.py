@@ -4,7 +4,7 @@ from .ui import tokens
 import json
 from dataclasses import asdict
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QComboBox, QDialog, QFileDialog, QFormLayout, QHBoxLayout, QInputDialog,
     QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPlainTextEdit,
@@ -49,14 +49,14 @@ def selection(widget):
 
 
 class LearningWindow(QDialog):
-    def __init__(self, owner):
-        super().__init__(owner, WORK_WINDOW)
+    def __init__(self, owner, *, embedded=False):
+        super().__init__(owner, Qt.WindowType.Widget if embedded else WORK_WINDOW)
         self.owner = owner
         self.setWindowTitle('Seneca · Study tools')
 
         self.resize(940, 700)
         layout = QVBoxLayout(self)
-        layout.addWidget(PanelHeader('Study workspace', 'Study tools', 'Use your courses and saved sources to decide what to work on next.'))
+        if not embedded:layout.addWidget(PanelHeader('Study workspace', 'Study tools', 'Use your courses and saved sources to decide what to work on next.'))
         top = QHBoxLayout()
         self.course = QComboBox()
         self.course.setAccessibleName('Study course')
@@ -95,10 +95,9 @@ class LearningWindow(QDialog):
         self.course.currentIndexChanged.connect(self.course_changed)
         self.topic.currentIndexChanged.connect(self.refresh_recommendations)
         self.navigation.currentRowChanged.connect(self.refresh_recommendations)
+        self.focus_timer = owner.ensure_study().focus.service
         self.load_session()
-        self.session_clock = QTimer(self)
-        self.session_clock.setInterval(1000)
-        self.session_clock.timeout.connect(self.refresh_clock)
+        self.focus_timer.changed.connect(self.refresh_clock)
 
     @property
     def data(self):
@@ -356,8 +355,8 @@ class LearningWindow(QDialog):
         self.session_next.setPlainText(self.session.get('next', ''))
         self.session_goal.blockSignals(False);self.session_next.blockSignals(False)
         self.session_activity.setPlainText(self.session.get('activity', 'Plan a session around an active course or a goal you choose.'))
-        self.running_session = False
-        if getattr(self,'session_clock',None):self.session_clock.stop()
+        if self.focus_timer.origin == 'guided' and not self.session:
+            self.focus_timer.reset()
         self.refresh_clock()
 
     def save_session(self,*_):
@@ -396,6 +395,8 @@ class LearningWindow(QDialog):
         activity = (f'Goal and setup · {max(2, minutes//10)} min\n'
                     f'Focus on {title}. Work one example and explain your steps.\n'
                     'Finish with a short check from your course or write the idea from memory.')
+        if self.focus_timer.origin == 'guided':
+            self.focus_timer.reset()
         self.session_next.blockSignals(True);self.session_next.clear();self.session_next.blockSignals(False)
         self.session = {'subject':subject, 'topic':topic, 'minutes':minutes, 'left':minutes*60,
                         'activity':activity, 'deck':deck, 'index':index}
@@ -404,32 +405,27 @@ class LearningWindow(QDialog):
         self.save_session()
         self.refresh_clock()
 
+    @property
+    def running_session(self):
+        return self.focus_timer.origin == 'guided' and self.focus_timer.running
+
     def start_session(self):
         if not self.session:
             self.plan_session()
         if not self.session or self.running_session:
             return
-        study = self.owner.ensure_study()
-        if study.focus.clock.started is not None:
-            self.note_status('Pause or finish the current Mainframe focus timer first.')
+        if self.focus_timer.running:
+            self.note_status('Pause the current focus block before starting this session.')
             return
-        import time
         if self.session['left'] <= 0:
             self.note_status('This timer completed. Save a checkpoint or plan a new session.')
             return
-        self.session_end = time.monotonic() + self.session['left']
-        self.running_session = True
-        self.session_clock.start()
-        self.owner.set_focused(True)
-        self.refresh_clock()
+        self.focus_timer.configure(self.session['minutes'], self.session['left'], origin='guided')
+        self.focus_timer.toggle()
 
     def pause_session(self):
         if self.running_session:
-            self.refresh_clock()
-            self.running_session = False
-            self.pause_button.setEnabled(False)
-            self.session_clock.stop()
-            self.owner.set_focused(False)
+            self.focus_timer.pause()
             self.save_session()
 
     def refresh_clock(self):
@@ -437,17 +433,11 @@ class LearningWindow(QDialog):
         if not self.session:
             self.session_left.setText('')
             return
-        if self.running_session:
-            import time
+        if self.focus_timer.origin == 'guided':
             before = self.session['left']
-            self.session['left'] = max(0, int(self.session_end-time.monotonic()+.999))
-            if before != self.session['left'] and (self.session['left']%15 == 0 or not self.session['left']):
+            self.session['left'] = self.focus_timer.seconds()
+            if before != self.session['left'] and (not self.running_session or self.session['left'] % 15 == 0):
                 self.save_session()
-            if not self.session['left']:
-                self.running_session = False
-                self.pause_button.setEnabled(False)
-                self.session_clock.stop()
-                self.owner.set_focused(False)
         left = self.session['left']
         self.session_left.setText(f'{left//60:02d}:{left%60:02d}')
 

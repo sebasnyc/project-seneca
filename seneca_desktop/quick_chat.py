@@ -48,7 +48,7 @@ class QuickChat(QDialog):
         more.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         actions=QMenu(more)
         for title,action in [
-            ('Mainframe',owner.open_study),('Today',owner.open_today),('Workspace',owner.open_workspace),
+            ('Open chat',owner.open_study),('Today',owner.open_today),('Classes',owner.open_courses),
             ('Paste clipboard',self.paste_clipboard),('AI connection',study.open_connections),
             ('Voice and speakers',study.open_voice),
         ]:

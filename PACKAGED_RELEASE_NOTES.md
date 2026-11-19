@@ -1,11 +1,10 @@
 # Using this Seneca release
 
-The desktop windows share a clearer ivory, gold and teal theme. Mainframe
-rearranges its panels on smaller displays. Workspace keeps an unsent draft when
-you switch study topics. In School Day, double-click an empty timetable slot to
-add a class or study block, and use the time marker to find where you are today.
+Home brings Today, Classes, Chat, and Calendar together. Linked notes appear
+with their class, the week grid opens empty time slots on click, and a shared
+focus timer continues when you switch views.
 
-Click Seneca for Quick chat. Right-click for Today, courses, study tools and Settings.
+Click Seneca for Quick chat. Right-click for Today, Classes, Chat, Calendar, and Settings.
 Open Help & About → Updates to check for a new release. Quit Seneca before
 replacing a portable copy. Extract the entire new archive into its own folder.
 

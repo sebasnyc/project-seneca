@@ -15,12 +15,12 @@ from .theme import WORK_WINDOW, PanelHeader, role, workspace_card
 
 
 class TeachWindow(QDialog):
-    def __init__(self, owner):
-        super().__init__(owner, WORK_WINDOW)
+    def __init__(self, owner, *, embedded=False):
+        super().__init__(owner, Qt.WindowType.Widget if embedded else WORK_WINDOW)
         self.owner = owner
         self.setWindowTitle('Seneca · Teach Seneca')
         self.resize(980, 700)
-        self.setMinimumSize(540, 450)
+        if not embedded:self.setMinimumSize(540, 450)
 
         self.request = None
         self.loading = True
@@ -32,7 +32,7 @@ class TeachWindow(QDialog):
         self.followup_text = saved.get('follow_up', '') if isinstance(saved.get('follow_up'), str) else ''
 
         layout = QVBoxLayout(self)
-        layout.addWidget(PanelHeader('Study workspace', 'Teach Seneca', 'Explain a concept in your own words.'))
+        if not embedded:layout.addWidget(PanelHeader('Study workspace', 'Teach Seneca', 'Explain a concept in your own words.'))
         selector = QHBoxLayout()
         self.course = QComboBox()
         self.course.setAccessibleName('Course')

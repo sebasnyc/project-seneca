@@ -31,10 +31,12 @@ class TimetableGrid(QTableWidget):
         painter.end()
 
 class SchoolWindow(QDialog):
-    def __init__(self,owner):
-        super().__init__(owner,WORK_WINDOW);self.owner=owner;self.loading=False;self.active_assignment=None
-        self.setWindowTitle('Seneca · School Day');self.resize(1080,800);self.setMinimumSize(650,500)
-        layout=panel_layout(self);layout.addWidget(PanelHeader('Study workspace','School Day','Your week at a glance.'))
+    def __init__(self, owner, *, embedded=False):
+        super().__init__(owner, Qt.WindowType.Widget if embedded else WORK_WINDOW);self.owner=owner;self.embedded=embedded;self.loading=False;self.active_assignment=None
+        self.setWindowTitle('Seneca · School Day');self.resize(1080,800);
+        if not embedded:self.setMinimumSize(650,500)
+        layout=panel_layout(self)
+        if not embedded:layout.addWidget(PanelHeader('Study workspace','School Day','Your week at a glance.'))
         self.tabs=QTabWidget();layout.addWidget(self.tabs,1);self.build_timetable();self.build_capture();self.build_assignments();self.build_plan()
         self.status=role(QLabel('Classes and planning stay local. New plans require review; assignment deadlines are never moved automatically.'),'status');self.status.setWordWrap(True);self.status.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.status)
         self.refresh()
@@ -66,23 +68,33 @@ class SchoolWindow(QDialog):
         self.week_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.week_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.week_table.horizontalHeader().setMinimumSectionSize(60)
-        self.week_table.setMinimumHeight(232)
-        self.week_table.cellDoubleClicked.connect(self.add_at_slot)
+        self.week_table.setMinimumHeight(288 if self.embedded else 232)
+        self.week_table.setWordWrap(False)
+        slot_signal = self.week_table.cellClicked if self.embedded else self.week_table.cellDoubleClicked
+        slot_signal.connect(self.add_at_slot)
         self.week_clock=QTimer(self)
         self.week_clock.setInterval(30_000)
         self.week_clock.timeout.connect(self.refresh_week_clock)
         self.week_clock.start()
         body.addWidget(self.week_table,1)
         card,plan=workspace_card('Catch-up plan')
-        card.setMaximumWidth(230)
+        if not self.embedded:card.setMaximumWidth(230)
         self.plan_summary=role(QLabel(),'reading')
         self.plan_summary.setTextFormat(Qt.TextFormat.PlainText)
         self.plan_summary.setWordWrap(True)
         plan.addWidget(self.plan_summary)
         plan.addStretch()
         role(self.button(plan,'Review plan…',lambda:self.tabs.setCurrentIndex(3)),'primary')
-        body.addWidget(card)
+        if not self.embedded:body.addWidget(card)
         layout.addLayout(body,1)
+        if self.embedded:
+            layout.addWidget(role(QLabel('Assignments this week'),'section'))
+            self.week_assignments=QListWidget()
+            self.week_assignments.setMaximumHeight(88)
+            self.week_assignments.itemDoubleClicked.connect(self.edit_week_assignment)
+            layout.addWidget(self.week_assignments)
+            self.button(layout,'Import syllabus',self.owner.open_syllabus)
+            layout.addWidget(card)
         layout.addWidget(role(QLabel('Class meetings'),'section'))
         self.classes=QListWidget()
         self.classes.setMaximumHeight(94)
@@ -94,6 +106,10 @@ class SchoolWindow(QDialog):
     def move_week(self,step):
         self.week_offset=max(-52,min(52,self.week_offset+step)) if step else 0
         self.refresh()
+
+    def edit_week_assignment(self, item):
+        identity=item.data(Qt.ItemDataRole.UserRole)
+        if identity:self.edit_task(existing=True, identity=identity)
 
     def week_start(self, now):
         first=now.date()-timedelta(days=now.weekday())+timedelta(weeks=self.week_offset)
@@ -155,6 +171,16 @@ class SchoolWindow(QDialog):
             cell.setForeground(QColor(tokens.INK))
             self.week_table.setItem(hour-first,day,cell)
         self.week_table.resizeRowsToContents()
+        if self.embedded:
+            self.week_assignments.clear()
+            for task in sorted(self.data['tasks'],key=lambda task:aware(task['due'])):
+                due=aware(task['due']).astimezone()
+                if start<=due<end and not task.get('deadline_cancelled'):
+                    item=QListWidgetItem(f"{due:%a %H:%M} · {task['name']}" + (' · Done' if task['done'] else ''))
+                    item.setData(Qt.ItemDataRole.UserRole, task['id'])
+                    self.week_assignments.addItem(item)
+            if not self.week_assignments.count():
+                self.week_assignments.addItem('No assignments due this week.')
         upcoming=sorted((b for b in blocks if aware(b['end'])>now),key=lambda b:aware(b['start']))[:3]
         self.plan_summary.setText('\n\n'.join(f'{b["name"]}\n{aware(b["start"]).astimezone():%a %H:%M} · {b["minutes"]} min' for b in upcoming) or 'No upcoming study blocks. Review a plan to schedule time around class.')
     def add_at_slot(self, row, column):
@@ -307,10 +333,11 @@ class SchoolWindow(QDialog):
         self.active_assignment=item.data(Qt.ItemDataRole.UserRole)
         for other in self.columns:
             if other is not column:other.clearSelection()
-    def edit_task(self,*_,existing=False):
-        old=next((t for t in self.data['tasks'] if t['id']==self.selected_task()),None) if existing else None
+    def edit_task(self,*_,existing=False,identity=None,subject=None,topic=None,parent=None):
+        selected = identity or self.selected_task()
+        old=next((t for t in self.data['tasks'] if t['id']==selected),None) if existing else None
         if existing and old is None:self.status.setText('Select an assignment first.');return
-        d=QDialog(self);d.setWindowTitle('Edit assignment' if old else 'Add assignment');f=QFormLayout(d);name=QLineEdit(old['name'] if old else '');due=QDateTimeEdit(QDateTime(aware(old['due']).astimezone()) if old else QDateTime.currentDateTime().addDays(1));due.setCalendarPopup(True);minutes=QSpinBox();minutes.setRange(0,600);minutes.setValue(old['minutes'] if old else 60);course=QComboBox();self.subjects(course,old.get('subject') if old else None)
+        d=QDialog(parent or self);d.setWindowTitle('Edit assignment' if old else 'Add assignment');f=QFormLayout(d);name=QLineEdit(old['name'] if old else '');due=QDateTimeEdit(QDateTime(aware(old['due']).astimezone()) if old else QDateTime.currentDateTime().addDays(1));due.setCalendarPopup(True);minutes=QSpinBox();minutes.setRange(0,600);minutes.setValue(old['minutes'] if old else 60);course=QComboBox();self.subjects(course,old.get('subject') if old else subject)
         for label,w in [('Assignment',name),('Due · device time',due),('Remaining minutes',minutes),('Course',course)]:f.addRow(label,w)
         buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Save|QDialogButtonBox.StandardButton.Cancel);buttons.accepted.connect(d.accept);buttons.rejected.connect(d.reject);f.addRow(buttons)
         if d.exec()!=QDialog.DialogCode.Accepted:return
@@ -319,7 +346,7 @@ class SchoolWindow(QDialog):
             if old:
                 if old.get('subject')!=course.currentData():old['topic']=None
                 old.update(name=value,due=when,minutes=minutes.value(),subject=course.currentData(),notified=False)
-            else:self.owner.workspace().add_task(value,when,minutes.value(),course.currentData())
+            else:self.owner.workspace().add_task(value,when,minutes.value(),course.currentData(),topic if course.currentData()==subject else None)
             self.owner.save_workspace();self.refresh()
         except ValueError as e:self.status.setText(str(e))
     def task_checked(self,item,*_):
@@ -363,8 +390,9 @@ class SchoolWindow(QDialog):
             except ValueError as e:self.status.setText(str(e))
     def selected_block(self):
         item=self.blocks.currentItem();return next((b for b in self.data.get('school_blocks',[]) if item and b['id']==item.data(Qt.ItemDataRole.UserRole)),None)
-    def start_block(self):
-        b=self.selected_block();study=self.owner.ensure_study()
+    def start_block(self, *_, identity=None):
+        b=next((block for block in self.data.get('school_blocks',[]) if block['id']==identity),None) if identity else self.selected_block()
+        study=self.owner.ensure_study()
         if not b or b.get('done'):return
         if study.conversation.pending or study.focus.clock.started is not None:self.status.setText('Finish or pause the current session first.');return
         task=next((t for t in self.data['tasks'] if t['id']==b['task']),None)

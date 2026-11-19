@@ -35,6 +35,11 @@ class Workspace:
             seen.add(document['citation_id'])
         self.data['next_source']=max(counter,int(self.data.get('next_source',1)) if type(self.data.get('next_source',1)) is int else 1)
 
+    @property
+    def classes(self):
+        """Canonical class records, using the existing encrypted subject keys."""
+        return self.data['subjects']
+
     def subject(self,identity):
         result=next((s for s in self.data['subjects'] if isinstance(s,dict) and s.get('id')==identity),None)
         if result is None:raise ValueError('Choose an available subject.')

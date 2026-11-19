@@ -1,15 +1,15 @@
 """An on-demand student workspace: honest provider state, transient chat and focus."""
 import json
-import time
 from PySide6.QtCore import Qt,QTimer,Signal
 from PySide6.QtGui import QTextCursor
 from PySide6.QtWidgets import (
     QComboBox,QDialog,QDialogButtonBox,QFormLayout,QHBoxLayout,QLabel,QLineEdit,
-    QMessageBox,QInputDialog,QLayout,QListWidget,QListWidgetItem,QPlainTextEdit,QPushButton,QScrollArea,QSpinBox,QSplitter,QVBoxLayout,QWidget,
+    QMessageBox,QInputDialog,QLayout,QListWidget,QListWidgetItem,QPlainTextEdit,QPushButton,QScrollArea,QSpinBox,QSplitter,QVBoxLayout,QWidget,QToolButton,QMenu,
 )
 from .ui.components import Chip, DangerButton, EmptyState, Sidebar, panel_layout
-from .tutor_core import Conversation,FocusClock,MODES,ProviderConfig,OPENROUTER_URL,OPENROUTER_FREE_MODEL
+from .tutor_core import Conversation,MODES,ProviderConfig,OPENROUTER_URL,OPENROUTER_FREE_MODEL
 from .tutor_transport import TutorTransport
+from .focus_timer import FocusTimer
 
 from .strings import ADD_CLASS, NO_CLASSES, NO_SOURCES
 from .theme import WORK_WINDOW, PanelHeader, role, restore_window, workspace_card
@@ -80,36 +80,64 @@ class RequestPreview(QDialog):
 class FocusPanel(QWidget):
     completed=Signal()
     runningChanged=Signal(bool)
-    def __init__(self,parent=None):
-        super().__init__(parent);self.clock=FocusClock(time.monotonic)
-        row=QHBoxLayout(self);row.setContentsMargins(0,0,0,0)
-        self.setObjectName('focusPanel');row.addWidget(role(QLabel('FOCUS'),'section'))
-        self.minutes=QSpinBox();self.minutes.setRange(1,120);self.minutes.setValue(25);self.minutes.setSuffix(' min');self.minutes.setAccessibleName('Focus duration');row.addWidget(self.minutes)
-        self.remaining=role(QLabel('25:00'),'clock');self.remaining.setAccessibleName('Focus time remaining');self.remaining.setMinimumWidth(54);row.addWidget(self.remaining)
-        self.start=QPushButton('Start');self.reset=QPushButton('Reset');row.addWidget(self.start);row.addWidget(self.reset)
-        self.start.clicked.connect(self.toggle);self.reset.clicked.connect(self.reset_clock)
-        self.timer=QTimer(self);self.timer.setInterval(250);self.timer.timeout.connect(self.refresh);self.timer.start()
+    def __init__(self, parent=None, service=None):
+        super().__init__(parent)
+        self.service = service or FocusTimer(self)
+        self.clock = self.service.clock
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        self.setObjectName('focusPanel')
+        row.addWidget(role(QLabel('Focus'),'section'))
+        self.minutes = QSpinBox()
+        self.minutes.setRange(1, 120)
+        self.minutes.setSuffix(' min')
+        self.minutes.setAccessibleName('Focus duration')
+        row.addWidget(self.minutes)
+        self.remaining = role(QLabel(),'clock')
+        self.remaining.setAccessibleName('Focus time remaining')
+        self.remaining.setMinimumWidth(54)
+        row.addWidget(self.remaining)
+        self.start = QPushButton()
+        self.reset = QPushButton('Reset')
+        row.addWidget(self.start)
+        row.addWidget(self.reset)
+        self.start.clicked.connect(self.toggle)
+        self.reset.clicked.connect(self.reset_clock)
         self.minutes.valueChanged.connect(self.change_minutes)
+        self.service.changed.connect(self.render)
+        self.service.runningChanged.connect(self.runningChanged.emit)
+        self.service.completed.connect(self.on_completed)
+        self.render()
 
-    def change_minutes(self,value):
-        self.clock.duration=value*60;self.clock.reset();self.refresh()
+    def change_minutes(self, value):
+        self.service.configure(value)
 
     def toggle(self):
-        if self.clock.started is not None:self.clock.pause()
-        elif self.clock.remaining()>0:self.clock.start()
-        self.refresh()
+        self.service.toggle()
 
     def reset_clock(self):
-        self.clock.reset();self.refresh()
+        self.service.reset()
 
     def refresh(self):
-        if self.clock.poll_complete():self.completed.emit()
-        seconds=int(self.clock.remaining()+.999);self.remaining.setText(f'{seconds//60:02d}:{seconds%60:02d}')
-        running=self.clock.started is not None;self.minutes.setEnabled(not running)
-        if running != getattr(self,'_last_running',None):
-            self._last_running=running;self.runningChanged.emit(running)
-        self.start.setText('Pause' if running else 'Resume' if 0<self.clock.remaining()<self.clock.duration else 'Start')
-        self.start.setEnabled(self.clock.remaining()>0)
+        self.service.refresh()
+
+    def on_completed(self, origin):
+        if origin == 'focus':
+            self.completed.emit()
+
+    def render(self):
+        seconds = self.service.seconds()
+        minutes = self.clock.duration // 60
+        self.minutes.blockSignals(True)
+        self.minutes.setValue(minutes)
+        self.minutes.blockSignals(False)
+        self.remaining.setText(f'{seconds//60:02d}:{seconds%60:02d}')
+        running = self.clock.started is not None
+        self.minutes.setEnabled(not running)
+        self.reset.setEnabled(not running or self.service.origin == 'focus')
+        self.start.setText('Pause' if running else 'Resume' if 0 < seconds < self.clock.duration else 'Start')
+        self.start.setEnabled(seconds > 0)
+
 
 class StudyWindow(QDialog):
     activity=Signal(str)
@@ -117,9 +145,13 @@ class StudyWindow(QDialog):
     stateChanged=Signal(str)
     busyChanged=Signal(bool)
     historyChanged=Signal()
-    def __init__(self,parent=None,profile=None):
-        super().__init__(parent,WORK_WINDOW)
-        self.setWindowTitle('Seneca · Mainframe');self.resize(1140,780);self.setMinimumSize(420,360)
+    def __init__(self,parent=None,profile=None,*,embedded=False):
+        super().__init__(parent,Qt.WindowType.Widget if embedded else WORK_WINDOW)
+        self.owner=parent
+        self.embedded=embedded
+        self.setWindowTitle('Seneca · Chat' if embedded else 'Seneca · Mainframe')
+        self.resize(1140,780)
+        if not embedded:self.setMinimumSize(420,360)
         self.profile=profile;self.entries=[];self.restoring=False
         from .chat_history import ChatLibrary
         self.library=ChatLibrary(profile.data if profile else {})
@@ -135,21 +167,61 @@ class StudyWindow(QDialog):
         shell.addWidget(self.panel_scroll)
         body=QWidget()
         body.setObjectName('settingsContent')
-        layout=panel_layout(body)
+        layout=panel_layout(body,compact=embedded)
         layout.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
         self.panel_scroll.setWidget(body)
-        layout.addWidget(PanelHeader('Study workspace','Mainframe',''))
+        if not embedded:layout.addWidget(PanelHeader('Study workspace','Mainframe',''))
         header=QHBoxLayout();self.connection=Chip('No AI provider configured');self.connection.setWordWrap(True);self.connection.setTextFormat(Qt.TextFormat.PlainText);header.addWidget(self.connection,1)
         self.settings=QPushButton('AI connection');self.settings.clicked.connect(self.open_connections);header.addWidget(self.settings)
         self.voice_button=QPushButton('Voice…');self.voice_button.clicked.connect(self.open_voice);header.addWidget(self.voice_button)
-        self.tools_button=QPushButton('Tools…');self.tools_button.clicked.connect(self.open_tools);header.addWidget(self.tools_button);layout.addLayout(header)
+        self.tools_button=QPushButton('Tools…')
+        self.tools_button.clicked.connect(self.open_tools)
+        if embedded:
+            actions = QToolButton()
+            actions.setText('More')
+            actions.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+            menu = QMenu(actions)
+            menu.addAction('Tools', self.open_tools)
+            menu.addAction('Tutor memory…', self.pick_memory)
+            menu.addAction('Screen text…', self.add_screen_text)
+            if hasattr(parent,'open_teach'):
+                menu.addAction('Teach Seneca',parent.open_teach)
+            if hasattr(parent,'open_learning'):
+                menu.addAction('Ask your notes',lambda:parent.open_learning('ask',self.subject_id,self.topic_id))
+            actions.setMenu(menu)
+            header.addWidget(actions)
+            self.tools_button.setParent(body)
+            self.tools_button.hide()
+        else:
+            header.addWidget(self.tools_button)
+        layout.addLayout(header)
         chats=QHBoxLayout();self.chat_list=QComboBox();self.chat_list.setAccessibleName('Saved conversations');chats.addWidget(self.chat_list,1)
         self.rename_button=QPushButton('Rename');self.rename_button.clicked.connect(self.rename_chat);chats.addWidget(self.rename_button)
         self.delete_button=DangerButton('Delete');self.delete_button.clicked.connect(self.delete_chat);chats.addWidget(self.delete_button);layout.addLayout(chats)
         self.chat_list.activated.connect(lambda index:self.switch_chat(self.chat_list.itemData(index)))
         self.refresh_history()
-        self.focus=FocusPanel();layout.addWidget(self.focus);self.focus.completed.connect(self.focus_complete)
-        columns=self.columns=QSplitter(Qt.Orientation.Horizontal)
+        self.class_picker = QComboBox()
+        self.class_picker.setAccessibleName('Chat class context')
+        self.class_picker.currentIndexChanged.connect(self.change_class_context)
+        if embedded:
+            context = QHBoxLayout()
+            context.addWidget(QLabel('Class'))
+            context.addWidget(self.class_picker,1)
+            add_sources = QPushButton('Attach sources')
+            add_sources.clicked.connect(self.open_class_files)
+            context.addWidget(add_sources)
+            self.add_class_button=QPushButton(ADD_CLASS)
+            if hasattr(parent,'add_class'):
+                self.add_class_button.clicked.connect(parent.add_class)
+            context.addWidget(self.add_class_button)
+            layout.addLayout(context)
+        self.source_chips = QHBoxLayout()
+        if embedded:layout.addLayout(self.source_chips)
+        self.focus=FocusPanel(self)
+        if not embedded:layout.addWidget(self.focus)
+        else:self.focus.hide()
+        self.focus.completed.connect(self.focus_complete)
+        columns=self.columns=QSplitter(Qt.Orientation.Horizontal,body)
         columns.setChildrenCollapsible(False)
         columns.setMinimumHeight(252)
         self.course_card=Sidebar()
@@ -181,8 +253,8 @@ class StudyWindow(QDialog):
         self.course_card.setMinimumWidth(220)
         columns.addWidget(self.course_card)
         self.transcript=ConversationView();self.transcript.setObjectName('conversation');self.transcript.setReadOnly(True);self.transcript.setAccessibleName('Study conversation');self.transcript.setPlaceholderText('Your conversation will appear here. Connect a model to ask your first question.')
-        self.transcript.setMinimumSize(235,180)
-        columns.addWidget(self.transcript)
+        self.transcript.setMinimumSize(235,150 if embedded else 180)
+        if not embedded:columns.addWidget(self.transcript)
         self.source_card,source_layout=workspace_card('Selected sources')
         self.source_card.setMinimumWidth(170)
         self.source_choice=QComboBox()
@@ -200,14 +272,27 @@ class StudyWindow(QDialog):
         columns.addWidget(self.source_card)
         columns.setStretchFactor(1,1)
         columns.setSizes([220,650,280])
-        layout.addWidget(columns,1)
-        options=QHBoxLayout();options.addWidget(QLabel('How should Seneca help?'));self.mode=QComboBox();self.mode.addItems(list(MODES));options.addWidget(self.mode,1);layout.addLayout(options)
-        self.input=QPlainTextEdit();self.input.setAccessibleName('Study question');self.input.setPlaceholderText('Ask a question, paste a problem, or share your reasoning…');self.input.setMaximumHeight(120);layout.addWidget(self.input)
-        self.state=role(QLabel('Nothing is sent until you choose a provider and press Send.'),'status');self.state.setWordWrap(True);self.state.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.state)
+        if embedded:
+            columns.hide()
+            layout.addWidget(self.transcript,1)
+            footer=QWidget(self)
+            compose=QVBoxLayout(footer)
+            compose.setContentsMargins(16,0,16,8)
+            compose.setSpacing(8)
+            shell.addWidget(footer)
+        else:
+            layout.addWidget(columns,1)
+            compose=layout
+        options=QHBoxLayout();options.addWidget(QLabel('How should Seneca help?'));self.mode=QComboBox();self.mode.addItems(list(MODES));options.addWidget(self.mode,1);compose.addLayout(options)
+        self.input=QPlainTextEdit();self.input.setAccessibleName('Study question');self.input.setPlaceholderText('Ask a question, paste a problem, or share your reasoning…')
+        if embedded:self.input.setFixedHeight(76)
+        else:self.input.setMaximumHeight(120)
+        compose.addWidget(self.input)
+        self.state=role(QLabel('Nothing is sent until you choose a provider and press Send.'),'status');self.state.setWordWrap(True);self.state.setTextFormat(Qt.TextFormat.PlainText);compose.addWidget(self.state)
         actions=QHBoxLayout();self.new=QPushButton('New chat');self.new.clicked.connect(self.new_chat);actions.addWidget(self.new);actions.addStretch()
         self.sources_button=QPushButton('Source history');self.sources_button.clicked.connect(self.show_sources);actions.addWidget(self.sources_button)
         self.stop=QPushButton('Stop');self.stop.setEnabled(False);self.stop.clicked.connect(self.stop_all);actions.addWidget(self.stop)
-        self.send=role(QPushButton('Send'),'primary');self.send.clicked.connect(self.send_message);actions.addWidget(self.send);layout.addLayout(actions)
+        self.send=role(QPushButton('Send'),'primary');self.send.clicked.connect(self.send_message);actions.addWidget(self.send);compose.addLayout(actions)
         self.arrange_panels(self.width())
         self.restore_saved()
         self.input.textChanged.connect(self.persist)
@@ -216,6 +301,7 @@ class StudyWindow(QDialog):
         self.focus.runningChanged.connect(self.persist)
 
     def arrange_panels(self, width):
+        if self.embedded:return
         vertical = width < 720
         orientation = Qt.Orientation.Vertical if vertical else Qt.Orientation.Horizontal
         if self.columns.orientation() == orientation:
@@ -238,24 +324,85 @@ class StudyWindow(QDialog):
 
     def refresh_mainframe_sidebar(self):
         self.course_list.clear()
-        owner=self.parent()
+        self.class_picker.blockSignals(True)
+        self.class_picker.clear()
+        self.class_picker.addItem('All classes', None)
+        owner=self.owner
         if hasattr(owner,'workspace'):
-            for course in owner.workspace().data['subjects']:
+            for course in owner.workspace().classes:
+                self.class_picker.addItem(course['name'],course['id'])
                 item=QListWidgetItem(course['name'])
                 item.setData(Qt.ItemDataRole.UserRole,course['id'])
                 self.course_list.addItem(item)
                 if course['id']==self.subject_id:
                     self.course_list.setCurrentItem(item)
+        self.class_picker.setCurrentIndex(max(0,self.class_picker.findData(self.subject_id)))
+        self.class_picker.blockSignals(False)
         self.refresh_source_passages()
+        self.refresh_source_chips()
         empty=self.course_list.count()==0
         self.course_list.setVisible(not empty)
         self.courses_empty.setVisible(empty)
+        if self.embedded:self.add_class_button.setVisible(empty and hasattr(owner,'add_class'))
+
+    def open_class_files(self):
+        if self.subject_id:
+            self.owner.open_workspace(1,class_scope=(self.subject_id,self.topic_id))
+        else:
+            self.owner.open_workspace(1)
+
+    def change_class_context(self, index):
+        self.select_class_context(self.class_picker.itemData(index))
+
+    def select_class_context(self, subject):
+        if subject == self.subject_id:
+            return True
+        if self.conversation.pending:
+            self.set_status('Finish the current response before changing classes.')
+            self.refresh_mainframe_sidebar()
+            return False
+        record = next((row for row in self.library.records
+                       if row['state'].get('subject_id') == subject and not row['state'].get('topic_id')
+                       and not row['state'].get('brain_note_id')), None)
+        if record:
+            self.switch_chat(record['id'])
+        else:
+            self.new_chat()
+            self.subject_id = subject
+            self.topic_id = None
+            if subject:
+                course = self.owner.workspace().subject(subject)
+                self.library.rename(self.library.active, course['name'][:80])
+            self.persist()
+            self.refresh_history()
+        self.refresh_mainframe_sidebar()
+        return True
+
+    def refresh_source_chips(self):
+        while self.source_chips.count():
+            child = self.source_chips.takeAt(0)
+            if child.widget():child.widget().deleteLater()
+        if not self.embedded or not hasattr(self.owner,'workspace'):
+            return
+        names = [document['name'] for document in self.owner.workspace().data['documents']
+                 if document['id'] in self.source_ids]
+        if not names:
+            return
+        for name in names[:3]:
+            label = Chip(name[:26] + '…' if len(name)>26 else name)
+            label.setToolTip(name)
+            self.source_chips.addWidget(label)
+        if len(names)>3:
+            more = Chip(f'+{len(names)-3}')
+            more.setToolTip('\n'.join(names[3:]))
+            self.source_chips.addWidget(more)
+        self.source_chips.addStretch()
 
     def open_course_from_mainframe(self,item):
         course_id=item.data(Qt.ItemDataRole.UserRole)
         if course_id:
-            self.parent().open_courses()
-            courses=self.parent().course_view.courses
+            self.owner.open_courses()
+            courses=self.owner.course_view.courses
             courses.setCurrentIndex(courses.findData(course_id))
 
     def refresh_source_passages(self):
@@ -297,7 +444,10 @@ class StudyWindow(QDialog):
                     if enabled and (not self.saved_config.free_only or self.saved_config.api_key):self.set_config(self.saved_config)
                     else:self.connection.setText('Disconnected · '+self.saved_config.destination)
                 except (TypeError,ValueError,AttributeError):self.set_status('Saved connection needs review. Open AI connection.')
-            self.apply_chat(self.library.current['state'])
+            saved=self.library.current['state']
+            shared=self.profile.data.get('focus_timer') if self.profile else None
+            self.focus.service.restore(shared if isinstance(shared,dict) else saved)
+            self.apply_chat(saved)
         finally:self.restoring=False
 
     def apply_chat(self,saved):
@@ -305,7 +455,7 @@ class StudyWindow(QDialog):
         previous=self.restoring;self.restoring=True
         try:
             self.conversation.clear();self.entries=[];self.transcript.clear();self.input.clear();self.latest_sources=[];self.pending_sources=[];self.source_history={}
-            self.focus.clock.reset();self.focus.minutes.setValue(25);self.focus.refresh();self.mode.setCurrentText('Explain')
+            self.mode.setCurrentText('Explain')
             messages=saved.get('messages',[])
             if isinstance(messages,list) and len(messages)%2==0 and all(isinstance(m,dict) and m.get('role')==('user' if i%2==0 else 'assistant') and isinstance(m.get('content'),str) for i,m in enumerate(messages)):
                 self.conversation.messages=[{'role':m['role'],'content':m['content']} for m in messages]
@@ -316,10 +466,6 @@ class StudyWindow(QDialog):
             draft=saved.get('draft','')
             if isinstance(draft,str):self.input.setPlainText(draft)
             if saved.get('mode') in MODES:self.mode.setCurrentText(saved['mode'])
-            minutes=saved.get('minutes',25)
-            if type(minutes) is int and 1<=minutes<=120:self.focus.minutes.setValue(minutes)
-            left=saved.get('focus_left')
-            if type(left) in (float,int) and 0<=left<=self.focus.clock.duration:self.focus.clock.left=float(left);self.focus.refresh()
             self.source_ids=[v for v in saved.get('source_ids',[]) if isinstance(v,str)] if isinstance(saved.get('source_ids',[]),list) else []
             self.subject_id=saved.get('subject_id');self.topic_id=saved.get('topic_id');self.brain_note_id=saved.get('brain_note_id')
             self.source_history=saved.get('source_history',{}) if isinstance(saved.get('source_history',{}),dict) else {}
@@ -354,13 +500,14 @@ class StudyWindow(QDialog):
         previous.update(saved,provider=provider)
         self.profile.put('study',previous)
         self.profile.put('chat_library',self.library.export())
+        if self.focus.service.origin=='focus':
+            self.profile.put('focus_timer',self.focus.service.snapshot())
 
     def switch_chat(self,identity):
         if identity==self.library.active:return
-        if self.conversation.pending is not None or self.focus.clock.started is not None:
-            self.set_status('Stop the current response or pause focus before switching conversations.');self.refresh_history();return
-        self.focus.clock.pause();self.persist()
-        if hasattr(self.parent(),'focus_task'):self.parent().focus_task=None
+        if self.conversation.pending is not None:
+            self.set_status('Stop the current response before switching conversations.');self.refresh_history();return
+        self.persist()
         if self.voice:self.voice.cancel()
         if self.tools:self.tools.cancel_work()
         self.apply_chat(self.library.select(identity));self.persist();self.busy(False)
@@ -443,7 +590,7 @@ class StudyWindow(QDialog):
 
     def pick_memory(self):
         from .learning_window import row_item
-        owner=self.parent()
+        owner=self.owner
         dialog=QDialog(self)
         dialog.setWindowTitle('Memory for the next send')
         dialog.resize(590,440)
@@ -546,7 +693,7 @@ class StudyWindow(QDialog):
             if self.config is None:return
         try:
             from .document_core import retrieve,context
-            workspace=self.parent().workspace() if hasattr(self.parent(),'workspace') else None
+            workspace=self.owner.workspace() if hasattr(self.owner,'workspace') else None
             selected_sources=retrieve(workspace.data['documents'],self.source_ids,self.input.toPlainText()) if workspace else []
             extra=context(selected_sources)
             if workspace and self.subject_id:
@@ -606,8 +753,7 @@ class StudyWindow(QDialog):
         if self.conversation.pending:self.stop_all()
         if self.tools:self.tools.cancel_work()
         if self.voice:self.voice.last_reply='';self.voice.cancel()
-        self.focus.clock.pause();self.persist()
-        if hasattr(self.parent(),'focus_task'):self.parent().focus_task=None
+        self.persist()
         self.library.create()
         self.apply_chat({});self.persist();self.busy(False);self.activity.emit('idle')
         self.set_status('New conversation. Previous conversations are available in saved history.')
@@ -622,7 +768,7 @@ class StudyWindow(QDialog):
         self.closing=True
         if self.tools:self.tools.shutdown()
         if self.voice:self.voice.shutdown()
-        self.transport.shutdown();self.focus.timer.stop()
+        self.transport.shutdown();self.focus.service.pause()
 
     def reject(self):
         self.persist()

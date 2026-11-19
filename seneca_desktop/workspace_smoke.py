@@ -80,11 +80,15 @@ class WorkspaceSmoke(QObject):
         self.mark('legacy schema-1 key/chat/draft migrated into a named library without copying credentials into chat records')
         model=self.window.workspace()
         self.window.open_study()
-        assert self.study.courses_empty.isVisible() and self.study.courses_empty.action.isVisible()
+        assert self.study.class_picker.count()==1 and self.study.add_class_button.isVisible()
         assert self.study.course_card.minimumWidth()>=220
         assert self.study.source_choice.placeholderText() and not self.study.source_choice.isEnabled()
+        home=self.window.home
         self.study.hide()
-        self.window.open_today();assert ' · ' not in self.window.today.summary.text();self.window.today.hide()
+        self.window.open_today()
+        assert self.window.home is home and home.section=='Today'
+        assert ' · ' not in self.window.today.summary.text()
+        self.window.today.hide()
         self.window.open_preferences()
         panel=self.window.preferences
         assert panel.movement.isCheckable() and not panel.movement_body.isVisible()
@@ -119,12 +123,13 @@ class WorkspaceSmoke(QObject):
         assert view.subject_progress.format()=='1 of 3 done' and view.topic_progress.format()=='1/3 activities'
         view.plan();assert view.blocks.count()==3
         self.output.parent.mkdir(parents=True,exist_ok=True);app=QApplication.instance();app.processEvents()
-        view.resize(650,500);app.processEvents();scroll=view.tabs.widget(0)
+        home=self.window.home
+        home.resize(650,500);app.processEvents();scroll=view.tabs.widget(0)
         assert scroll.verticalScrollBar().maximum()>0
         scroll.ensureWidgetVisible(view.gamification);app.processEvents()
         assert view.grab().save(str(self.output.parent/(self.output.stem+'-small.png')))
         self.mark('small-window workspace scrolls to all topic controls instead of overlapping or clipping them')
-        view.resize(900,760);app.processEvents();scroll.verticalScrollBar().setValue(0);app.processEvents()
+        home.resize(900,760);app.processEvents();scroll.verticalScrollBar().setValue(0);app.processEvents()
         assert view.grab().save(str(self.output.parent/(self.output.stem+'-subjects.png')))
         view.tabs.setCurrentIndex(2);app.processEvents();assert view.grab().save(str(self.output.parent/(self.output.stem+'-planner.png')))
         view.tabs.setCurrentIndex(3);app.processEvents();assert view.grab().save(str(self.output.parent/(self.output.stem+'-practice.png')))
@@ -151,20 +156,18 @@ class WorkspaceSmoke(QObject):
         assert quick.bubble.grab().save(str(self.output.parent/(self.output.stem+'-bubble.png')))
         self.window.open_study();app.processEvents()
         from PySide6.QtCore import Qt
-        self.study.resize(500,400)
+        home=self.window.home
+        home.resize(620,400)
         app.processEvents()
-        assert self.study.columns.orientation()==Qt.Orientation.Vertical
-        assert self.study.columns.widget(0) is self.study.transcript
-        assert self.study.transcript.height()>=180
+        assert not self.study.columns.isVisible() and self.study.transcript.height()>=150
         assert self.study.panel_scroll.verticalScrollBar().maximum()>0
-        self.study.panel_scroll.ensureWidgetVisible(self.study.send)
         app.processEvents()
         assert self.study.send.visibleRegion().boundingRect()==self.study.send.rect()
         work=self.window._work_area()
-        self.study.resize(min(1140,work.width),min(780,work.height-28))
+        home.resize(min(1100,work.width),min(720,work.height-28))
         self.study.panel_scroll.verticalScrollBar().setValue(0)
         app.processEvents()
-        assert self.study.grab().save(str(self.output.parent/(self.output.stem+'-mainframe.png')))
+        assert home.grab().save(str(self.output.parent/(self.output.stem+'-chat.png')))
         self.study.hide()
         self.mark('compact native draft is shared with full chat; reply bubble renders offline mathematical notation without avatar chat data')
         source=self.root/'QA-study-notes.md';source.write_text('Mitosis produces two daughter cells.\nThis is explicit local QA study material, not a model answer.\n')
@@ -174,6 +177,8 @@ class WorkspaceSmoke(QObject):
     def document_ready(self):
         document=self.reader.document;self.reader.accept();model=self.window.workspace();document=model.add_document(document)
         self.study.source_ids=[document['id']];self.window.save_workspace()
+        self.study.refresh_source_chips()
+        assert self.study.source_chips.itemAt(0).widget().toolTip()==document['name']
         from .document_core import retrieve
         self.study.latest_sources=retrieve(model.data['documents'],self.study.source_ids,'Mitosis daughter cells')
         assert self.study.latest_sources and 'two daughter' in self.study.latest_sources[0].text
@@ -235,12 +240,22 @@ class WorkspaceSmoke(QObject):
         from datetime import datetime,timezone,timedelta
         self.window.open_today();today=self.window.today;app=QApplication.instance();app.processEvents()
         assert today.deadlines.count()>0 and isinstance(today.reviews.item(0).data(__import__('PySide6.QtCore',fromlist=['Qt']).Qt.ItemDataRole.UserRole),dict)
-        today.resume_chat();assert self.window.quick.isVisible()
+        today.resume_chat();assert self.window.home.section=='Chat' and self.study.isVisible()
         today.start_focus();assert self.study.focus.clock.started is not None and self.window.focus_task
+        focus=self.study.focus.service
+        chat=self.study.library.active
+        previous=self.study.input.toPlainText()
+        subject=self.window.workspace().classes[0]['id']
+        self.study.select_class_context(subject)
+        assert self.window.home.focus.service is focus and focus.running and self.study.library.active!=chat
+        assert self.study.library.select(chat)['draft']==previous
+        self.study.apply_chat(self.study.library.current['state'])
         self.study.focus.clock.pause();self.study.focus.refresh();self.window.focus_task=None;self.window.workspace_view.hide();self.window.quick.close()
-        assert today.grab().save(str(self.output.parent/(self.output.stem+'-today.png')))
-        self.mark('native Today dashboard links saved conversation, upcoming assignment, focus and bounded review queue')
+        self.window.open_today();app.processEvents()
+        assert self.window.home.grab().save(str(self.output.parent/(self.output.stem+'-today.png')))
+        self.mark('Home links Today and Chat, preserves other class drafts, and keeps one running timer across context changes')
         self.window.open_syllabus();syllabus=self.window.syllabus
+        assert self.window.home.section=='Calendar' and syllabus.isVisible() and not syllabus.isWindow()
         plan={'subject':'SYLLABUS QA FIXTURE','topics':['Review topic'],'assignments':[{'name':'Known deadline','due':(datetime.now(timezone.utc)+timedelta(days=3)).isoformat(),'minutes':40,'topic':'Review topic'},{'name':'Ambiguous deadline','due':None,'minutes':30,'topic':None}]}
         before=len(self.window.workspace().data['subjects'])
         from PySide6.QtCore import Qt

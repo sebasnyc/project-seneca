@@ -14,10 +14,10 @@ def workspace_card(title, kind='card'):
     return frame, frame.content
 
 
-def restore_window(window):
+def restore_window(window, *, screen=None):
     if not window.isVisible() and not window.isMinimized():
         parent=window.parentWidget()
-        screen=parent.screen() if parent else QGuiApplication.primaryScreen()
+        screen=screen or (parent.screen() if parent else QGuiApplication.primaryScreen())
         if screen:
             area=screen.availableGeometry()
             work=Rect(area.x(),area.y(),area.width(),area.height())

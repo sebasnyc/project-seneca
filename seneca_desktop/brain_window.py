@@ -13,10 +13,12 @@ from .map_view import MapNode,StudyMapView,NODE_WIDTH,NODE_HEIGHT
 
 
 class BrainWindow(QDialog):
-    def __init__(self,owner):
-        super().__init__(owner,WORK_WINDOW);self.owner=owner;self.loading=False;self.current=None;self.resume_note=(owner.profile.data.get('last_brain_note') if owner.profile else None) or owner.workspace().data.get('brain_editor_draft',{}).get('note');self.trash=None;self.board_window=None
-        self.setWindowTitle('Seneca · Second Brain');self.resize(1000,800);self.setMinimumSize(650,450)
-        layout=QVBoxLayout(self);layout.addWidget(PanelHeader('Notes workspace','Second Brain',''))
+    def __init__(self, owner, *, embedded=False):
+        super().__init__(owner, Qt.WindowType.Widget if embedded else WORK_WINDOW);self.owner=owner;self.embedded=embedded;self.loading=False;self.current=None;self.resume_note=(owner.profile.data.get('last_brain_note') if owner.profile else None) or owner.workspace().data.get('brain_editor_draft',{}).get('note');self.trash=None;self.board_window=None
+        self.setWindowTitle('Seneca · Second Brain');self.resize(1000,800);
+        if not embedded:self.setMinimumSize(650,450)
+        layout=QVBoxLayout(self)
+        if not embedded:layout.addWidget(PanelHeader('Notes workspace','Second Brain',''))
         row=QHBoxLayout();self.scope=QComboBox();self.scope.addItem('All courses',None)
         for s in owner.workspace().data['subjects']:self.scope.addItem(s['name'],s['id'])
         self.scope.currentIndexChanged.connect(self.change_scope);row.addWidget(self.scope);self.search=QLineEdit();self.search.setPlaceholderText('Find a note by title, text or tag…');self.search.textChanged.connect(self.refresh_list);row.addWidget(self.search,1);layout.addLayout(row)
@@ -365,7 +367,7 @@ class BrainWindow(QDialog):
                 study.new_chat();study.brain_note_id=note['id'];study.subject_id=note.get('subject');study.topic_id=note.get('topic');study.library.rename(study.library.active,('Note · '+note['title'])[:80]);study.refresh_history()
         draft=study.input.toPlainText()
         if len(draft+'\n\n'+addition)>8000:self.status.setText('Shorten the existing note question first. Its draft is still saved.');return
-        study.source_ids=[v for v in note.get('source_ids',[]) if any(d['id']==v for d in self.data['documents'])];study.input.setPlainText(draft+'\n\n'+addition if draft else addition);study.persist();self.owner.open_quick_chat();self.status.setText('Opened this note’s unsent conversation. Other chats and drafts stay saved; cloud sends still require review.')
+        study.source_ids=[v for v in note.get('source_ids',[]) if any(d['id']==v for d in self.data['documents'])];study.input.setPlainText(draft+'\n\n'+addition if draft else addition);study.persist();(self.owner.open_study if self.embedded else self.owner.open_quick_chat)();self.status.setText('Opened this note’s unsent conversation. Other chats and drafts stay saved; cloud sends still require review.')
     def capture_selection(self):
         value=self.body.textCursor().selectedText().replace('\u2029','\n').strip()
         self.owner.open_learning('inbox')
@@ -655,8 +657,8 @@ class BrainWindow(QDialog):
             else:
                 self.map.centerOn(old_center)
 
-    def refresh_scope(self,subject=None):
-        if subject is None:subject=self.scope.currentData()
+    def refresh_scope(self,subject=None, *, exact=False):
+        if subject is None and not exact:subject=self.scope.currentData()
         self.scope.blockSignals(True);self.scope.clear();self.scope.addItem('All courses',None)
         for s in self.data['subjects']:self.scope.addItem(s['name'],s['id'])
         self.scope.setCurrentIndex(max(0,self.scope.findData(subject)));self.scope.blockSignals(False)
