@@ -72,9 +72,24 @@ class SchoolSmoke(QObject):
                 school.refresh()
                 at_noon=next(row for row in range(school.week_table.rowCount()) if school.week_table.verticalHeaderItem(row).text()=='12:00')
                 assert 'Biology seminar' in school.week_table.item(at_noon,noon.weekday()).text()
+                assert school.week_table.horizontalHeaderItem(noon.weekday()).text().startswith('Today')
+                assert school.week_table.today==now_dt.date()
+                free_column=(noon.weekday()+1)%7
+                with patch.object(QInputDialog,'getItem',return_value=('Class',True)) as chooser,patch.object(school,'add_class') as add_class:
+                    school.week_table.cellDoubleClicked.emit(at_noon,noon.weekday())
+                    chooser.assert_not_called()
+                    school.week_table.cellDoubleClicked.emit(at_noon,free_column)
+                    assert chooser.call_args.args[1]=='Add class or study block'
+                    slot=add_class.call_args.kwargs['slot']
+                    assert slot.hour==12 and slot.weekday()==free_column
+                with patch.object(QInputDialog,'getItem',return_value=('Study block',True)),patch.object(school,'add_study_block') as add_block:
+                    school.week_table.cellDoubleClicked.emit(at_noon,free_column)
+                    add_block.assert_called_once_with(slot)
+                self.mark('the current calendar column is marked Today; double-click routes empty slots to the selected form with the exact date and hour')
                 first_week=school.week_title.text()
                 school.move_week(1)
                 assert school.week_title.text()!=first_week
+                assert school.week_table.today is None
                 school.move_week(0)
                 assert school.week_title.text()==first_week
                 brain.refresh_views()

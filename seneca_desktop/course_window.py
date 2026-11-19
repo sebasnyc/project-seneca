@@ -3,6 +3,7 @@ from datetime import datetime
 from copy import deepcopy
 from PySide6.QtCore import Qt,QDateTime
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QComboBox,QPushButton,QTabWidget,QWidget,QPlainTextEdit,QListWidget,QListWidgetItem,QInputDialog,QMessageBox,QFileDialog,QDateTimeEdit,QSpinBox,QFormLayout,QDialogButtonBox,QCheckBox,QScrollArea,QLayout,QToolButton,QMenu)
+from .strings import ADD_CLASS, NO_CLASSES, NO_TOPICS
 from .theme import STYLE,PanelHeader,role, WORK_WINDOW
 from .workspace_core import key,text
 from .course_core import LEVELS,APPROACHES,make_revision,study_pack
@@ -16,6 +17,13 @@ class CourseWindow(QDialog):
         row=QHBoxLayout();self.courses=QComboBox();self.courses.setAccessibleName('Saved courses');self.courses.currentIndexChanged.connect(self.select_course);row.addWidget(self.courses,1)
         self.topics=QComboBox();self.topics.setAccessibleName('Course topic');self.topics.currentIndexChanged.connect(self.select_topic);row.addWidget(self.topics,1);layout.addLayout(row)
         row=QHBoxLayout();self.button('Today',owner.open_today,row);self.button('Ask Seneca',lambda:self.template('Help me understand'),row);self.button('Continue studying',self.continue_study,row);self.button('Review',self.review,row);layout.addLayout(row)
+        self.courses.setPlaceholderText(NO_CLASSES)
+        self.topics.setPlaceholderText(NO_TOPICS)
+        self.empty_class=QWidget()
+        empty=QHBoxLayout(self.empty_class)
+        empty.addWidget(QLabel(NO_CLASSES))
+        self.button(ADD_CLASS,owner.add_class,empty)
+        layout.addWidget(self.empty_class)
         self.tabs=QTabWidget();layout.addWidget(self.tabs,1)
         self.build_notes();self.build_videos();self.build_practice();self.build_plan();self.build_scratch();self.build_terms()
         row=QHBoxLayout();self.button('Manage classes && study material',owner.open_workspace,row)
@@ -46,6 +54,7 @@ class CourseWindow(QDialog):
         previous=self.selection();self.loading=True;self.courses.clear()
         for s in self.owner.workspace().data['subjects']:self.courses.addItem(s['name'],s['id'])
         stored=self.owner.profile.data.get('active_course') if self.owner.profile else None
+        self.empty_class.setVisible(self.courses.count()==0)
         i=self.courses.findData(previous[0] or stored);self.courses.setCurrentIndex(max(0,i));self.loading=False;self.select_course()
         if self.owner.profile:self.tabs.setCurrentIndex(max(0,min(5,self.owner.profile.data.get('course_tab',0))))
     def select_course(self,*_):
@@ -54,7 +63,7 @@ class CourseWindow(QDialog):
         if s:
             for t in self.owner.workspace().subject(s)['topics']:self.topics.addItem(t['name'],t['id'])
             if self.owner.profile:self.owner.profile.put('active_course',s)
-        self.topics.setCurrentIndex(max(0,self.topics.findData(old)));self.loading=False;self.select_topic()
+        self.topics.setCurrentIndex(max(0,self.topics.findData(old)) if s else -1);self.topics.setEnabled(bool(s));self.loading=False;self.select_topic()
     def select_topic(self,*_):
         if self.loading:return
         record=self.record();self.loading=True

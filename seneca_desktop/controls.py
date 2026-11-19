@@ -1,6 +1,6 @@
 """A small launcher, grouped preferences and a separate support panel."""
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QDialog,QVBoxLayout,QLabel,QCheckBox,QHBoxLayout,QPushButton,QComboBox,QGroupBox,QScrollArea,QWidget,QTabWidget,QLayout)
+from PySide6.QtWidgets import (QDialog,QVBoxLayout,QLabel,QCheckBox,QHBoxLayout,QPushButton,QComboBox,QGroupBox,QScrollArea,QWidget,QTabWidget,QLayout,QToolButton)
 from .theme import STYLE,PanelHeader,role, WORK_WINDOW
 
 
@@ -12,6 +12,7 @@ def button(layout,text,callback,primary=False):
 
 def toggle(layout,text,action):
     box=QCheckBox(text);box.setChecked(action.isChecked());box.setEnabled(action.isEnabled())
+    if not action.isEnabled() and action.toolTip():box.setToolTip(action.toolTip())
     action.toggled.connect(box.setChecked);action.changed.connect(lambda:box.setEnabled(action.isEnabled()))
     box.toggled.connect(lambda value:action.trigger() if action.isChecked()!=value else None);layout.addWidget(box);return box
 
@@ -54,7 +55,14 @@ class PreferencesWindow(QDialog):
         for name,action in [('Gentle sounds',owner.sound_action),('Pause motion',owner.pause_action),('Always on top',owner.top_action),('Launch Seneca when I sign in',owner.startup_action),('Assignment reminders',owner.reminder_action)]:toggle(companion,name,action)
         button(companion,'Text size, reduced motion && quiet hours',owner.open_comfort)
         button(companion,'Personal touches',owner.open_personal)
-        self.movement=QGroupBox('Movement && advanced controls');self.movement.setCheckable(True);self.movement.setChecked(False);advanced=QVBoxLayout(self.movement);self.movement_body=QWidget();options=QVBoxLayout(self.movement_body);options.setContentsMargins(0,0,0,0)
+        self.movement=role(QToolButton(),'expander')
+        self.movement.setText('Movement and advanced controls')
+        self.movement.setCheckable(True)
+        self.movement.setArrowType(Qt.ArrowType.RightArrow)
+        self.movement.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.movement_body=QWidget()
+        options=QVBoxLayout(self.movement_body)
+        options.setContentsMargins(8,0,0,0)
         for name,action in [('Automatic expressions',owner.auto_action),('Teleport around the desktop',owner.roam_action),('Follow the pointer',owner.attention_action),('Battery saver · 30 FPS target',owner.battery_action),('Global quick help · Ctrl+Alt+S',owner.global_help_action)]:toggle(options,name,action)
         button(options,'Perch on a window…',owner.choose_perch).setEnabled(owner.surface_reader.supported)
         button(options,'Perch on the taskbar',owner.perch_taskbar).setEnabled(owner.taskbar_reader.supported)
@@ -64,10 +72,16 @@ class PreferencesWindow(QDialog):
         for label,name in [('Stand','idle'),('Look left','left'),('Look right','right'),('Sit','sit'),('Hop','hop'),('Dance','dance'),('Bright eyes','glow')]:preview.addItem(label,name)
         def perform(index):
             if preview.itemData(index):owner.perform(preview.itemData(index));preview.setCurrentIndex(0)
-        preview.activated.connect(perform);options.addWidget(preview);advanced.addWidget(self.movement_body);self.movement_body.setVisible(False);self.movement.toggled.connect(self.movement_body.setVisible);companion.addWidget(self.movement);companion.addStretch()
+        preview.activated.connect(perform);options.addWidget(preview)
+        self.movement_body.hide()
+        self.movement.toggled.connect(self.movement_body.setVisible)
+        self.movement.toggled.connect(lambda opened:self.movement.setArrowType(Qt.ArrowType.DownArrow if opened else Qt.ArrowType.RightArrow))
+        companion.addWidget(self.movement)
+        companion.addWidget(self.movement_body)
+        companion.addStretch()
         ai=self.page('AI && Voice');note=QLabel('Choose your tutor and voice connections here. Opening settings does not send a request or turn on the microphone.');note.setWordWrap(True);ai.addWidget(note)
         button(ai,'AI tutor connection',lambda:owner.ensure_study().open_connections())
-        button(ai,'Microphone, transcription & speaker',lambda:owner.ensure_study().open_voice())
+        button(ai,'Microphone, transcription and speakers',lambda:owner.ensure_study().open_voice())
         ai.addStretch()
         privacy=self.page('Privacy && Data');note=QLabel('Your saved connections and study work stay on this PC. Review cloud-sharing choices and keep a backup here.');note.setWordWrap(True);privacy.addWidget(note)
         button(privacy,'Privacy && cloud-sharing controls',owner.open_privacy)

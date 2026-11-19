@@ -1,6 +1,7 @@
 """First-run guide; no automatic connection test, speech or AI request."""
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QDialog,QVBoxLayout,QLabel,QPushButton,QCheckBox
+from .strings import STARTUP_UNAVAILABLE
 from .theme import STYLE,PanelHeader,role, WORK_WINDOW
 
 
@@ -10,7 +11,8 @@ class SetupWindow(QDialog):
         self.setWindowTitle('Welcome to Seneca');self.resize(530,650);self.setStyleSheet(STYLE)
         layout=QVBoxLayout(self);layout.addWidget(PanelHeader('A little company','Welcome','Settle in. Then make it yours.'))
         intro=QLabel('Click Seneca for quick text or hold-to-talk. Replies appear beside him. Right-click or double-click him for Settings. Your saved study data stays on this PC.');intro.setWordWrap(True);layout.addWidget(intro)
-        startup=QCheckBox('Launch Seneca when I sign in to Windows');startup.setChecked(owner.startup_action.isChecked());startup.setEnabled(owner.startup_action.isEnabled())
+        startup=QCheckBox('Launch Seneca when I sign in');startup.setChecked(owner.startup_action.isChecked());startup.setEnabled(owner.startup_action.isEnabled())
+        if not startup.isEnabled():startup.setToolTip(STARTUP_UNAVAILABLE)
         owner.startup_action.toggled.connect(startup.setChecked)
         startup.toggled.connect(lambda value:owner.startup_action.trigger() if owner.startup_action.isChecked()!=value else None);layout.addWidget(startup)
         self.connection=QPushButton('1 · Configure and test your AI connection');self.connection.clicked.connect(self.connect_ai);layout.addWidget(self.connection)

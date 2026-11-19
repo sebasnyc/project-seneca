@@ -14,7 +14,7 @@ if exist RELEASE_MANIFEST.json (
 if errorlevel 1 goto :failed
 ".venv\Scripts\python.exe" -m PyInstaller --noconfirm Seneca.spec
 if errorlevel 1 goto :failed
-copy /y "installer\PORTABLE_README.txt" "dist\Seneca\README.txt" >nul
+".venv\Scripts\python.exe" -m tools.portable_readme windows "dist\Seneca\README.txt"
 if errorlevel 1 goto :failed
 copy /y "LICENSE.md" "dist\Seneca\LICENSE.md" >nul
 copy /y "NOTICE.txt" "dist\Seneca\NOTICE.txt" >nul

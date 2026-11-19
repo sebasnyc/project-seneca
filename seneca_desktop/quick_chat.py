@@ -16,14 +16,14 @@ class ReplyBubble(QDialog):
         close=QPushButton('×');close.setAccessibleName('Close response bubble');close.clicked.connect(self.hide);row.addWidget(close);layout.addLayout(row)
         self.view=ConversationView();self.view.setObjectName('conversation');self.view.setAccessibleName('Seneca response bubble');layout.addWidget(self.view,1)
         row=QHBoxLayout();self.sources=QPushButton('Sources');self.sources.clicked.connect(quick.study.show_sources);row.addWidget(self.sources)
-        speak=QPushButton('Read aloud');speak.clicked.connect(quick.read_aloud);row.addWidget(speak)
+        self.speak=QPushButton('Read aloud');self.speak.clicked.connect(quick.read_aloud);row.addWidget(self.speak)
         full=QPushButton('History');full.setToolTip('Open full conversation');full.clicked.connect(quick.owner.open_study);row.addWidget(full);layout.addLayout(row)
     def display(self,label,text):
         self.heading.setText(label);self.view.clear();self.view.append_message(label,text,formatted=label=='SENECA')
         from .document_core import citation_check
         _,unknown=citation_check(text,self.quick.study.latest_sources)
         self.sources.setText('Check citations' if unknown else 'Sources')
-        self.sources.setVisible(bool(self.quick.study.latest_sources) or bool(unknown));self.show();self.quick.reposition()
+        self.speak.setVisible(label=='SENECA');self.sources.setVisible(label=='SENECA' and bool(self.quick.study.latest_sources or unknown));self.show();self.quick.reposition()
 
 
 class QuickChat(QDialog):
@@ -80,7 +80,7 @@ class QuickChat(QDialog):
         if not self.awaiting:return
         if label.startswith('YOU'):self.bubble.display('YOU',text)
         elif label=='SENECA':self.bubble.display(label,text);self.awaiting=False
-        elif label in {'REQUEST FAILED','CANCELLED'}:self.bubble.display(label,text);self.awaiting=False
+        elif label in {'REQUEST FAILED','CANCELLED'}:self.bubble.hide();self.awaiting=False
     def set_busy(self,value):
         self.send.setEnabled(not value)
         self.chats.setEnabled(not value)

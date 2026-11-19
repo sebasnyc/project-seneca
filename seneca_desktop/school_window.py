@@ -1,12 +1,31 @@
 """A local school day: timetable, quick capture, assignment views and reviewed replanning."""
 from datetime import datetime,time,timedelta
-from PySide6.QtCore import Qt,QDate,QDateTime,QTime,QMimeData
-from PySide6.QtGui import QDrag
+from PySide6.QtCore import Qt,QDate,QDateTime,QTime,QMimeData,QTimer
+from PySide6.QtGui import QColor,QDrag,QPainter,QPen
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QFormLayout,QLabel,QPushButton,QComboBox,QSpinBox,QTabWidget,QWidget,QListWidget,QListWidgetItem,QTreeWidget,QTreeWidgetItem,QCalendarWidget,QStackedWidget,QPlainTextEdit,QLineEdit,QDateTimeEdit,QDateEdit,QTimeEdit,QDialogButtonBox,QCheckBox,QMessageBox,QFileDialog,QInputDialog,QScrollArea,QLayout,QAbstractItemView,QHeaderView,QTableWidget,QTableWidgetItem)
 from .theme import WORK_WINDOW,WORKSPACE_STYLE,PanelHeader,role,workspace_card
-from .school_core import DAYS,manual_class,import_ics,meetings,catch_up_plan,apply_plan,aware
+from .school_core import DAYS,manual_class,import_ics,meetings,catch_up_plan,apply_plan,aware,schedule_study_block
 from .brain_core import new_note,stamp
 from .workspace_core import key,text
+from .strings import OPEN_SLOT
+
+
+class TimetableGrid(QTableWidget):
+    first_hour = 8
+    today = None
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        now = datetime.now().astimezone()
+        row = now.hour - self.first_hour
+        if self.today is None or now.date() != self.today or not 0 <= row < self.rowCount():
+            return
+        rect = self.visualRect(self.model().index(row, now.weekday()))
+        y = rect.top() + round(rect.height() * now.minute / 60)
+        painter = QPainter(self.viewport())
+        painter.setPen(QPen(QColor('#2f7f86'), 2))
+        painter.drawLine(rect.left(), y, rect.right(), y)
+        painter.end()
 
 class SchoolWindow(QDialog):
     def __init__(self,owner):
@@ -39,12 +58,17 @@ class SchoolWindow(QDialog):
         self.button(week_bar,'Next week ›',lambda:self.move_week(1))
         layout.addLayout(week_bar)
         body=QHBoxLayout()
-        self.week_table=QTableWidget(0,7)
+        self.week_table=TimetableGrid(0,7)
         self.week_table.setAccessibleName('Weekly class and focus timetable')
         self.week_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.week_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.week_table.horizontalHeader().setMinimumSectionSize(60)
         self.week_table.setMinimumHeight(232)
+        self.week_table.cellDoubleClicked.connect(self.add_at_slot)
+        self.week_clock=QTimer(self)
+        self.week_clock.setInterval(30_000)
+        self.week_clock.timeout.connect(self.refresh_week_clock)
+        self.week_clock.start()
         body.addWidget(self.week_table,1)
         card,plan=workspace_card('Catch-up plan')
         card.setMaximumWidth(230)
@@ -72,8 +96,11 @@ class SchoolWindow(QDialog):
         first=now.date()-timedelta(days=now.weekday())+timedelta(weeks=self.week_offset)
         return datetime.combine(first,time.min).astimezone()
 
+    def refresh_week_clock(self):
+        if self.isVisible():
+            self.refresh_week(datetime.now().astimezone())
+
     def refresh_week(self,now):
-        from PySide6.QtGui import QColor
         start=self.week_start(now)
         dates=[start.date()+timedelta(days=i) for i in range(7)]
         end=datetime.combine(start.date()+timedelta(days=7),time.min).astimezone()
@@ -93,6 +120,17 @@ class SchoolWindow(QDialog):
         self.week_table.setRowCount(last-first+1)
         self.week_table.setHorizontalHeaderLabels([f'{d:%a %d}' for d in dates])
         self.week_table.setVerticalHeaderLabels([f'{hour:02d}:00' for hour in range(first,last+1)])
+        self.week_table.first_hour=first
+        self.week_table.today=now.date() if now.date() in dates else None
+        if self.week_table.today:
+            column=dates.index(now.date())
+            header=self.week_table.horizontalHeaderItem(column)
+            header.setText(f'Today · {now.day}')
+            header.setToolTip(f'{now:%A, %B %d}')
+            for row in range(self.week_table.rowCount()):
+                item=QTableWidgetItem()
+                item.setBackground(QColor('#f5ebd4'))
+                self.week_table.setItem(row,column,item)
         for (hour,day),items in slots.items():
             lines=[f'{begins:%H:%M}–{ends:%H:%M}\n{"Focus · " if focus else ""}{name}' for name,begins,ends,focus in items]
             cell=QTableWidgetItem('\n\n'.join(lines))
@@ -103,9 +141,58 @@ class SchoolWindow(QDialog):
         self.week_table.resizeRowsToContents()
         upcoming=sorted((b for b in blocks if aware(b['end'])>now),key=lambda b:aware(b['start']))[:3]
         self.plan_summary.setText('\n\n'.join(f'{b["name"]}\n{aware(b["start"]).astimezone():%a %H:%M} · {b["minutes"]} min' for b in upcoming) or 'No upcoming study blocks. Review a plan to schedule time around class.')
-    def add_class(self):
-        d=QDialog(self);d.setWindowTitle('Add weekly class');form=QFormLayout(d);name=QLineEdit();course=QComboBox();self.subjects(course);weekday=QComboBox();weekday.addItems(DAYS);weekday.setCurrentIndex(QDate.currentDate().dayOfWeek()-1)
-        start=QTimeEdit(QTime(9,0));end=QTimeEdit(QTime(10,0));start.setDisplayFormat('HH:mm');end.setDisplayFormat('HH:mm');first=QDateEdit(QDate.currentDate());last=QDateEdit(QDate.currentDate().addDays(112));first.setCalendarPopup(True);last.setCalendarPopup(True)
+    def add_at_slot(self, row, column):
+        item = self.week_table.item(row, column)
+        if item and item.text():
+            return
+        now = datetime.now().astimezone()
+        day = self.week_start(now).date() + timedelta(days=column)
+        slot = datetime.combine(day, time(self.week_table.first_hour + row))
+        choice, confirmed = QInputDialog.getItem(self, OPEN_SLOT, f'{slot:%A, %b %d · %H:%M}',
+                                                 ['Class', 'Study block'], 0, False)
+        if confirmed and choice == 'Class':
+            self.add_class(slot=slot)
+        elif confirmed and choice == 'Study block':
+            self.add_study_block(slot)
+
+    def add_study_block(self, slot):
+        assignments = [task for task in self.data['tasks'] if not task.get('done') and not task.get('deadline_cancelled')]
+        if not assignments:
+            self.tabs.setCurrentIndex(2)
+            self.status.setText('Add an assignment before scheduling a study block.')
+            return
+        dialog = QDialog(self)
+        dialog.setWindowTitle('Add study block')
+        form = QFormLayout(dialog)
+        assignment = QComboBox()
+        for task in assignments:
+            assignment.addItem(f'{task["name"]} · due {aware(task["due"]).astimezone():%b %d}', task['id'])
+        minutes = QSpinBox()
+        minutes.setRange(1, min(120, (24-slot.hour)*60))
+        minutes.setValue(25)
+        form.addRow('Starts', QLabel(f'{slot:%A, %b %d · %H:%M}'))
+        form.addRow('Assignment', assignment)
+        form.addRow('Minutes', minutes)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(dialog.accept)
+        buttons.rejected.connect(dialog.reject)
+        form.addRow(buttons)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        try:
+            schedule_study_block(self.data, assignment.currentData(), slot.astimezone(), minutes.value())
+        except ValueError as exc:
+            self.status.setText(str(exc))
+            return
+        self.owner.save_workspace()
+        self.refresh()
+        self.status.setText('Study block added to your timetable.')
+
+    def add_class(self, *_, slot=None):
+        date = QDate(slot.year, slot.month, slot.day) if slot else QDate.currentDate()
+        hour = slot.hour if slot else 9
+        d=QDialog(self);d.setWindowTitle('Add class' if slot else 'Add weekly class');form=QFormLayout(d);name=QLineEdit();course=QComboBox();self.subjects(course);weekday=QComboBox();weekday.addItems(DAYS);weekday.setCurrentIndex(date.dayOfWeek()-1)
+        start=QTimeEdit(QTime(hour,0));end=QTimeEdit(QTime(min(23,hour+1),59 if hour==23 else 0));start.setDisplayFormat('HH:mm');end.setDisplayFormat('HH:mm');first=QDateEdit(date);last=QDateEdit(date.addDays(0 if slot else 112));first.setCalendarPopup(True);last.setCalendarPopup(True)
         for label,w in [('Class',name),('Course',course),('Weekday',weekday),('Starts',start),('Ends',end),('First date',first),('Last date',last)]:form.addRow(label,w)
         buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Save|QDialogButtonBox.StandardButton.Cancel);buttons.accepted.connect(d.accept);buttons.rejected.connect(d.reject);form.addRow(buttons)
         if d.exec()!=QDialog.DialogCode.Accepted:return

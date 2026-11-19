@@ -1,6 +1,8 @@
 """Seneca's ivory/gold native interface. No renderer or service dependencies."""
 from pathlib import Path
 from PySide6.QtCore import Qt, QRectF
+from PySide6.QtGui import QGuiApplication
+from .geometry import Rect,clamp_position
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QVBoxLayout, QLabel, QApplication
 
@@ -71,7 +73,7 @@ QFrame[role="card"] {background:#faf7ef;border:1px solid #ccc3ae;border-radius:8
 QFrame[role="resume"] {background:#eae0cb;border:1px solid #c2a574;border-radius:8px;}
 QLabel[role="cardTitle"] {color:#282923;font-size:17px;font-weight:600;}
 QLabel[role="date"] {color:#4d3c20;font-size:18px;font-weight:600;}
-QLabel[role="cardTitle"], QLabel[role="reading"], QLabel[role="date"], QLabel[role="muted"] {font-family:"Segoe UI","Helvetica Neue","DejaVu Sans";}
+QToolButton[role="expander"] {text-align:left;padding:8px 12px;font-weight:600;}
 QLabel[role="reading"] {font-size:14px;}
 QListWidget[role="flat"] {background:transparent;border:0;border-radius:4px;}
 QPlainTextEdit#teachExplanation, QPlainTextEdit#sourcePassage {font-family:"Segoe UI","Helvetica Neue","DejaVu Sans";font-size:15px;}
@@ -92,6 +94,20 @@ def workspace_card(title, kind='card'):
 
 
 def restore_window(window):
+    if not window.isVisible() and not window.isMinimized():
+        parent=window.parentWidget()
+        screen=parent.screen() if parent else QGuiApplication.primaryScreen()
+        if screen:
+            area=screen.availableGeometry()
+            work=Rect(area.x(),area.y(),area.width(),area.height())
+            window.resize(min(window.width(),work.width),min(window.height(),work.height-28))
+            if getattr(window,'_opened_from_seneca',False):
+                x,y=window.x(),window.y()
+            else:
+                x=work.x+(work.width-window.width())//2
+                y=work.y+(work.height-window.height())//2
+            window.move(*clamp_position(x,y,window.width(),window.height()+28,work))
+            window._opened_from_seneca=True
     if window.isMinimized():
         window.setWindowState(window.windowState() & ~Qt.WindowState.WindowMinimized)
     window.show()

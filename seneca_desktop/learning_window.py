@@ -76,6 +76,7 @@ class LearningWindow(QDialog):
         self.status = role(QLabel(), 'status')
         self.status.setTextFormat(Qt.TextFormat.PlainText)
         self.status.setWordWrap(True)
+        self.status.hide()
         layout.addWidget(self.status)
         self.build_ask()
         self.build_coach()
@@ -114,6 +115,7 @@ class LearningWindow(QDialog):
 
     def note_status(self, value):
         self.status.setText(value)
+        self.status.setVisible(bool(value))
 
     def activate(self, page, subject=None, topic=None):
         self.refresh_courses(subject, topic)
@@ -146,7 +148,7 @@ class LearningWindow(QDialog):
         self.refresh_recommendations()
 
     def refresh_recommendations(self, *_):
-        self.status.clear()
+        self.note_status('')
         page = self.pages.currentIndex()
         if page == self.page_ids['gaps']:
             self.refresh_gaps()
@@ -334,7 +336,8 @@ class LearningWindow(QDialog):
         self.session_left = role(QLabel(), 'reading')
         layout.addWidget(self.session_left)
         row = QHBoxLayout()
-        button(row, 'Pause', self.pause_session)
+        self.pause_button=button(row, 'Pause', self.pause_session)
+        self.pause_button.setEnabled(False)
         button(row, 'Open quick check', self.session_check)
         button(row, 'Save checkpoint', self.finish_session)
         layout.addLayout(row)
@@ -422,11 +425,13 @@ class LearningWindow(QDialog):
         if self.running_session:
             self.refresh_clock()
             self.running_session = False
+            self.pause_button.setEnabled(False)
             self.session_clock.stop()
             self.owner.set_focused(False)
             self.save_session()
 
     def refresh_clock(self):
+        self.pause_button.setEnabled(self.running_session)
         if not self.session:
             self.session_left.setText('')
             return
@@ -438,6 +443,7 @@ class LearningWindow(QDialog):
                 self.save_session()
             if not self.session['left']:
                 self.running_session = False
+                self.pause_button.setEnabled(False)
                 self.session_clock.stop()
                 self.owner.set_focused(False)
         left = self.session['left']
@@ -885,11 +891,12 @@ class LearningWindow(QDialog):
         from PySide6.QtGui import QColor,QPen
         name = self.lab.currentText()
         try:
-            result, points, x_name, y_name = simulate(name, *(field.value() for _,field in self.lab_inputs))
+            result, points, x_name, y_name, chosen = simulate(name, *(field.value() for _,field in self.lab_inputs))
         except ValueError as error:
             self.note_status(str(error))
             return None
-        self.lab_result.setText(result)
+        guess=self.prediction.text().strip()
+        self.lab_result.setText(f'You predicted {guess}. Result: {result}' if guess else result)
         self.lab_scene.clear()
         low_x, high_x = min(x for x,_ in points),max(x for x,_ in points)
         low_y, high_y = min(y for _,y in points),max(y for _,y in points)
@@ -907,6 +914,12 @@ class LearningWindow(QDialog):
         else:
             for (x,y),(nx,ny) in zip(scaled,scaled[1:]):
                 self.lab_scene.addLine(x,y,nx,ny,line)
+        x,y=chosen
+        selected_x=55+500*(x-low_x)/(high_x-low_x or 1)
+        selected_y=210-180*(y-low_y)/(high_y-low_y or 1)
+        self.lab_point=self.lab_scene.addEllipse(selected_x-4,selected_y-4,8,8,
+                                                QPen(QColor('#84551a')),QColor('#d8aa55'))
+        self.lab_point.setToolTip(result)
         self.lab_plot.fitInView(self.lab_scene.itemsBoundingRect(),Qt.AspectRatioMode.KeepAspectRatio)
         return result
 

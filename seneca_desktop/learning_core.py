@@ -177,13 +177,13 @@ def simulate(name, a, b, c):
         raise ValueError('Use finite inputs with magnitude up to 10,000.')
     if name == 'Linear functions':
         xy = [(x, a*x+b) for x in (c+i/2 for i in range(-12, 13))]
-        return f'y = {a*c+b:.5g}', xy, 'x', 'y'
+        return f'y = {a*c+b:.5g}', xy, 'x', 'y', xy[12]
     if name == 'Binomial probability':
         if a != int(a) or c != int(c) or not 1 <= a <= 100 or not 0 <= b <= 1 or not 0 <= c <= a:
             raise ValueError('Use 1–100 whole trials, a probability from 0 to 1 and a whole success count up to the number of trials.')
         n = int(a)
         xy = [(k, math.comb(n, k) * b**k * (1-b)**(n-k)) for k in range(n+1)]
-        return f'P(X = {int(c)}) = {xy[int(c)][1]:.5g}', xy, 'Successes', 'Probability'
+        return f'P(X = {int(c)}) = {xy[int(c)][1]:.5g}', xy, 'Successes', 'Probability', xy[int(c)]
     if name == 'Projectile motion':
         if not 0.01 <= a <= 1000 or not 1 <= b <= 90 or c < 0:
             raise ValueError('Use 0.01–1,000 m/s, 1–90 degrees and a non-negative time.')
@@ -193,5 +193,5 @@ def simulate(name, a, b, c):
             return vx*t, max(0., vy*t-4.905*t*t)
         x, y = point(min(c, landing))
         detail = ' · landed' if c >= landing else ''
-        return f'x = {x:.4g} m, height = {y:.4g} m{detail}', [point(landing*i/40) for i in range(41)], 'Distance (m)', 'Height (m)'
+        return f'x = {x:.4g} m, height = {y:.4g} m{detail}', [point(landing*i/40) for i in range(41)], 'Distance (m)', 'Height (m)', (x,y)
     raise ValueError('Choose an available simulation.')

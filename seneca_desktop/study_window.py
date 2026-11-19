@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
 from .tutor_core import Conversation,FocusClock,MODES,ProviderConfig,OPENROUTER_URL,OPENROUTER_FREE_MODEL
 from .tutor_transport import TutorTransport
 
+from .strings import ADD_CLASS, NO_CLASSES, NO_SOURCES
 from .theme import STYLE, WORK_WINDOW, WORKSPACE_STYLE, PanelHeader, role, restore_window, workspace_card
 from .conversation_view import ConversationView
 
@@ -160,7 +161,14 @@ class StudyWindow(QDialog):
             screen=QPushButton('Screen text…')
             screen.clicked.connect(self.add_screen_text)
             course_layout.addWidget(screen)
-        self.course_card.setMinimumWidth(112)
+        self.courses_empty=QLabel(NO_CLASSES)
+        self.courses_empty.setWordWrap(True)
+        course_layout.insertWidget(2,self.courses_empty)
+        self.add_class_button=QPushButton(ADD_CLASS)
+        if hasattr(parent,'add_class'):
+            self.add_class_button.clicked.connect(parent.add_class)
+        course_layout.insertWidget(3,self.add_class_button)
+        self.course_card.setMinimumWidth(156)
         columns.addWidget(self.course_card)
         self.transcript=ConversationView();self.transcript.setObjectName('conversation');palette=self.transcript.palette();palette.setColor(QPalette.ColorRole.PlaceholderText,QColor('#b8b3a3'));self.transcript.setPalette(palette);self.transcript.setReadOnly(True);self.transcript.setAccessibleName('Study conversation');self.transcript.setPlaceholderText('Your conversation will appear here. Connect a model to ask your first question.')
         columns.addWidget(self.transcript)
@@ -170,6 +178,7 @@ class StudyWindow(QDialog):
         self.source_choice.setMinimumContentsLength(12)
         self.source_choice.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self.source_choice.setAccessibleName('Source passage from latest reply')
+        self.source_choice.setPlaceholderText(NO_SOURCES)
         self.source_choice.currentIndexChanged.connect(self.display_source_passage)
         source_layout.addWidget(self.source_choice)
         self.source_passage=QPlainTextEdit()
@@ -180,7 +189,7 @@ class StudyWindow(QDialog):
         columns.addWidget(self.source_card)
         columns.setCollapsible(1,False)
         columns.setStretchFactor(1,1)
-        columns.setSizes([160,650,280])
+        columns.setSizes([220,650,280])
         layout.addWidget(columns,1)
         options=QHBoxLayout();options.addWidget(QLabel('How should Seneca help?'));self.mode=QComboBox();self.mode.addItems(list(MODES));options.addWidget(self.mode,1);layout.addLayout(options)
         self.input=QPlainTextEdit();self.input.setAccessibleName('Study question');self.input.setPlaceholderText('Ask a question, paste a problem, or share your reasoning…');self.input.setMaximumHeight(120);layout.addWidget(self.input)
@@ -212,6 +221,10 @@ class StudyWindow(QDialog):
         if not self.course_list.count():
             self.course_list.addItem('No courses yet')
         self.refresh_source_passages()
+        empty=self.course_list.count()==0
+        self.course_list.setVisible(not empty)
+        self.courses_empty.setVisible(empty)
+        self.add_class_button.setVisible(empty and hasattr(self.parent(),'add_class'))
 
     def open_course_from_mainframe(self,item):
         course_id=item.data(Qt.ItemDataRole.UserRole)
@@ -225,6 +238,7 @@ class StudyWindow(QDialog):
         for excerpt in self.latest_sources:
             self.source_choice.addItem(f'[{excerpt.citation}] {excerpt.name} · {excerpt.label}',excerpt.text)
         self.source_choice.setEnabled(bool(self.latest_sources))
+        if not self.latest_sources:self.source_choice.setCurrentIndex(-1)
         self.display_source_passage()
 
     def display_source_passage(self,*_):

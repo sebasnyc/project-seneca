@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from .geometry import Rect, clamp_position, home_position
 from .theme import restore_window
+from .strings import STARTUP_UNAVAILABLE
 from .web_runtime import AvatarBridge, ORIGIN, configure_web
 
 ASSETS = Path(__file__).resolve().parent / 'assets'
@@ -201,7 +202,8 @@ class CompanionWindow(QWidget):
         self.top_action=toggle('Always on top',self.set_on_top,True)
         self.battery_action=toggle('Battery saver · 30 FPS target',self.set_battery_saver)
         from .startup import supported
-        self.startup_action=toggle('Launch Seneca when I sign in',self.set_startup,checked=self.profile.data.get('startup_enabled',True) is not False if self.profile else False,enabled=supported())
+        self.startup_action=toggle('Launch Seneca when I sign in',self.set_startup,checked=bool(supported() and self.profile and self.profile.data.get('startup_enabled',True) is not False),enabled=supported())
+        if not self.startup_action.isEnabled():self.startup_action.setToolTip(STARTUP_UNAVAILABLE)
         self.reminder_action=toggle('Assignment reminders',self.set_reminders,checked=self.profile.data.get('reminders_enabled',True) is not False if self.profile else True)
         self.global_help_action=toggle('Global quick help · Ctrl+Alt+S',self.set_global_help,checked=False,enabled=__import__('sys').platform=='win32')
         self.pose_actions=[]
@@ -332,11 +334,15 @@ class CompanionWindow(QWidget):
         if self.about is None:self.about=AboutWindow(self)
         self.show_menu_panel(self.about)
 
+    def add_class(self):
+        self.open_workspace()
+        self.workspace_view.add_subject()
+        if self.course_view:
+            self.course_view.refresh()
+        if self.study:
+            self.study.refresh_mainframe_sidebar()
+
     def show_menu_panel(self,panel):
-        if not panel.isVisible() and not panel.isMinimized():
-            work = self._work_area()
-            panel.resize(min(panel.width(), work.width-12), min(panel.height(), work.height-12))
-            panel.move(*clamp_position(self.x()-panel.width()-20, self.y(), panel.width(), panel.height(), work))
         restore_window(panel)
 
     def open_palette(self):
@@ -456,17 +462,11 @@ class CompanionWindow(QWidget):
 
     def open_controls(self):
         if self.controls is None:return
-        work=self._work_area()
-        self.controls.resize(min(self.controls.width(),work.width-12),min(self.controls.height(),work.height-12))
-        self.controls.move(*clamp_position(self.x()-self.controls.width()-20,self.y(),self.controls.width(),self.controls.height(),work))
         restore_window(self.controls)
 
     def open_updates(self):
         from .update_window import UpdateWindow
         if self.updates is None:self.updates=UpdateWindow(self)
-        work=self._work_area()
-        self.updates.resize(min(self.updates.width(),work.width-12),min(self.updates.height(),work.height-12))
-        self.updates.move(*clamp_position(self.x()-self.updates.width()-20,self.y(),self.updates.width(),self.updates.height(),work))
         restore_window(self.updates)
 
     def open_health(self):
