@@ -31903,7 +31903,7 @@ void main() {
       this.gradient.magFilter = NearestFilter;
       this.gradient.needsUpdate = true;
       this.resolution = new Vector2(1, 1);
-      this.ink = new MeshBasicMaterial({ color: 3423032, side: BackSide });
+      this.ink = new MeshBasicMaterial({ color: 3684656, side: BackSide });
       this.ink.onBeforeCompile = (shader) => {
         shader.uniforms.inkResolution = { value: this.resolution };
         shader.vertexShader = "uniform vec2 inkResolution;\n" + shader.vertexShader;
@@ -31911,7 +31911,9 @@ void main() {
     vec3 inkNormal=normalize(normalMatrix*normal);
     vec2 inkDirection=(projectionMatrix*vec4(inkNormal,0.)).xy;
     inkDirection/=max(length(inkDirection),.0001);
-    gl_Position.xy+=inkDirection*(2.0/inkResolution)*gl_Position.w*.85;`);
+    // A weighted ink contour stays attached to the model through movement.
+    float stroke=.83+.16*inkNormal.y+.10*sin(dot(position,vec3(7.0,5.0,9.0)));
+    gl_Position.xy+=inkDirection*(2.0/inkResolution)*gl_Position.w*stroke;`);
       };
     }
     palette(name) {
@@ -31933,12 +31935,26 @@ void main() {
         m.emissiveIntensity = 0.2;
       }
       m.onBeforeCompile = (shader) => {
+        const ceramic = /ivory|ceramic/i.test(source.name);
+        if (ceramic) {
+          shader.vertexShader = "varying vec3 vPaperPoint;\n" + shader.vertexShader;
+          shader.vertexShader = shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vPaperPoint=position;");
+          shader.fragmentShader = "varying vec3 vPaperPoint;\n" + shader.fragmentShader;
+        }
         shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `
     float softLight=smoothstep(-.35,.8,dot(normal,normalize(vec3(-.35,.65,.8))));
     float pearl=pow(1.0-abs(normal.z),3.0);
     outgoingLight=diffuseColor.rgb*mix(.76,1.04,softLight)+vec3(.10,.13,.12)*pearl+totalEmissiveRadiance;
+    ${ceramic ? `
+    vec3 p=vPaperPoint;
+    float wave=dot(p,vec3(31.,35.,19.))+.40*sin(dot(p,vec3(7.,9.,5.)));
+    float stroke=1.0-smoothstep(.14,.52,abs(sin(wave)));
+    float shadow=(1.0-softLight)*(1.0-softLight);
+    outgoingLight=mix(outgoingLight,vec3(.31,.25,.15),.10*shadow*stroke);
+    ` : ""}
     #include <opaque_fragment>`);
       };
+      m.customProgramCacheKey = () => /ivory|ceramic/i.test(source.name) ? "seneca-ink-ceramic" : "seneca-ink";
       return m;
     }
     add(mesh) {

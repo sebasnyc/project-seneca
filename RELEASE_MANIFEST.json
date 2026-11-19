@@ -88,8 +88,8 @@
       "sha256": "2c8ef1b68e9b6a12c138738bcff5b47de12d8b3a9d545999d5ced34f73fd4db0"
     },
     "README.md": {
-      "bytes": 37495,
-      "sha256": "21de520c4d4d554ec830102b1f248fe53f979b6b50db01fe9f662f79d9190163"
+      "bytes": 37733,
+      "sha256": "fcf1a2e2c197f2baaacfb47cf9afd8de092da7f5187e1953ccf5a0a448345991"
     },
     "REFERENCE_REVIEW.md": {
       "bytes": 1418,
@@ -2540,8 +2540,8 @@
       "sha256": "271760fea03db773620bb9847216248ec43fa4c2680bffd7f7b73f18d753b6e6"
     },
     "seneca_desktop/web/desktop.bundle.js": {
-      "bytes": 1375698,
-      "sha256": "a5eefc65b438e5226caa863cdfe404768d9af459523e7385dd40e3f9296167c1"
+      "bytes": 1376681,
+      "sha256": "048572ed10dd8a6292db924c502e43c9a766dc62f55f2461d38edaaf4840284d"
     },
     "seneca_desktop/web/desktop.css": {
       "bytes": 1021,
@@ -2816,8 +2816,8 @@
       "sha256": "1515904a22d186c0b5aefe42a0dee49049c4daa9e2a8d9cfe5b4b77f136693e9"
     },
     "websrc/illustration.js": {
-      "bytes": 3520,
-      "sha256": "06881cfa8c40dbdd02e2c904bc9f5f395f587ca9c23a911ac67fff46482d7dbf"
+      "bytes": 4526,
+      "sha256": "ed90dc1563b6f7ef6676f714f496813288885b9ec08a403cbdab547675e990c1"
     },
     "websrc/render_policy.js": {
       "bytes": 496,

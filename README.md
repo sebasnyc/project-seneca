@@ -74,6 +74,8 @@ Seneca starts **disconnected**. The avatar and focus timer work without an AI se
 
 ### Studying in 0.12
 
+Seneca keeps his original character design with subtle ink contours and shaded ivory panels. Drag him around the desktop, left-click for quick chat, and right-click for the menu. Automatic teleporting is available in Companion settings.
+
 Today, Mainframe and the weekly timetable now have clearer navigation. Regular work windows can minimize and reopen to the same draft.
 
 - **Today** opens Study with me with 15-, 30- or 60-minute sessions, the capture inbox, and live study rooms for classmates on the same local network. Rooms use one-time invites and keep individual practice local.

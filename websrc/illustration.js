@@ -8,7 +8,7 @@ export class IllustrationStyle {
   const levels=[200,200,255,255],rgba=new Uint8Array(16);for(let i=0;i<4;i++)rgba.set([levels[i],levels[i],levels[i],255],i*4);
   this.gradient=new THREE.DataTexture(rgba,4,1);this.gradient.minFilter=THREE.NearestFilter;this.gradient.magFilter=THREE.NearestFilter;this.gradient.needsUpdate=true;
   this.resolution=new THREE.Vector2(1,1);
-  this.ink=new THREE.MeshBasicMaterial({color:0x343b38,side:THREE.BackSide});
+  this.ink=new THREE.MeshBasicMaterial({color:0x383930,side:THREE.BackSide});
   this.ink.onBeforeCompile=shader=>{
    shader.uniforms.inkResolution={value:this.resolution};
    shader.vertexShader='uniform vec2 inkResolution;\n'+shader.vertexShader;
@@ -16,7 +16,9 @@ export class IllustrationStyle {
     vec3 inkNormal=normalize(normalMatrix*normal);
     vec2 inkDirection=(projectionMatrix*vec4(inkNormal,0.)).xy;
     inkDirection/=max(length(inkDirection),.0001);
-    gl_Position.xy+=inkDirection*(2.0/inkResolution)*gl_Position.w*.85;`);
+    // A weighted ink contour stays attached to the model through movement.
+    float stroke=.83+.16*inkNormal.y+.10*sin(dot(position,vec3(7.0,5.0,9.0)));
+    gl_Position.xy+=inkDirection*(2.0/inkResolution)*gl_Position.w*stroke;`);
   };
  }
  palette(name){
@@ -34,13 +36,28 @@ export class IllustrationStyle {
   const m=new THREE.MeshToonMaterial({color:this.palette(source.name),gradientMap:this.gradient});m.name=source.name+' — illustrated';
   if(/reflection/i.test(source.name)){m.emissive.setHex(0xe3c793);m.emissiveIntensity=.2}
   m.onBeforeCompile=shader=>{
-   // Two flat painted tones, rather than physically lit surface shading.
+   const ceramic=/ivory|ceramic/i.test(source.name);
+   if(ceramic){
+    shader.vertexShader='varying vec3 vPaperPoint;\n'+shader.vertexShader;
+    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vPaperPoint=position;');
+    shader.fragmentShader='varying vec3 vPaperPoint;\n'+shader.fragmentShader;
+   }
+   // Keep the existing flat painterly tones and add dry pigment to ivory panels.
    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
     float softLight=smoothstep(-.35,.8,dot(normal,normalize(vec3(-.35,.65,.8))));
     float pearl=pow(1.0-abs(normal.z),3.0);
     outgoingLight=diffuseColor.rgb*mix(.76,1.04,softLight)+vec3(.10,.13,.12)*pearl+totalEmissiveRadiance;
+    ${ceramic ? `
+    vec3 p=vPaperPoint;
+    float wave=dot(p,vec3(31.,35.,19.))+.40*sin(dot(p,vec3(7.,9.,5.)));
+    float stroke=1.0-smoothstep(.14,.52,abs(sin(wave)));
+    float shadow=(1.0-softLight)*(1.0-softLight);
+    outgoingLight=mix(outgoingLight,vec3(.31,.25,.15),.10*shadow*stroke);
+    ` : ''}
     #include <opaque_fragment>`);
   };
+  // Ceramic shares the same palette workflow but uses a different shader.
+  m.customProgramCacheKey=()=>/ivory|ceramic/i.test(source.name)?'seneca-ink-ceramic':'seneca-ink';
   return m;
  }
  add(mesh){
