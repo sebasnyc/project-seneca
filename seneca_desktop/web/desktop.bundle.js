@@ -31677,6 +31677,7 @@ void main() {
       this.activityUntil = 0;
       this.wakeUntil = 0;
       this.state = "attentive";
+      this.ambient = "idle";
     }
     input(now) {
       if (now - this.lastInput > 45) this.wakeUntil = now + 1.6;
@@ -31692,6 +31693,8 @@ void main() {
       if (["thinking", "listening", "speaking"].includes(this.activity)) return this.state = this.activity;
       if (now < this.activityUntil) return this.state = this.activity;
       if (this.focus) return this.state = "focused";
+      if (this.ambient === "nudge") return this.state = "nudge";
+      if (this.ambient === "sleepy") return this.state = "sleepy";
       if (now < this.wakeUntil) return this.state = "welcome";
       if (now - this.lastInput > 75) return this.state = "resting";
       if (now >= this.nextGlance) {
@@ -31863,6 +31866,16 @@ void main() {
         pose.headPitch = 0.015;
         pose.gazeX = 0;
         pose.gazeY = 0;
+      } else if (state === "sleepy") {
+        pose.headPitch = 0.065;
+        pose.gazeY = -0.16;
+        pose.glow = 0.045;
+      } else if (state === "nudge") {
+        pose.headYaw = -0.18;
+        pose.gazeX = -0.42;
+        pose.headPitch = -0.025;
+        pose.glow = 0.26;
+        pose.roll = 0.045;
       } else if (state === "glance") {
         pose.headYaw = e.direction * 0.19;
         pose.gazeX = e.direction * 0.5;
@@ -32056,6 +32069,7 @@ void main() {
       else if (c.type === "sound" && typeof c.value === "boolean") avatar.setSoundEnabled(c.value);
       else if (c.type === "gaze" && Number.isFinite(c.x) && Number.isFinite(c.y)) avatar.setGaze(c.x, c.y);
       else if (c.type === "student_activity" && ["idle", "thinking", "success", "error", "listening", "speaking"].includes(c.value)) avatar.setActivity(c.value);
+      else if (c.type === "ambient_expression" && ["idle", "sleepy", "nudge"].includes(c.value)) avatar.expressions.ambient = c.value;
       else if (c.type === "attention") {
         if (!avatar.paused) avatar.expressions.input(avatar.time);
       } else if (c.type === "automatic" && typeof c.value === "boolean") avatar.setAutomatic(c.value);

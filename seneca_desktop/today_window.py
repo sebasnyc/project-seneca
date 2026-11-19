@@ -192,13 +192,20 @@ class TodayWindow(QDialog):
             school.tabs.setCurrentIndex(3)
             school.start_block(identity=identity)
         else:
-            school.tabs.setCurrentIndex(2)
-            school.mode.setCurrentIndex(0)
-            for index in range(school.tasks.topLevelItemCount()):
-                task=school.tasks.topLevelItem(index)
-                if task.data(0,Qt.ItemDataRole.UserRole)==identity:
-                    school.tasks.setCurrentItem(task)
-                    break
+            self.open_assignment(identity)
+
+    def open_assignment(self, identity):
+        self.owner.open_school()
+        school = self.owner.school
+        school.tabs.setCurrentIndex(2)
+        school.mode.setCurrentIndex(0)
+        for index in range(school.tasks.topLevelItemCount()):
+            task = school.tasks.topLevelItem(index)
+            if task.data(0, Qt.ItemDataRole.UserRole) == identity:
+                school.tasks.setCurrentItem(task)
+                school.tasks.scrollToItem(task)
+                break
+
     def resume_chat(self):
         study=self.owner.ensure_study();study.switch_chat(self.resume_id)
         if study.library.active==self.resume_id:
