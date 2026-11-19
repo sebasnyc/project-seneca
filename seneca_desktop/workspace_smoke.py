@@ -256,6 +256,7 @@ class WorkspaceSmoke(QObject):
         assert self.window.home.grab().save(str(self.output.parent/(self.output.stem+'-today.png')))
         self.mark('Home links Today and Chat, preserves other class drafts, and keeps one running timer across context changes')
         self.window.open_syllabus();syllabus=self.window.syllabus
+        assert self.window.home.section=='Calendar' and syllabus.isVisible() and not syllabus.isWindow()
         plan={'subject':'SYLLABUS QA FIXTURE','topics':['Review topic'],'assignments':[{'name':'Known deadline','due':(datetime.now(timezone.utc)+timedelta(days=3)).isoformat(),'minutes':40,'topic':'Review topic'},{'name':'Ambiguous deadline','due':None,'minutes':30,'topic':None}]}
         before=len(self.window.workspace().data['subjects'])
         from PySide6.QtCore import Qt

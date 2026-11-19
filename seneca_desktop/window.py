@@ -278,8 +278,8 @@ class CompanionWindow(QWidget):
 
     def open_syllabus(self):
         from .syllabus_window import SyllabusWindow
-        if self.syllabus is None:self.syllabus=SyllabusWindow(self)
-        restore_window(self.syllabus)
+        if self.syllabus is None:self.syllabus=SyllabusWindow(self, embedded=True)
+        self.home_window().show_page('Calendar', self.syllabus, detail='Syllabus to plan')
 
     def open_backup(self):
         from .backup_window import BackupWindow

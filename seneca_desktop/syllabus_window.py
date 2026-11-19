@@ -8,10 +8,11 @@ from .daily_core import parse_syllabus,import_syllabus
 
 
 class SyllabusWindow(QDialog):
-    def __init__(self,owner):
-        super().__init__(owner,WORK_WINDOW);self.owner=owner;self.request=None;self.setWindowTitle('Seneca · Syllabus to plan');self.resize(690,720)
-        layout=QVBoxLayout(self);layout.addWidget(PanelHeader('Your class, organized','Syllabus','Review the details. Make the plan yours.'))
-        note=QLabel('Import and review your syllabus in Workspace → Documents first. Select snapshots below. AI suggests topics and dates; nothing enters your plan until you review and approve it. Missing dates stay unscheduled.');note.setWordWrap(True);layout.addWidget(note)
+    def __init__(self,owner,*,embedded=False):
+        super().__init__(owner,Qt.WindowType.Widget if embedded else WORK_WINDOW);self.owner=owner;self.request=None;self.setWindowTitle('Seneca · Syllabus to plan');self.resize(690,720)
+        layout=QVBoxLayout(self)
+        if not embedded:layout.addWidget(PanelHeader('Your class, organized','Syllabus','Review the details. Make the plan yours.'))
+        note=QLabel('Import a syllabus snapshot, then choose it below. Review suggested topics and dates before saving. Missing dates stay unscheduled.');note.setWordWrap(True);layout.addWidget(note)
         self.sources=QListWidget();self.sources.setAccessibleName('Syllabus snapshots');layout.addWidget(self.sources,1)
         refresh=QPushButton('Refresh document snapshots');refresh.clicked.connect(self.refresh);layout.addWidget(refresh)
         generate=role(QPushButton('Draft plan from selected syllabus…'),'primary');generate.clicked.connect(self.generate);layout.addWidget(generate)
@@ -21,7 +22,8 @@ class SyllabusWindow(QDialog):
         advanced=QPushButton('Advanced · import a structured plan');advanced.clicked.connect(lambda:(self.editor.setVisible(not self.editor.isVisible()),review.setVisible(not review.isVisible())));layout.addWidget(advanced)
         workspace=QPushButton('Open document workspace');workspace.clicked.connect(lambda:(owner.open_workspace(),owner.workspace_view.tabs.setCurrentIndex(1)));layout.addWidget(workspace)
         self.status=role(QLabel('No course plan has been added.'),'status');self.status.setWordWrap(True);self.status.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.status)
-        close=QPushButton('Back');close.clicked.connect(self.close);layout.addWidget(close)
+        if not embedded:
+            close=QPushButton('Back');close.clicked.connect(self.close);layout.addWidget(close)
     def refresh(self):
         self.sources.clear()
         for d in self.owner.workspace().data['documents']:

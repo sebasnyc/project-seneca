@@ -2516,8 +2516,8 @@
       "sha256": "7a8fe0507302712961d7610c78f5370c74e0fb1f3d6832afc7b8fec6d32fde5e"
     },
     "seneca_desktop/syllabus_window.py": {
-      "bytes": 10067,
-      "sha256": "e24004dfe5c03c05da0ef50c05b7d22f2295247b41de4edc485f943e012c236e"
+      "bytes": 10096,
+      "sha256": "11df767510bcade0b11ff27117eb4b3fb99c531dc2e0345867743be1b27939f7"
     },
     "seneca_desktop/system_wave.py": {
       "bytes": 3217,
@@ -2656,8 +2656,8 @@
       "sha256": "f4da8db001769ff3ece8ca57b6c22b017de4fa33821ff6cefa297fac75853585"
     },
     "seneca_desktop/window.py": {
-      "bytes": 47772,
-      "sha256": "989e3db1d41cc25b833a77584f045b9401a29dfac9379d064ba7a5898d242095"
+      "bytes": 47840,
+      "sha256": "b97034473f0dfbea21ecfccb85f154f87b8e9bb13b9ba46110b2386f347f708d"
     },
     "seneca_desktop/windows_identity.py": {
       "bytes": 1008,
@@ -2672,8 +2672,8 @@
       "sha256": "cedbf64b538fab4d1c6404f094cd73f4f3aee214692df72fdf8afd7b95af6084"
     },
     "seneca_desktop/workspace_smoke.py": {
-      "bytes": 26085,
-      "sha256": "e47252785bd999ef15ec1f1ab946dcf613d62f89cedea1876e260b9f83420a77"
+      "bytes": 26190,
+      "sha256": "565a4b26702a7f378095ef41b8b531ba73a5b5e15839568b019cfdfa6bd70023"
     },
     "seneca_desktop/workspace_window.py": {
       "bytes": 39204,
