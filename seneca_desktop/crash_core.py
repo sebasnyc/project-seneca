@@ -16,7 +16,7 @@ CODES={'renderer_unavailable','renderer_stopped','page_load_failed','startup_tim
 def stamp():return datetime.now(timezone.utc).isoformat(timespec='seconds')
 
 
-def version(value):return value if isinstance(value,str) and len(value)<=20 and re.fullmatch(r'[0-9]+(?:\.[0-9]+){1,3}',value) else 'unknown'
+def version(value):return value if isinstance(value,str) and len(value)<=20 and re.fullmatch(r'[0-9]+(?:\.[0-9]+){1,3}(?:-beta\.[0-9]+)?',value) else 'unknown'
 
 
 def report(kind='manual',exc_type=None,tb=None,code=None):

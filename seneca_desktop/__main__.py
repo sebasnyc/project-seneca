@@ -5,7 +5,7 @@ import sys
 import time
 
 
-def main():
+def main(*, add_checks=None, controller_for=None):
     launch_started=time.monotonic()
     parser=argparse.ArgumentParser(description='Seneca illustrated desktop companion')
     parser.add_argument('--software-rendering',action='store_true',help='Use local software WebGL for GPU troubleshooting')
@@ -13,27 +13,27 @@ def main():
     info=parser.add_mutually_exclusive_group()
     info.add_argument('--diagnostics',action='store_true',help='Print sanitized package/runtime facts without starting the GUI')
     info.add_argument('--verify-package',action='store_true',help='Verify the downloaded source bundle against its unsigned manifest')
-    checks=parser.add_mutually_exclusive_group()
-    checks.add_argument('--school-smoke',metavar='REPORT',help='Local second-brain and school-day fixtures; no real providers')
-    checks.add_argument('--support-smoke',metavar='REPORT',help='Combined student-update fixtures; disposable profile and no real providers')
-    checks.add_argument('--workspace-smoke',metavar='REPORT',help='Explicit local workspace/document/quick-chat fixtures; no provider calls')
-    checks.add_argument('--update-smoke',metavar='REPORT',help='Explicit real public release download QA; never installs')
-    checks.add_argument('--profile-smoke',metavar='REPORT',help='Disposable Windows encrypted-profile persistence QA')
-    checks.add_argument('--package-smoke',metavar='REPORT',help='Packaged assets, fonts, typeset math and disconnected provider check')
-    checks.add_argument('--smoke-test',metavar='REPORT',help='Native renderer fixture')
-    checks.add_argument('--student-smoke',metavar='REPORT',help='Native student UI with a labeled HTTP fixture')
-    checks.add_argument('--voice-smoke',metavar='REPORT',help='Synthetic voice fixture; never opens real audio devices')
-    checks.add_argument('--tools-smoke',metavar='REPORT',help='Disposable files and a synthetic Calculator launcher')
-    checks.add_argument('--health-smoke',metavar='REPORT',help='Sanitized diagnostics and simulated renderer-recovery check')
-    checks.add_argument('--soak-smoke',metavar='REPORT',help='Timed avatar-only endurance/performance check; no providers or tools')
-    parser.add_argument('--soak-seconds',type=int,default=60,help='Endurance duration, 10–3600 seconds')
+    info.add_argument('--diagnostics-file',metavar='PATH',help='Write sanitized package/runtime facts to a file')
+    if add_checks:
+        add_checks(parser)
     args=parser.parse_args()
-    smoke=any((args.school_smoke,args.support_smoke,args.workspace_smoke,args.update_smoke,args.profile_smoke,args.package_smoke,args.smoke_test,args.student_smoke,args.voice_smoke,args.tools_smoke,args.health_smoke,args.soak_smoke))
-    if (args.safe_mode or args.diagnostics or args.verify_package) and smoke:parser.error('Choose recovery/diagnostics or a single native check, not both.')
-    if not 10<=args.soak_seconds<=3600:parser.error('Soak duration must be 10–3600 seconds.')
-    if args.diagnostics:
+    smoke=bool(add_checks and any(value for name,value in vars(args).items() if
+                                  name.endswith('_smoke') or name=='smoke_test'))
+    if smoke:
+        if args.safe_mode or args.diagnostics or args.verify_package or args.diagnostics_file:
+            parser.error('Choose recovery/diagnostics or a single native check.')
+        if not 10 <= args.soak_seconds <= 3600:
+            parser.error('Soak duration must be 10–3600 seconds.')
+    if args.diagnostics or args.diagnostics_file:
         from .diagnostics import runtime_report
-        print(json.dumps(runtime_report(),indent=2));return 0
+        text = json.dumps(runtime_report(), indent=2)+'\n'
+        if args.diagnostics_file:
+            from pathlib import Path
+            with Path(args.diagnostics_file).open('x', encoding='utf-8') as output:
+                output.write(text)
+        else:
+            print(text, end='')
+        return 0
     if args.verify_package:
         from pathlib import Path
         from .release_core import verify_manifest
@@ -79,44 +79,9 @@ def main():
     instance.recover.connect(window.enter_safe_mode)
     window.show_companion()
     if args.safe_mode:window.enter_safe_mode()
-    controller=None
-    if args.school_smoke:
-        from .school_smoke import SchoolSmoke
-        controller=SchoolSmoke(window,args.school_smoke)
-    elif args.support_smoke:
-        from .support_smoke import SupportSmoke
-        controller=SupportSmoke(window,args.support_smoke)
-    elif args.workspace_smoke:
-        from .workspace_smoke import WorkspaceSmoke
-        controller=WorkspaceSmoke(window,args.workspace_smoke)
-    elif args.update_smoke:
-        from .update_smoke import UpdateSmoke
-        controller=UpdateSmoke(window,args.update_smoke)
-    elif args.profile_smoke:
-        from .profile_smoke import ProfileSmoke
-        controller=ProfileSmoke(window,args.profile_smoke)
-    elif args.package_smoke:
-        from .package_smoke import PackageSmoke
-        controller=PackageSmoke(window,args.package_smoke)
-    elif args.smoke_test:
-        from .smoke import NativeSmoke
-        controller=NativeSmoke(window,args.smoke_test)
-    elif args.student_smoke:
-        from .student_smoke import StudentSmoke
-        controller=StudentSmoke(window,args.student_smoke)
-    elif args.voice_smoke:
-        from .voice_smoke import VoiceSmoke
-        controller=VoiceSmoke(window,args.voice_smoke)
-    elif args.tools_smoke:
-        from .tools_smoke import ToolsSmoke
-        controller=ToolsSmoke(window,args.tools_smoke)
-    elif args.health_smoke:
-        from .health_smoke import HealthSmoke
-        controller=HealthSmoke(window,args.health_smoke)
-    elif args.soak_smoke:
-        from .soak import Soak
-        controller=Soak(window,args.soak_smoke,args.soak_seconds)
-    if controller:controller.start()
+    controller = controller_for(window, args) if smoke else None
+    if controller:
+        controller.start()
     result=app.exec()
     window.page.deleteLater();QCoreApplication.sendPostedEvents(None,QEvent.Type.DeferredDelete)
     window.web.runtime_objects[0].deleteLater();QCoreApplication.sendPostedEvents(None,QEvent.Type.DeferredDelete)

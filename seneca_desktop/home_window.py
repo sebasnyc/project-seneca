@@ -38,6 +38,10 @@ class HomeWindow(QDialog):
             nav.addWidget(button)
             self.navigation[name] = button
         nav.addStretch()
+        self.streak = role(QLabel(), 'homeWordmark')
+        self.streak.setAccessibleName('Study streak')
+        nav.addWidget(self.streak)
+        self.streak.hide()
         settings = SecondaryButton('⚙  Settings')
         settings.setAccessibleName('Settings')
         settings.clicked.connect(owner.open_preferences)
@@ -72,6 +76,13 @@ class HomeWindow(QDialog):
         self.save_timer.timeout.connect(self.save_geometry)
 
         self.restore_geometry()
+
+    def refresh_streak(self, now):
+        from .beta_core import active_days, streak
+        days = active_days(self.owner.workspace().data, now)
+        count = streak(days, now.date())
+        self.streak.setText(f'{count} study '+('day' if count == 1 else 'days') if count else 'Welcome back' if days else '')
+        self.streak.setVisible(bool(days))
 
     def show_page(self, section, widget, *, detail=None):
         self.section = section

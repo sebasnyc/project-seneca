@@ -10,9 +10,11 @@ MAX_INSTALLER = 512 * 1024 * 1024
 
 
 def version(value):
-    if not isinstance(value, str) or not re.fullmatch(r'v?\d+\.\d+\.\d+', value):
+    match = re.fullmatch(r'v?(\d+)\.(\d+)\.(\d+)(?:-beta\.(\d+))?', value) if isinstance(value, str) else None
+    if not match:
         raise ValueError('Unsupported release version.')
-    return tuple(int(n) for n in value.removeprefix('v').split('.'))
+    major, minor, patch, beta = match.groups()
+    return int(major), int(minor), int(patch), beta is None, int(beta or 0)
 
 
 @dataclass(frozen=True)
@@ -28,6 +30,7 @@ def latest_update(data, current, platform_name='win32', machine='x86_64'):
         raise ValueError('Release metadata is not a stable published release.')
     tag = data.get('tag_name')
     newer = version(tag)
+    if not newer[3]: raise ValueError('Expected a stable release tag.')
     if newer <= version(current): return None
     if platform_name=='win32':
         name = f'Seneca-{tag.removeprefix("v")}-Windows-x64-Setup.exe'

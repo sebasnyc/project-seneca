@@ -72,6 +72,20 @@ class TodayPage(QWidget):
         body.addWidget(self.review_button)
         row.addWidget(card, 1)
         layout.addLayout(row)
+        self.recap_card, recap = workspace_card('Study recap')
+        self.recap = self.label(recap)
+        close_recap = QPushButton('Close recap')
+        close_recap.clicked.connect(self.recap_card.hide)
+        recap.addWidget(close_recap)
+        layout.addWidget(self.recap_card)
+        self.recap_card.hide()
+        self.new_card, news = workspace_card('What’s new')
+        self.label(news, 'Capture a line or image in a class.\nReview missed material tomorrow.\nAsk Seneca from the companion bubble.')
+        dismiss_news = QPushButton('Dismiss')
+        dismiss_news.clicked.connect(self.dismiss_news)
+        news.addWidget(dismiss_news)
+        layout.addWidget(self.new_card)
+        self.new_card.hide()
         self.capture_card, captured = workspace_card('Captured today')
         self.captured, self.captured_empty = self.list_and_empty(captured, 'No captures yet today.')
         self.captured.itemActivated.connect(self.open_capture_note)
@@ -93,8 +107,8 @@ class TodayPage(QWidget):
         self.timer.setInterval(60000)
         self.timer.timeout.connect(self.refresh)
 
-    def label(self, layout):
-        label = role(QLabel(), 'reading')
+    def label(self, layout, text=""):
+        label = role(QLabel(text), 'reading')
         label.setTextFormat(Qt.TextFormat.PlainText)
         label.setWordWrap(True)
         layout.addWidget(label)
@@ -162,12 +176,46 @@ class TodayPage(QWidget):
 
     def finish_night_review(self, position, total):
         self.night_review = None
-        if total and position == total and self.owner.ready:
-            self.owner.bridge.send('student_activity', value='success')
+        if position:
+            self.owner.usage.record('reviews', position)
+        if total and position == total:
+            data = self.owner.workspace().data
+            now = datetime.now().astimezone()
+            days = data.setdefault('review_days', [])
+            if not any(datetime.fromisoformat(day).astimezone().date() == now.date() for day in days):
+                days.append(now.isoformat())
+                self.owner.save_workspace()
+            if self.owner.ready:
+                self.owner.bridge.send('student_activity', value='success')
         self.refresh()
 
     def open_capture_note(self, item):
         self.owner.open_capture_note(item.data(Qt.ItemDataRole.UserRole))
+
+    def dismiss_news(self):
+        from . import __version__
+        if self.owner.profile:
+            self.owner.profile.put('whats_new_dismissed', __version__)
+        self.new_card.hide()
+
+    def show_recap(self, *, weekly=False):
+        from .beta_core import morning, weekly as weekly_summary
+        now = datetime.now().astimezone()
+        data = self.owner.workspace().data
+        if weekly:
+            solved, blocks, subject, next_step = weekly_summary(data, now)
+            lines = [f'{solved} problems solved · {blocks} study blocks finished']
+            if subject:
+                lines.append('Most-studied class · '+subject)
+            lines.append(next_step)
+        else:
+            card = morning(data, now)
+            lines = card['classes'] or ['No classes today.']
+            if card['deadline']:
+                lines.append('Next deadline · '+card['deadline'])
+            lines.extend([f"{card['due']} due review cards", 'Next up · '+self.resume_title.text()])
+        self.recap.setText('\n'.join(lines))
+        self.recap_card.show()
 
     def refresh_captures(self, now):
         model = self.owner.workspace()
@@ -186,6 +234,11 @@ class TodayPage(QWidget):
         now = datetime.now().astimezone()
         data = self.owner.workspace().data
         self.summary.setText(now.strftime('%A, %B %d'))
+        self.owner.home_window().refresh_streak(now)
+        from . import __version__
+        profile = self.owner.profile
+        self.new_card.setVisible(bool(profile and profile.data.get('whats_new_dismissed') != __version__
+                                      and self.owner.updater.just_updated))
         title, button, self.next_action = next_up(data, now)
         self.nudge = None
         if data['subjects'] and not self.alternative:

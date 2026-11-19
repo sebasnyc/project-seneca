@@ -1,6 +1,6 @@
 """Forward-only application data revisions within the protected profile envelope."""
 
-CURRENT = 3
+CURRENT = 4
 
 
 def migrate(data):
@@ -19,5 +19,7 @@ def migrate(data):
         data.setdefault('nudge_state', {})
     if revision < 3:
         data.setdefault('capture_key', 'S')
+    if revision < 4:
+        data.setdefault('whats_new_dismissed', '')
     data['student_data_revision'] = CURRENT
     return data

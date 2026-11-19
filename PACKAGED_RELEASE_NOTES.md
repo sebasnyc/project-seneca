@@ -1,20 +1,14 @@
-# Using this Seneca release
+# Seneca 0.15.0-beta.1
 
-Home brings Today, Classes, Chat, and Calendar together. Linked notes appear
-with their class, the week grid opens empty time slots on click, and a shared
-focus timer continues when you switch views.
+- Home brings Today, Classes, Chat and Calendar into one window.
+- The companion shows a small study suggestion indicator and answers in an anchored bubble.
+- Save typed lines, clipboard items, photos and screen regions into classes. Practice misses and marked replies come back in review.
+- Set up classes and nudge preferences in Home. See a streak and locally calculated study recaps.
+- Try the beta on Windows x64 or the Mac download matching your processor.
 
-Click Seneca for Quick chat. Right-click for Today, Classes, Chat, Calendar, and Settings.
-Open Help & About → Updates to check for a new release. Quit Seneca before
-replacing a portable copy. Extract the entire new archive into its own folder.
+## Known issues
 
-Study data, chat drafts, connections and keys remain in your encrypted profile
-when you update. Privacy & data can export a password-protected study backup.
-Study backups exclude API keys and connection settings. Restoring adds copies of
-study content alongside the work you already have.
-
-Planning and notes work offline. Optional AI and voice need a configured
-connection. Seneca shows you what will go to a cloud service before it sends it.
-
-Seneca is licensed under PolyForm Noncommercial 1.0.0. See LICENSE.md, NOTICE.txt
-and the bundled third-party notices.
+- Stable installations stay on the stable channel. Install the beta manually.
+- The tutor displays complete provider responses in the bubble. Keys and cloud request review use the existing connection.
+- Windows binaries are unsigned. Mac builds are ad hoc signed and need manual replacement. They are not notarized.
+- Physical hotkeys, macOS screen recording permissions and provider hardware still need target-device acceptance.

@@ -6,7 +6,7 @@ from .school_core import free_slots, meetings
 
 MOMENTS = {'before_class': 'Before class', 'after_class': 'After class',
            'deadline': 'Upcoming deadlines', 'review': 'Night review',
-           'study_gap': 'Time to study', 'morning': 'Morning card'}
+           'study_gap': 'Time to study', 'morning': 'Morning card', 'weekly': 'Weekly recap'}
 
 
 @dataclass(frozen=True)
@@ -92,6 +92,8 @@ class NudgeEngine:
                                                           for start, end in free_slots(data, now, days=1)):
             choices.append(Nudge('gap', 'study_gap', 'You have time for a 25-minute study block.',
                                   'Start study block', 'focus'))
+        if now.weekday() == 6 and now.time() >= time(18):
+            choices.append(Nudge('weekly', 'weekly', 'Your weekly recap is ready.', 'See recap', 'weekly'))
         if now.hour >= 6:
             choices.append(Nudge('morning', 'morning', 'Your study day at a glance.', 'Open Today', 'today'))
         enabled = self.settings.get('nudge_moments', {})

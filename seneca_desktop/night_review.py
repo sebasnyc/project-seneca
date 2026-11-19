@@ -42,6 +42,9 @@ class NightReview(QWidget):
         self.easy = QPushButton('Easy')
         self.easy.clicked.connect(lambda: self.grade(True, easy=True))
         actions.addWidget(self.easy)
+        self.source = QPushButton('Open original chat')
+        self.source.clicked.connect(self.open_source)
+        actions.addWidget(self.source)
         actions.addStretch()
         close = QPushButton('Done')
         close.clicked.connect(self.finish)
@@ -55,6 +58,7 @@ class NightReview(QWidget):
         self.again.hide()
         self.recall.hide()
         self.easy.hide()
+        self.source.hide()
         self.begin.setVisible(bool(self.queue))
         if not self.queue:
             self.heading.setText(f'Review complete · {self.position} of {self.total} cards' if self.total
@@ -72,6 +76,9 @@ class NightReview(QWidget):
             if self.card:
                 self.view.append_message('Your question', self.card['question'])
                 self.begin.setText('Show saved answer')
+                if self.row['kind'] == 'chat':
+                    identity = self.card['chat']
+                    self.source.setVisible(any(row['id'] == identity for row in self.owner.ensure_study().library.records))
                 return
         else:
             self.deck = next((deck for deck in self.model.data['decks'] if deck['id'] == self.row['id']), None)
@@ -81,6 +88,13 @@ class NightReview(QWidget):
                 self.begin.setText('Answer practice question')
                 return
         self.next_card()
+
+    def open_source(self):
+        if self.card and self.card.get('chat'):
+            study = self.owner.ensure_study()
+            study.switch_chat(self.card['chat'])
+            if study.library.active == self.card['chat']:
+                self.owner.open_study()
 
     def reveal(self):
         if self.card:

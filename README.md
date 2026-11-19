@@ -1,4 +1,4 @@
-# Project Seneca — Student Prototype 0.14.1
+# Project Seneca — Student Prototype 0.15.0-beta.1
 
 An original student-first desktop companion.
 
@@ -281,3 +281,7 @@ See **TEST_STATUS.md** for exact results, **PROTOTYPE_SCOPE.md** for scope, **AR
 I created Seneca’s original art and hold the rights to it. Original Seneca project content is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). The required copyright, project-credit and artist notices are in [NOTICE.txt](NOTICE.txt).
 
 Third-party components retain their own licenses; see `THIRD_PARTY_LICENSES`. Separately installed dependencies also retain their respective license terms.
+
+### Native development checks
+
+Use `python -m seneca_desktop.dev_main --help` for the source-only smoke suites. The packaged beta keeps the normal launch, recovery, and diagnostics options.

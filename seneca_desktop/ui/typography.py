@@ -34,7 +34,7 @@ def apply_typography(app):
 
 
 def apply_scale(app, percent):
-    percent = max(100, min(150, int(percent)))
+    percent = max(90, min(150, int(percent)))
     ratio = percent / 100
     app.setProperty('senecaScale', percent)
     font = QFont(tokens.BODY_FONT)

@@ -41,14 +41,18 @@ class HealthSmoke(QObject):
                 assert w.study.transport.reply is None and w.study.conversation.messages==[] and w.preferences.isVisible()
                 self.mark('safe mode cancels fixture request, preserves no fake turn, pauses/mutes and disables roaming/attention')
                 assert len(w.shortcuts)==5
+                previous_failures = w.failure_count
                 w._failed('PRIVATE_RAW_ERROR_FIXTURE','renderer_stopped')
+                assert w.failure_count == previous_failures+1, 'Fixture failure counter did not advance'
                 assert not w.ready and w.recovery.isVisible()
                 data=health_report(w,ProcessSample());assert data['renderer']['failure_code']=='renderer_stopped'
                 assert 'PRIVATE_RAW_ERROR_FIXTURE' not in report_text(data)
                 self.mark('simulated renderer failure exposes native Retry/Safe/Help/Quit without leaking a raw error')
                 w.retry();self.stage='retry'
             elif self.stage=='retry' and w.ready:
-                assert not w.recovery.isVisible() and w.user_paused and w.failure_code is None and w.failure_count==1
+                assert not w.recovery.isVisible(), 'Recovery panel stayed open after renderer startup'
+                assert w.user_paused, 'Safe pause was lost during renderer retry'
+                assert w.failure_code is None, 'Renderer retry did not clear the failure state'
                 self.mark('real local renderer reload completes and returns from recovery with safe pause retained')
                 w.preferences.close();w.set_paused(False);w.set_battery_saver(True)
                 self.stage='frames';self.frame_start=None
