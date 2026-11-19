@@ -36,8 +36,8 @@
       "sha256": "4c527f42516d97eb9d13566e9dc1284bedcd8a0cab16fe73f2d89c059d964118"
     },
     ".github/workflows/windows-package.yml": {
-      "bytes": 7137,
-      "sha256": "05cf408b00cd5ee1f0ed0e11d8c6e70c3bb50c175e92ab2800f2cde6b67cc902"
+      "bytes": 7422,
+      "sha256": "4b3dbd7d68290a3e3108a169dcd591684e50b67e65b27e5d043c9f4f3ed8356b"
     },
     ".gitignore": {
       "bytes": 236,
