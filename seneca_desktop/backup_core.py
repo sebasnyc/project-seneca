@@ -133,6 +133,8 @@ def clean_workspace(raw):
     ]
     if 'night_review_size' in raw:
         w.data['night_review_size'] = number(raw['night_review_size'], 5, 30)
+    if 'review_days' in raw:
+        w.data['review_days'] = [date(day) for day in items(raw['review_days'], 3650)]
     if 'reviews' not in raw:
         from .daily_core import seed_reviews
         w.data.pop('reviews',None);seed_reviews(w.data)
@@ -363,6 +365,8 @@ def merge(existing,imported):
     if 'school_preferences' not in target.data:target.data['school_preferences']=source.get('school_preferences',{})
     for field in ('subjects','tasks','documents','decks','attempts','earned','sessions','resources','brain_notes','brain_boards','knowledge_links','school_classes','school_blocks','school_captures','student_memory','connection_dismissals','research_references','chat_reviews','topic_reviews'):
         target.data.setdefault(field,[]);target.data[field].extend(source.get(field,[]))
+    if source.get('review_days'):
+        target.data['review_days'] = sorted(set(target.data.get('review_days', [])+source['review_days']))
     restored_session=source.get('guided_session')
     if restored_session:
         if not target.data.get('guided_session'):

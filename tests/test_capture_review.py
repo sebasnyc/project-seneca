@@ -43,11 +43,13 @@ class CaptureReviewTests(TestCase):
         tomorrow = self.start+timedelta(days=1)
         self.assertEqual({item['kind'] for item in night_review_queue(data, tomorrow)}, {'practice','chat','topic'})
         self.assertNotEqual(*[row['subject'] for row in night_review_queue(data, tomorrow)[:2]])
+        data['review_days'] = [self.start.isoformat()]
         payload = {'workspace': data, 'chat_library': chats.export()}
         restored = decode(encode(payload))
         self.assertEqual(restored['workspace']['chat_reviews'], [card])
         combined = merge(payload, restored)
         self.assertEqual(len(combined['workspace']['chat_reviews']), 2)
+        self.assertEqual(combined['workspace']['review_days'], restored['workspace']['review_days'])
         self.assertNotEqual(combined['workspace']['chat_reviews'][0]['subject'],
                             combined['workspace']['chat_reviews'][1]['subject'])
 

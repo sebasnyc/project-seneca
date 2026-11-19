@@ -36,8 +36,8 @@
       "sha256": "4c527f42516d97eb9d13566e9dc1284bedcd8a0cab16fe73f2d89c059d964118"
     },
     ".github/workflows/windows-package.yml": {
-      "bytes": 7469,
-      "sha256": "10166e8dc62b8450d08ab447a90d5986829e6a3b3e763539a43d002013571a20"
+      "bytes": 7560,
+      "sha256": "7e2bc1891b9000a3b931c16c7db6a46151363cf1a0a639264f0b6e3903dcc6fd"
     },
     ".gitignore": {
       "bytes": 236,
@@ -2776,8 +2776,8 @@
       "sha256": "2597d18143ea216d92354cfecd956b778567a56aa7d557b032b9661cb7990dbb"
     },
     "seneca_desktop/backup_core.py": {
-      "bytes": 26716,
-      "sha256": "7041be78d690337451748bf016bed8e11f964b38ff3a77abd1709bcb9d9af55f"
+      "bytes": 26973,
+      "sha256": "db3036153c0eb0653bf4fe697badba3a0d6b965533744234e44c62574044bd24"
     },
     "seneca_desktop/backup_crypto.py": {
       "bytes": 2453,
@@ -2952,8 +2952,8 @@
       "sha256": "96b2ac95b58b28b2686676b068d149c722b6878fa51310f1a3d64dfe3ec4f503"
     },
     "seneca_desktop/night_review.py": {
-      "bytes": 4822,
-      "sha256": "ad93cc61685632645d64d05606d4feb629d0fa3552c73c3ecb3e198d9ee6e588"
+      "bytes": 5487,
+      "sha256": "11582a349b84880f3e6ebcf73c14c46b861b25b161d9c3cc9912b1f2af86155e"
     },
     "seneca_desktop/notes_page.py": {
       "bytes": 41182,
@@ -3320,8 +3320,8 @@
       "sha256": "bbee158850026e87317d9c5c8dc38666c3590485a0c38eaa48ba8ffc112c6eda"
     },
     "tests/test_capture_review.py": {
-      "bytes": 3708,
-      "sha256": "bf4f665fc87c1f61e87236af559552cc9cdd479d326e50a96c91c468a165e019"
+      "bytes": 3864,
+      "sha256": "ebad052083515fdd0404123cccbef74f6b10b25e8991f98b5c3b8b56c91844ec"
     },
     "tests/test_companion_policy.py": {
       "bytes": 5055,
@@ -3488,8 +3488,8 @@
       "sha256": "d3e3e23bf674f701245fa78f9c1fb4bf2b6c7d00c367227b8ca116a01f5cf842"
     },
     "tools/beta_installer.ps1": {
-      "bytes": 1296,
-      "sha256": "64e0ec6c14a54961c9293d15077e7b02cdd768c9a66ebbed09738188901a0b3a"
+      "bytes": 1617,
+      "sha256": "100115fe99e02ecd806e64967df070f8961a58b3fb57233454a3f43e91a1b92f"
     },
     "tools/build_bundle.py": {
       "bytes": 810,
