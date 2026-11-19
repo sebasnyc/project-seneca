@@ -27,7 +27,8 @@ class SupportSmoke(QObject):
             assert w.today and w.today.isVisible() and not w.controls.isVisible()
             w.home.close()
             w.open_preferences();prefs=w.preferences
-            assert [prefs.tabs.tabText(i).replace('&&','&') for i in range(prefs.tabs.count())]==['Companion','AI & Voice','Privacy & Data']
+            assert [prefs.tabs.tabText(i).replace('&&','&') for i in range(prefs.tabs.count())]==['General','Companion','Notifications','Study','AI','Voice','Privacy & backup','Updates','About & help']
+            prefs.go_to('Companion')
             assert not prefs.movement.isChecked() and prefs.movement_body.isHidden()
             prefs.movement.setChecked(True);assert not prefs.movement_body.isHidden();prefs.movement.setChecked(False)
             prefs.hide();w.open_controls();QApplication.processEvents()
@@ -38,7 +39,7 @@ class SupportSmoke(QObject):
                 model=w.workspace();s=model.add_subject('BIOLOGY QA');t=model.add_topic(s['id'],'Mitosis QA');t.update(notes='Local course notes',checkpoint='Continue with metaphase',drawing=[[[.1,.2],[.3,.4]]],glossary=[{'id':'f'*32,'term':'Mitosis','definition':'Reviewed local definition'}])
                 from .workspace_core import key
                 model.data['resources']=[{'id':key(),'subject':s['id'],'topic':t['id'],'video':'dQw4w9WgXcQ','title':'LINK FIXTURE · not a live video test','channel':''}]
-                w.open_courses();v=w.course_view;v.topics.setCurrentIndex(v.topics.findData(t['id']));v.choose_section('Files');v.section_pages['Files'].setCurrentIndex(1);v.videos.setCurrentRow(0);v.set_video_watched(True);assert model.data['resources'][0]['watched']
+                w.open_courses();v=w.course_view;v.topics.setCurrentIndex(v.topics.findData(t['id']));v.choose_section('Files');v.videos.setCurrentRow(0);v.set_video_watched(True);assert model.data['resources'][0]['watched']
                 assert v.canvas.strokes==t['drawing'];v.canvas.undo();assert t['drawing']==[]
                 self.report['checks'].append('course notes/checkpoint/glossary/drawing and explicit watched status work through native controls')
                 w.open_workspace();view=w.workspace_view;view.tree.setCurrentItem(view.tree.topLevelItem(0).child(0))

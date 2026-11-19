@@ -67,7 +67,7 @@ from PySide6.QtWidgets import QApplication,QWidget,QMessageBox
 from PySide6.QtCore import QByteArray,Qt
 from PySide6.QtNetwork import QNetworkReply
 from seneca_desktop.video_window import VideoSearch
-from seneca_desktop.course_window import CourseWindow
+from seneca_desktop.classes_page import ClassesPage
 from seneca_desktop.workspace_core import Workspace,key
 app=QApplication([])
 model=Workspace();s=model.add_subject('Biology');t=model.add_topic(s['id'],'Mitosis')
@@ -101,7 +101,7 @@ with patch.object(QMessageBox,'question',return_value=QMessageBox.StandardButton
     response('verify',json.dumps({'title':'Checked title','author_name':'Checked educator'}).encode())
 assert saved==[{'video':'dQw4w9WgXcQ','title':'Checked title','channel':'Checked educator'}]
 model.data['resources']=[{'id':key(),**saved[0],'subject':s['id'],'topic':t['id']}]
-course=CourseWindow(owner);course.refresh();course.videos.setCurrentRow(0)
+course=ClassesPage(owner);course.refresh();course.videos.setCurrentRow(0)
 course.set_video_watched(True)
 assert model.data['resources'][0]['watched'] and owner.saved==1
 assert course.videos.currentItem().text().startswith('Watched')

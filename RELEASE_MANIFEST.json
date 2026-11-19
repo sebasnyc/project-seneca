@@ -355,6 +355,102 @@
       "bytes": 119355,
       "sha256": "240d961ae67cc5defece36298fe513abbad1a39ea40799d62cacd739d1786ccb"
     },
+    "docs/beta/b/after/100/calendar.jpg": {
+      "bytes": 77197,
+      "sha256": "92d72b9d9d8a8f0bf6048c21e6ab4ee5a0074b0f63da1faa29f1a8ca53682bb0"
+    },
+    "docs/beta/b/after/100/chat.jpg": {
+      "bytes": 54041,
+      "sha256": "ea34528fa049005f8c6df344b7401767619f194d1f720719adbe7d5e033087a5"
+    },
+    "docs/beta/b/after/100/classes.jpg": {
+      "bytes": 66122,
+      "sha256": "a6934437fdfd00f25a5a49cc0b30c52cab4f90d9543dba3dd28ac65ebad10f69"
+    },
+    "docs/beta/b/after/100/settings.jpg": {
+      "bytes": 25634,
+      "sha256": "5d2e971b53583b087e1a29aec3d735c3ec29359f91f0283104b5560104d6308b"
+    },
+    "docs/beta/b/after/100/today-empty.jpg": {
+      "bytes": 49428,
+      "sha256": "69d6305db8a58b6f58c825d0d699069aa4762f0b0e7dcfc87764339fcc1eaf5d"
+    },
+    "docs/beta/b/after/100/today.jpg": {
+      "bytes": 53323,
+      "sha256": "e0340b79b8d7b391414333ff97dc44868b7077c94c1f659eb62748e51bc6f5ce"
+    },
+    "docs/beta/b/after/150/calendar.jpg": {
+      "bytes": 128914,
+      "sha256": "3e6f39a2a17cbfdba07a17712a016058d5c46c62a9aba709dd79c3e2ce57ebeb"
+    },
+    "docs/beta/b/after/150/chat.jpg": {
+      "bytes": 93158,
+      "sha256": "c2e554a5deae65848738a9e3b9209609e119710ebe85a82be2acba3a9749e7d7"
+    },
+    "docs/beta/b/after/150/classes.jpg": {
+      "bytes": 112164,
+      "sha256": "1f2779ffc35375b621b576721fa60e7142ec59e14b41345604067366248d4019"
+    },
+    "docs/beta/b/after/150/settings.jpg": {
+      "bytes": 46301,
+      "sha256": "8de8707951dadd6b819dd4ea344dbd8f50ba2665312ee8b30df6ee94db79f968"
+    },
+    "docs/beta/b/after/150/today-empty.jpg": {
+      "bytes": 88311,
+      "sha256": "ea31cb44f0287c65bb237e224c79b219c75b2961ae6efa49de3576a5f8b7c957"
+    },
+    "docs/beta/b/after/150/today.jpg": {
+      "bytes": 96217,
+      "sha256": "4c0797ae6fd0bfd9e6ef38b30efeb68aad9c18e65c9bc688afecd4ee55dbbc4d"
+    },
+    "docs/beta/b/before/100/calendar.jpg": {
+      "bytes": 76746,
+      "sha256": "5e60bc98c30ab4931c8c097631d854c11571643564f4db4b8cb770a860133c8f"
+    },
+    "docs/beta/b/before/100/chat.jpg": {
+      "bytes": 65778,
+      "sha256": "40a87f6b6ab4987bfb16eecab440eeb56255268ec19396e302fff178ed227a62"
+    },
+    "docs/beta/b/before/100/classes.jpg": {
+      "bytes": 64786,
+      "sha256": "dd9b1703933b480408db9cf8d9ea7afe98869bfd108bdcfd5a19365a6ba0b603"
+    },
+    "docs/beta/b/before/100/settings.jpg": {
+      "bytes": 35589,
+      "sha256": "27e9c65607c34953e5fbd1c79ff15d5cbe51e276ae164fd7c641a1d4c549d4e0"
+    },
+    "docs/beta/b/before/100/today-empty.jpg": {
+      "bytes": 69305,
+      "sha256": "c54a498bcb502a3fed3064e1e94858c97cfa1fedcb38730b62806a79c91b5c42"
+    },
+    "docs/beta/b/before/100/today.jpg": {
+      "bytes": 71838,
+      "sha256": "9463d2db578ed76aee61d125ef71555fd0b6b6e53cfd27ec077c7e35f2df593e"
+    },
+    "docs/beta/b/before/150/calendar.jpg": {
+      "bytes": 134845,
+      "sha256": "57c1f23c92aaebeb255942c2aaaab579f7b744abcaa2b75d9e248f7a348dcbce"
+    },
+    "docs/beta/b/before/150/chat.jpg": {
+      "bytes": 111062,
+      "sha256": "b5480e02a4b582b9d89c126a4f11d2547d986eac4371223c49757d54ebb6f791"
+    },
+    "docs/beta/b/before/150/classes.jpg": {
+      "bytes": 115244,
+      "sha256": "fb8a9c3c4d37a393541772b4e86577bdd6a629ea9cf7c8be1ef04a90d7de0d7b"
+    },
+    "docs/beta/b/before/150/settings.jpg": {
+      "bytes": 60505,
+      "sha256": "19a4884c04922b7c96d77de4072e255d99b72f997a83ee3ebf41d5d066f7117b"
+    },
+    "docs/beta/b/before/150/today-empty.jpg": {
+      "bytes": 122455,
+      "sha256": "3d7a157361d4761126b474ec1813452043b12d0155d269d674bcd6a13455f02e"
+    },
+    "docs/beta/b/before/150/today.jpg": {
+      "bytes": 119647,
+      "sha256": "95f1e7a5fc0d2923c047030d56790ccde1c8518ba67c1e51040683ce9cbc51eb"
+    },
     "docs/design/class-calc-2.png": {
       "bytes": 86341,
       "sha256": "090786909ce4077d9221d71c8e96a7fa66b279f4b3fdbffef4df0c2bfa4bc445"
@@ -2383,21 +2479,25 @@
       "bytes": 15135,
       "sha256": "3500da5bab9b0341fe44d0f3664216c36cfc63e12d1890b73321a9fcde38fd38"
     },
-    "seneca_desktop/brain_window.py": {
-      "bytes": 39912,
-      "sha256": "cd229589303951e7492337727f170d5b20cea93d8ebfa2115e6cb54ecb43971b"
+    "seneca_desktop/calendar_page.py": {
+      "bytes": 40502,
+      "sha256": "ca407b72c072081a05bdc74f448d7a6df6f5c6aaae7edce8192198b1a385f1b3"
     },
     "seneca_desktop/chat_history.py": {
       "bytes": 3046,
       "sha256": "4ea19fd3e8dd134f315ff1181aa838001896d6eea53d24fd895f33bf7634483a"
+    },
+    "seneca_desktop/classes_page.py": {
+      "bytes": 45675,
+      "sha256": "87184704c947324025617397455bdc256b130a4ab03154d83e5bb6046ca048d4"
     },
     "seneca_desktop/connection_window.py": {
       "bytes": 5937,
       "sha256": "16db1b025c8e64140c2f2f9643c68bc1382ec1a7f68c6d9615cc31de16899cce"
     },
     "seneca_desktop/controls.py": {
-      "bytes": 8587,
-      "sha256": "5e0946ad07ba558e44d1561bc6919c7e72d81b2ded01dbbdf4a4c6b79e5b6c95"
+      "bytes": 12078,
+      "sha256": "2ce69fc948a94389d8065aab6a72989eebd8374c5a5ec8a42812044f2992436f"
     },
     "seneca_desktop/conversation_view.py": {
       "bytes": 4333,
@@ -2407,13 +2507,9 @@
       "bytes": 7333,
       "sha256": "7168d3159bfa2ed52c8025c64a28e1b7afef204b9c1501fdadf9fff938473407"
     },
-    "seneca_desktop/course_window.py": {
-      "bytes": 38909,
-      "sha256": "b115a878e3d9135c49deca61e2f890b69c4a88b2853e23daf0ff7f8815c58e4c"
-    },
     "seneca_desktop/crash_core.py": {
-      "bytes": 9772,
-      "sha256": "f0b21b821e0e1a3e53e6d631b132d9be88ee5599c7a75a496e350b529529387a"
+      "bytes": 9767,
+      "sha256": "9ce3034ec6fefb0b5c6447501cab64936107997f3b637473cfa9e0f86cdf781f"
     },
     "seneca_desktop/crash_window.py": {
       "bytes": 5761,
@@ -2515,6 +2611,10 @@
       "bytes": 4004,
       "sha256": "96b2ac95b58b28b2686676b068d149c722b6878fa51310f1a3d64dfe3ec4f503"
     },
+    "seneca_desktop/notes_page.py": {
+      "bytes": 39666,
+      "sha256": "7812f85ec49159a26cb95648adac89efe793118d96e600baccca2648ce8d8f5f"
+    },
     "seneca_desktop/onboarding.py": {
       "bytes": 2733,
       "sha256": "21dea69b7ea4846e57126406bed95bce92325e3b61f83ba729507b26bfa1c942"
@@ -2572,8 +2672,8 @@
       "sha256": "44b3169e56a75a6806f6e8067ba551300620be39db2a02033f824e7f5603d95b"
     },
     "seneca_desktop/release_core.py": {
-      "bytes": 7607,
-      "sha256": "b0c752a128dcafa7c78078bfaf0845b1e07adaed242f7c75c62561931f09352e"
+      "bytes": 7602,
+      "sha256": "61f3dbf7b2a2f14522633cc6ed170a82d957bc3f4a1bade7c1844d2ad398f317"
     },
     "seneca_desktop/response_format.py": {
       "bytes": 6022,
@@ -2588,12 +2688,8 @@
       "sha256": "b21a01e5b2f85be6f7723fdeb7cfe6d8fb02f76ff09736b5f8e7028a13e52a44"
     },
     "seneca_desktop/school_smoke.py": {
-      "bytes": 30888,
-      "sha256": "96d2e922de9816e7106136c3e213e0f9799b0f7f7d3370e1574ce3f73c029a89"
-    },
-    "seneca_desktop/school_window.py": {
-      "bytes": 38388,
-      "sha256": "234b7d44fb489eaac5f4218078d8e02299537cb327efff189fd6476c7b118af0"
+      "bytes": 31391,
+      "sha256": "040af53eb65bff7f127704cb92fe988dfc88f2257d05f2c70165e5f80324af89"
     },
     "seneca_desktop/scratch_canvas.py": {
       "bytes": 2722,
@@ -2644,12 +2740,12 @@
       "sha256": "de07edfb97d46bbc204ddd43f0505e9a4bcd1ffb285bef6fcff39295fcd65ffd"
     },
     "seneca_desktop/study_window.py": {
-      "bytes": 45627,
-      "sha256": "37064754dbcdff8e215d231cff64a64fed4cc6b8d9f7f54f46ee2b77a1e5206f"
+      "bytes": 47397,
+      "sha256": "ffc1e93f55e156b724916ab6d25c84e0d516a6a67f6e3cf6b56741a7a4084d4d"
     },
     "seneca_desktop/support_smoke.py": {
-      "bytes": 8055,
-      "sha256": "7a8fe0507302712961d7610c78f5370c74e0fb1f3d6832afc7b8fec6d32fde5e"
+      "bytes": 8109,
+      "sha256": "f242b478798bf06c5c06b4e4182244cb5e731f7533f29535d10d56ee8bfe7461"
     },
     "seneca_desktop/syllabus_window.py": {
       "bytes": 10096,
@@ -2671,9 +2767,9 @@
       "bytes": 166,
       "sha256": "8e048fc39d4735ac07b13ebc9a8654d6b169c2251d03c0cdcef8cc5b7ded0a12"
     },
-    "seneca_desktop/today_window.py": {
-      "bytes": 15216,
-      "sha256": "44ff9a107e15d99739b141f192996499db7ba456af3c0e0215cbf651022df7af"
+    "seneca_desktop/today_page.py": {
+      "bytes": 8872,
+      "sha256": "f430362e66b446535194120e31639e4d9eae8b92787d1a2c80f532929adb4d54"
     },
     "seneca_desktop/tool_files.py": {
       "bytes": 9144,
@@ -2694,6 +2790,10 @@
     "seneca_desktop/tools_window.py": {
       "bytes": 12798,
       "sha256": "7f143e14ad937fb125ccbee55bbb59e8997cc67575c0548b1022c4b2a7c2a79c"
+    },
+    "seneca_desktop/topic_status.py": {
+      "bytes": 519,
+      "sha256": "baa2a785abf441130f0dc82fc368c975db91b2d4f76d421a8b0125236a099ff1"
     },
     "seneca_desktop/tutor_core.py": {
       "bytes": 8668,
@@ -2736,8 +2836,8 @@
       "sha256": "581053c726691017959925e8171d6820550f994db78422b6cd6eae5667fdacdc"
     },
     "seneca_desktop/update_window.py": {
-      "bytes": 9974,
-      "sha256": "98bf4a42cfebc61d6e0249ac9435d45301fa60b243d1d269e0adbcdded145781"
+      "bytes": 10151,
+      "sha256": "c52b2ff6010ae70c385ce0a1836573190aa1ed7682ca01142f46f25ee5a95ff6"
     },
     "seneca_desktop/updater.py": {
       "bytes": 14338,
@@ -2792,8 +2892,8 @@
       "sha256": "f4da8db001769ff3ece8ca57b6c22b017de4fa33821ff6cefa297fac75853585"
     },
     "seneca_desktop/window.py": {
-      "bytes": 48239,
-      "sha256": "674c9d2af2b73b64a6a7a1a58e726fd22a1658aa050f4c43ff6714c364c46a59"
+      "bytes": 48446,
+      "sha256": "df89204086c45bd228fe8cd2c51b366c98ef26d61044892e38ac961274f5175b"
     },
     "seneca_desktop/windows_identity.py": {
       "bytes": 1008,
@@ -2808,8 +2908,8 @@
       "sha256": "cedbf64b538fab4d1c6404f094cd73f4f3aee214692df72fdf8afd7b95af6084"
     },
     "seneca_desktop/workspace_smoke.py": {
-      "bytes": 26257,
-      "sha256": "bfda31b6a8928669b58beeec66a76e944fce8c68d24ed2882c4cc9a92bbac1be"
+      "bytes": 26201,
+      "sha256": "c412009f6aa39b82cd7991dd4298cec81c38e58df839b5948453bb6bef1db7b4"
     },
     "seneca_desktop/workspace_window.py": {
       "bytes": 39594,
@@ -2891,6 +2991,10 @@
       "bytes": 1531,
       "sha256": "70f7e4bb83f8fce618b226b040b374a811e7b2bb3df0b43ef0050d8529d09c38"
     },
+    "tests/test_home_today.py": {
+      "bytes": 918,
+      "sha256": "8095193fa1d3c96bfcde300144517ffbaec079db88656182b6d9e36ff8f400f4"
+    },
     "tests/test_learning_roadmap.py": {
       "bytes": 5819,
       "sha256": "a30a24ddde2c410d74240f6b6aab7e0718742e3dd6d5e6c1bbaca3b928d8756a"
@@ -2964,8 +3068,8 @@
       "sha256": "b1181b50d247011ce6f39e35bcbb89ad9f72f063c6ad31cbc76f3d90dc932fcc"
     },
     "tests/test_student_update.py": {
-      "bytes": 7946,
-      "sha256": "df7e3f583c3105968a176f10caca5051727760f34e9e268509c8cd5310d82741"
+      "bytes": 7943,
+      "sha256": "8597c9ef833c1a022d51689c10876bd1493daf5b7dcafe97fffcadf41b7f03db"
     },
     "tests/test_study_tools.py": {
       "bytes": 6466,
@@ -2996,8 +3100,8 @@
       "sha256": "5132723a5dd29a100eaba849caa5699bc01f6d304ee0867a8cab8dd30e07fc35"
     },
     "tests/test_video_resources.py": {
-      "bytes": 6958,
-      "sha256": "c3505ed34dba247ac386426a8ab84e2f3e0c5a30b67711bd78df235b50ccf901"
+      "bytes": 6955,
+      "sha256": "9fbb51bf19bdf3dd1ebc84f3959d99fde54016f4707360baf74bd8e05dc20b70"
     },
     "tests/test_voice_core.py": {
       "bytes": 1601,

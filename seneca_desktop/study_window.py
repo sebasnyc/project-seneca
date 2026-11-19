@@ -149,7 +149,7 @@ class StudyWindow(QDialog):
         super().__init__(parent,Qt.WindowType.Widget if embedded else WORK_WINDOW)
         self.owner=parent
         self.embedded=embedded
-        self.setWindowTitle('Seneca · Chat' if embedded else 'Seneca · Mainframe')
+        self.setWindowTitle('Seneca · Chat')
         self.resize(1140,780)
         if not embedded:self.setMinimumSize(420,360)
         self.profile=profile;self.entries=[];self.restoring=False
@@ -181,23 +181,29 @@ class StudyWindow(QDialog):
             actions.setText('More')
             actions.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
             menu = QMenu(actions)
-            menu.addAction('Tools', self.open_tools)
-            menu.addAction('Tutor memory…', self.pick_memory)
-            menu.addAction('Screen text…', self.add_screen_text)
-            if hasattr(parent,'open_teach'):
-                menu.addAction('Teach Seneca',parent.open_teach)
-            if hasattr(parent,'open_learning'):
-                menu.addAction('Ask your notes',lambda:parent.open_learning('ask',self.subject_id,self.topic_id))
+            for name, action in [('AI connection', self.open_connections), ('Voice and speakers', self.open_voice),
+                                 ('New chat', self.new_chat), ('Rename chat', self.rename_chat),
+                                 ('Delete chat', self.delete_chat), ('Sources from replies', self.show_sources)]:
+                menu.addAction(name, action)
+            self.settings.hide()
+            self.voice_button.hide()
+            self.connection.hide()
             actions.setMenu(menu)
             header.addWidget(actions)
             self.tools_button.setParent(body)
             self.tools_button.hide()
         else:
             header.addWidget(self.tools_button)
-        layout.addLayout(header)
+        if not embedded:
+            layout.addLayout(header)
         chats=QHBoxLayout();self.chat_list=QComboBox();self.chat_list.setAccessibleName('Saved conversations');chats.addWidget(self.chat_list,1)
         self.rename_button=QPushButton('Rename');self.rename_button.clicked.connect(self.rename_chat);chats.addWidget(self.rename_button)
-        self.delete_button=DangerButton('Delete');self.delete_button.clicked.connect(self.delete_chat);chats.addWidget(self.delete_button);layout.addLayout(chats)
+        self.delete_button=DangerButton('Delete');self.delete_button.clicked.connect(self.delete_chat);chats.addWidget(self.delete_button)
+        if not embedded:
+            layout.addLayout(chats)
+        if embedded:
+            self.rename_button.hide()
+            self.delete_button.hide()
         self.chat_list.activated.connect(lambda index:self.switch_chat(self.chat_list.itemData(index)))
         self.refresh_history()
         self.class_picker = QComboBox()
@@ -205,7 +211,7 @@ class StudyWindow(QDialog):
         self.class_picker.currentIndexChanged.connect(self.change_class_context)
         if embedded:
             context = QHBoxLayout()
-            context.addWidget(QLabel('Class'))
+            context.addWidget(self.chat_list, 1)
             context.addWidget(self.class_picker,1)
             add_sources = QPushButton('Attach sources')
             add_sources.clicked.connect(self.open_class_files)
@@ -214,6 +220,7 @@ class StudyWindow(QDialog):
             if hasattr(parent,'add_class'):
                 self.add_class_button.clicked.connect(parent.add_class)
             context.addWidget(self.add_class_button)
+            context.addWidget(actions)
             layout.addLayout(context)
         self.source_chips = QHBoxLayout()
         if embedded:layout.addLayout(self.source_chips)
@@ -228,7 +235,7 @@ class StudyWindow(QDialog):
         course_layout=QVBoxLayout(self.course_card)
         course_layout.addWidget(role(QLabel('Courses'), 'cardTitle'))
         self.course_list=role(QListWidget(),'flat')
-        self.course_list.setAccessibleName('Mainframe course navigator')
+        self.course_list.setAccessibleName('Chat class navigator')
         self.course_list.setTextElideMode(Qt.TextElideMode.ElideRight)
         self.course_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.course_list.itemActivated.connect(self.open_course_from_mainframe)
@@ -275,6 +282,7 @@ class StudyWindow(QDialog):
         if embedded:
             columns.hide()
             layout.addWidget(self.transcript,1)
+            self.transcript.setMinimumHeight(290)
             footer=QWidget(self)
             compose=QVBoxLayout(footer)
             compose.setContentsMargins(16,0,16,8)
@@ -283,16 +291,34 @@ class StudyWindow(QDialog):
         else:
             layout.addWidget(columns,1)
             compose=layout
-        options=QHBoxLayout();options.addWidget(QLabel('How should Seneca help?'));self.mode=QComboBox();self.mode.addItems(list(MODES));options.addWidget(self.mode,1);compose.addLayout(options)
+        options=QHBoxLayout();options.addWidget(QLabel('How should Seneca help?'));self.mode=QComboBox();self.mode.addItems(list(MODES));options.addWidget(self.mode,1)
+        if not embedded:
+            compose.addLayout(options)
         self.input=QPlainTextEdit();self.input.setAccessibleName('Study question');self.input.setPlaceholderText('Ask a question, paste a problem, or share your reasoning…')
         if embedded:self.input.setFixedHeight(76)
         else:self.input.setMaximumHeight(120)
         compose.addWidget(self.input)
-        self.state=role(QLabel('Nothing is sent until you choose a provider and press Send.'),'status');self.state.setWordWrap(True);self.state.setTextFormat(Qt.TextFormat.PlainText);compose.addWidget(self.state)
+        if embedded:
+            options.itemAt(0).widget().hide()
+            self.mode.hide()
+            for label, mode, stem in [
+                ('Explain', 'Explain', ''), ('Quiz me', 'Guide me', 'Quiz me about '),
+                ('Check my work', 'Check my work', ''), ('I’ll explain it', 'Check my work', 'Here’s how I understand it: '),
+            ]:
+                chip = QPushButton(label)
+                chip.setAccessibleName(label)
+                chip.clicked.connect(lambda _checked=False, mode=mode, stem=stem: self.choose_chat_mode(mode, stem))
+                options.addWidget(chip)
+            options.addStretch()
+            compose.addLayout(options)
+        self.state=role(QLabel('' if embedded else 'Choose a connection to start chatting.'),'status');self.state.setWordWrap(True);self.state.setTextFormat(Qt.TextFormat.PlainText);compose.addWidget(self.state)
         actions=QHBoxLayout();self.new=QPushButton('New chat');self.new.clicked.connect(self.new_chat);actions.addWidget(self.new);actions.addStretch()
         self.sources_button=QPushButton('Source history');self.sources_button.clicked.connect(self.show_sources);actions.addWidget(self.sources_button)
         self.stop=QPushButton('Stop');self.stop.setEnabled(False);self.stop.clicked.connect(self.stop_all);actions.addWidget(self.stop)
         self.send=role(QPushButton('Send'),'primary');self.send.clicked.connect(self.send_message);actions.addWidget(self.send);compose.addLayout(actions)
+        if embedded:
+            self.new.hide()
+            self.sources_button.hide()
         self.arrange_panels(self.width())
         self.restore_saved()
         self.input.textChanged.connect(self.persist)
@@ -300,8 +326,18 @@ class StudyWindow(QDialog):
         self.focus.minutes.valueChanged.connect(self.persist)
         self.focus.runningChanged.connect(self.persist)
 
+    def choose_chat_mode(self, mode, stem):
+        self.mode.setCurrentText(mode)
+        if stem and not self.input.toPlainText().strip():
+            self.input.setPlainText(stem)
+            self.input.moveCursor(__import__('PySide6.QtGui', fromlist=['QTextCursor']).QTextCursor.MoveOperation.End)
+        self.input.setFocus()
+
     def arrange_panels(self, width):
-        if self.embedded:return
+        if self.embedded:
+            if hasattr(self, 'transcript'):
+                self.transcript.setMinimumHeight(max(150, round(self.height()*.62)))
+            return
         vertical = width < 720
         orientation = Qt.Orientation.Vertical if vertical else Qt.Orientation.Horizontal
         if self.columns.orientation() == orientation:
@@ -346,10 +382,11 @@ class StudyWindow(QDialog):
         if self.embedded:self.add_class_button.setVisible(empty and hasattr(owner,'add_class'))
 
     def open_class_files(self):
+        self.owner.open_courses()
+        view = self.owner.course_view
         if self.subject_id:
-            self.owner.open_workspace(1,class_scope=(self.subject_id,self.topic_id))
-        else:
-            self.owner.open_workspace(1)
+            view.courses.setCurrentIndex(view.courses.findData(self.subject_id))
+        view.choose_section('Files')
 
     def change_class_context(self, index):
         self.select_class_context(self.class_picker.itemData(index))
@@ -418,7 +455,13 @@ class StudyWindow(QDialog):
         self.source_passage.setPlaceholderText('Passages sent with the latest reply appear here.')
 
     def set_status(self,text):
-        self.state.setText(text);self.stateChanged.emit(text)
+        if self.embedded:
+            self.state.setText(text.splitlines()[0] if text else '')
+            self.state.setToolTip(text)
+            self.state.setVisible(bool(text))
+        else:
+            self.state.setText(text)
+        self.stateChanged.emit(text)
 
     def refresh_history(self):
         self.chat_list.blockSignals(True);self.chat_list.clear()

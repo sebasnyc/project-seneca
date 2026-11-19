@@ -4,7 +4,7 @@ from .ui import tokens
 from datetime import datetime,time,timedelta
 from PySide6.QtCore import Qt,QDate,QDateTime,QTime,QMimeData,QTimer
 from PySide6.QtGui import QColor,QDrag,QPainter,QPen
-from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QFormLayout,QLabel,QPushButton,QComboBox,QSpinBox,QTabWidget,QWidget,QListWidget,QListWidgetItem,QTreeWidget,QTreeWidgetItem,QCalendarWidget,QStackedWidget,QPlainTextEdit,QLineEdit,QDateTimeEdit,QDateEdit,QTimeEdit,QDialogButtonBox,QCheckBox,QMessageBox,QFileDialog,QInputDialog,QScrollArea,QLayout,QAbstractItemView,QHeaderView,QTableWidget,QTableWidgetItem)
+from PySide6.QtWidgets import (QToolButton,QMenu,QDialog,QVBoxLayout,QHBoxLayout,QFormLayout,QLabel,QPushButton,QComboBox,QSpinBox,QTabWidget,QWidget,QListWidget,QListWidgetItem,QTreeWidget,QTreeWidgetItem,QCalendarWidget,QStackedWidget,QPlainTextEdit,QLineEdit,QDateTimeEdit,QDateEdit,QTimeEdit,QDialogButtonBox,QCheckBox,QMessageBox,QFileDialog,QInputDialog,QScrollArea,QLayout,QAbstractItemView,QHeaderView,QTableWidget,QTableWidgetItem)
 from .ui.components import Toast, panel_layout
 from .theme import WORK_WINDOW, PanelHeader, role, workspace_card
 from .school_core import DAYS,manual_class,import_ics,meetings,catch_up_plan,apply_plan,aware,schedule_study_block
@@ -30,14 +30,14 @@ class TimetableGrid(QTableWidget):
         painter.drawLine(rect.left(), y, rect.right(), y)
         painter.end()
 
-class SchoolWindow(QDialog):
-    def __init__(self, owner, *, embedded=False):
-        super().__init__(owner, Qt.WindowType.Widget if embedded else WORK_WINDOW);self.owner=owner;self.embedded=embedded;self.loading=False;self.active_assignment=None
-        self.setWindowTitle('Seneca · School Day');self.resize(1080,800);
-        if not embedded:self.setMinimumSize(650,500)
+class CalendarPage(QWidget):
+    def __init__(self, owner, *, embedded=True):
+        super().__init__();self.owner=owner;self.embedded=embedded;self.loading=False;self.active_assignment=None
         layout=panel_layout(self)
-        if not embedded:layout.addWidget(PanelHeader('Study workspace','School Day','Your week at a glance.'))
         self.tabs=QTabWidget();layout.addWidget(self.tabs,1);self.build_timetable();self.build_capture();self.build_assignments();self.build_plan()
+        self.assignment_page = self.tabs.widget(2)
+        self.tabs.setTabVisible(1, False)
+        self.tabs.setTabVisible(3, False)
         self.status=Toast('');self.status.setWordWrap(True);self.status.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.status);self.status.setVisible(False)
         self.refresh()
         for label in self.findChildren(QLabel):label.setWordWrap(True)
@@ -48,11 +48,11 @@ class SchoolWindow(QDialog):
         w=QWidget();w.setObjectName('settingsContent');layout=QVBoxLayout(w);layout.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize);scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(w);self.tabs.addTab(scroll,title);return layout
     def button(self,row,name,fn):b=QPushButton(name);b.clicked.connect(fn);row.addWidget(b);return b
     def subjects(self,combo,selected=None):
-        combo.clear();combo.addItem('Unfiled / no course',None)
+        combo.clear();combo.addItem('Unfiled',None)
         for s in self.data['subjects']:combo.addItem(s['name'],s['id'])
         combo.setCurrentIndex(max(0,combo.findData(selected)))
     def build_timetable(self):
-        layout=self.page('Timetable')
+        layout=self.page('Week')
         self.week_offset=0
         week_bar=QHBoxLayout()
         self.button(week_bar,'‹ Previous week',lambda:self.move_week(-1))
@@ -61,6 +61,14 @@ class SchoolWindow(QDialog):
         week_bar.addWidget(self.week_title,1)
         self.button(week_bar,'This week',lambda:self.move_week(0))
         self.button(week_bar,'Next week ›',lambda:self.move_week(1))
+        imports = QToolButton()
+        imports.setText('Import')
+        imports.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        menu = QMenu(imports)
+        menu.addAction('Calendar (.ics)', self.import_calendar)
+        menu.addAction('Syllabus', self.owner.open_syllabus)
+        imports.setMenu(menu)
+        week_bar.addWidget(imports)
         layout.addLayout(week_bar)
         body=QHBoxLayout()
         self.week_table=TimetableGrid(0,7)
@@ -85,7 +93,14 @@ class SchoolWindow(QDialog):
         self.plan_summary.setWordWrap(True)
         plan.addWidget(self.plan_summary)
         plan.addStretch()
-        role(self.button(plan,'Review plan…',lambda:self.tabs.setCurrentIndex(3)),'primary')
+        self.proposed_plan = None
+        controls = QHBoxLayout()
+        self.button(controls, 'Suggest study blocks', self.suggest_blocks)
+        self.accept_blocks = self.button(controls, 'Accept blocks', self.accept_suggestion)
+        self.dismiss_blocks = self.button(controls, 'Dismiss', self.dismiss_suggestion)
+        self.accept_blocks.hide()
+        self.dismiss_blocks.hide()
+        plan.addLayout(controls)
         if not self.embedded:body.addWidget(card)
         layout.addLayout(body,1)
         if self.embedded:
@@ -98,14 +113,13 @@ class SchoolWindow(QDialog):
             from .strings import NO_ASSIGNMENTS_WEEK
             self.week_empty = EmptyState(NO_ASSIGNMENTS_WEEK, None)
             layout.addWidget(self.week_empty)
-            self.button(layout,'Import syllabus',self.owner.open_syllabus)
             layout.addWidget(card)
         layout.addWidget(role(QLabel('Class meetings'),'section'))
         self.classes=QListWidget()
         self.classes.setMaximumHeight(94)
         layout.addWidget(self.classes)
-        row=QHBoxLayout();self.button(row,'Add weekly class',self.add_class);self.button(row,'Import calendar (.ics)',self.import_calendar);self.button(row,'Link class to course',self.link_class);layout.addLayout(row)
-        row=QHBoxLayout();self.button(row,'Edit selected meeting',self.edit_meeting);self.button(row,'Remove class series',self.remove_class);self.button(row,'Capture selected class',self.capture_class);layout.addLayout(row)
+        row=QHBoxLayout();self.button(row,'Add weekly class',self.add_class);self.button(row,'Link meeting to class',self.link_class);layout.addLayout(row)
+        row=QHBoxLayout();self.button(row,'Edit selected meeting',self.edit_meeting);self.button(row,'Remove class series',self.remove_class);layout.addLayout(row)
         self.class_quiet=QCheckBox('Keep the companion quiet during classes');self.class_quiet.setChecked(self.data.get('school_preferences',{}).get('quiet_during_class',False));self.class_quiet.toggled.connect(self.save_preferences);layout.addWidget(self.class_quiet)
 
     def move_week(self,step):
@@ -148,6 +162,12 @@ class SchoolWindow(QDialog):
                 slots.setdefault((slot.hour,day),[]).append((name,local_start,local_end,focus,first_slot))
                 slot+=timedelta(hours=1)
                 first_slot=False
+        for block in (self.proposed_plan or {}).get('blocks', []):
+            proposed = aware(block['start']).astimezone()
+            day = (proposed.date()-dates[0]).days
+            if 0 <= day <= 6:
+                slots.setdefault((proposed.hour, day), []).append(
+                    ('Suggested · '+block['name'], proposed, aware(block['end']).astimezone(), True, True))
         today_hours=[now.hour] if now.date() in dates else []
         hours=[hour for hour,_ in slots]+today_hours
         self.week_open_hour = min(8, min((hour for hour, _ in slots), default=9)-1)
@@ -198,11 +218,13 @@ class SchoolWindow(QDialog):
         day = self.week_start(now).date() + timedelta(days=column)
         slot = datetime.combine(day, time(self.week_table.first_hour + row))
         choice, confirmed = QInputDialog.getItem(self, OPEN_SLOT, f'{slot:%A, %b %d · %H:%M}',
-                                                 ['Class', 'Study block'], 0, False)
+                                                 ['Class', 'Study block', 'Assignment'], 0, False)
         if confirmed and choice == 'Class':
             self.add_class(slot=slot)
         elif confirmed and choice == 'Study block':
             self.add_study_block(slot)
+        elif confirmed and choice == 'Assignment':
+            self.edit_task(slot=slot)
 
     def add_study_block(self, slot):
         assignments = [task for task in self.data['tasks'] if not task.get('done') and not task.get('deadline_cancelled')]
@@ -340,11 +362,11 @@ class SchoolWindow(QDialog):
         self.active_assignment=item.data(Qt.ItemDataRole.UserRole)
         for other in self.columns:
             if other is not column:other.clearSelection()
-    def edit_task(self,*_,existing=False,identity=None,subject=None,topic=None,parent=None):
+    def edit_task(self,*_,existing=False,identity=None,subject=None,topic=None,parent=None,slot=None):
         selected = identity or self.selected_task()
         old=next((t for t in self.data['tasks'] if t['id']==selected),None) if existing else None
         if existing and old is None:self.status.setText('Select an assignment first.');return
-        d=QDialog(parent or self);d.setWindowTitle('Edit assignment' if old else 'Add assignment');f=QFormLayout(d);name=QLineEdit(old['name'] if old else '');due=QDateTimeEdit(QDateTime(aware(old['due']).astimezone()) if old else QDateTime.currentDateTime().addDays(1));due.setCalendarPopup(True);minutes=QSpinBox();minutes.setRange(0,600);minutes.setValue(old['minutes'] if old else 60);course=QComboBox();self.subjects(course,old.get('subject') if old else subject)
+        d=QDialog(parent or self);d.setWindowTitle('Edit assignment' if old else 'Add assignment');f=QFormLayout(d);name=QLineEdit(old['name'] if old else '');due=QDateTimeEdit(QDateTime(aware(old['due']).astimezone()) if old else (QDateTime(slot) if slot is not None else QDateTime.currentDateTime().addDays(1)));due.setCalendarPopup(True);minutes=QSpinBox();minutes.setRange(0,600);minutes.setValue(old['minutes'] if old else 60);course=QComboBox();self.subjects(course,old.get('subject') if old else subject)
         for label,w in [('Assignment',name),('Due · device time',due),('Remaining minutes',minutes),('Course',course)]:f.addRow(label,w)
         buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Save|QDialogButtonBox.StandardButton.Cancel);buttons.accepted.connect(d.accept);buttons.rejected.connect(d.reject);f.addRow(buttons)
         if d.exec()!=QDialog.DialogCode.Accepted:return
@@ -383,6 +405,37 @@ class SchoolWindow(QDialog):
         a=self.available_from.time().toString('HH:mm');b=self.available_until.time().toString('HH:mm')
         if a>=b:self.status.setText('Available time must end after it starts. The previous settings were kept.');return
         self.data['school_preferences']={'available_from':a,'available_until':b,'daily_minutes':self.daily.value(),'quiet_during_class':self.class_quiet.isChecked()};self.owner.save_workspace();self.owner.refresh_class_quiet()
+    def suggest_blocks(self):
+        if self.owner.focused:
+            self.status.setText('Finish or pause the current study block first.')
+            return
+        preferences = self.data.get('school_preferences', {})
+        self.proposed_plan = catch_up_plan(self.data, days=7, daily_minutes=preferences.get('daily_minutes', 90))
+        if not self.proposed_plan['blocks']:
+            self.status.setText('No study blocks fit the current assignments and availability.')
+            self.proposed_plan = None
+        self.accept_blocks.setVisible(self.proposed_plan is not None)
+        self.dismiss_blocks.setVisible(self.proposed_plan is not None)
+        self.refresh()
+
+    def accept_suggestion(self):
+        if not self.proposed_plan or self.owner.focused:
+            return
+        try:
+            apply_plan(self.data, self.proposed_plan)
+        except ValueError as error:
+            self.status.setText(str(error))
+        else:
+            self.owner.save_workspace()
+            self.status.setText('Study blocks saved.')
+        self.dismiss_suggestion()
+
+    def dismiss_suggestion(self):
+        self.proposed_plan = None
+        self.accept_blocks.hide()
+        self.dismiss_blocks.hide()
+        self.refresh()
+
     def preview_plan(self):
         if self.owner.study and self.owner.study.focus.clock.started is not None:self.status.setText('Pause or finish the active focus session before rebuilding its plan.');return
         self.save_preferences()

@@ -12,17 +12,15 @@ from .graph_layout import arrange_map,neighbors
 from .map_view import MapNode,StudyMapView,NODE_WIDTH,NODE_HEIGHT
 
 
-class BrainWindow(QDialog):
-    def __init__(self, owner, *, embedded=False):
-        super().__init__(owner, Qt.WindowType.Widget if embedded else WORK_WINDOW);self.owner=owner;self.embedded=embedded;self.loading=False;self.current=None;self.resume_note=(owner.profile.data.get('last_brain_note') if owner.profile else None) or owner.workspace().data.get('brain_editor_draft',{}).get('note');self.trash=None;self.board_window=None
-        self.setWindowTitle('Seneca · Second Brain');self.resize(1000,800);
-        if not embedded:self.setMinimumSize(650,450)
+class NotesPane(QWidget):
+    def __init__(self, owner, *, embedded=True):
+        super().__init__();self.owner=owner;self.embedded=embedded;self.loading=False;self.current=None;self.resume_note=(owner.profile.data.get('last_brain_note') if owner.profile else None) or owner.workspace().data.get('brain_editor_draft',{}).get('note');self.trash=None;self.board_window=None
         layout=QVBoxLayout(self)
-        if not embedded:layout.addWidget(PanelHeader('Notes workspace','Second Brain',''))
-        row=QHBoxLayout();self.scope=QComboBox();self.scope.addItem('All courses',None)
+        row=QHBoxLayout();self.scope=QComboBox();self.scope.addItem('All classes',None)
         for s in owner.workspace().data['subjects']:self.scope.addItem(s['name'],s['id'])
         self.scope.currentIndexChanged.connect(self.change_scope);row.addWidget(self.scope);self.search=QLineEdit();self.search.setPlaceholderText('Find a note by title, text or tag…');self.search.textChanged.connect(self.refresh_list);row.addWidget(self.search,1);layout.addLayout(row)
         self.tabs=QTabWidget();layout.addWidget(self.tabs,1);self.build_notes();self.build_boards();self.build_map();self.build_timeline()
+        self.tabs.tabBar().hide()
         self.status=role(QLabel('Use Link note to connect two ideas.'),'status');self.status.setWordWrap(True);self.status.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.status)
         self.timer=QTimer(self);self.timer.setSingleShot(True);self.timer.setInterval(600);self.timer.timeout.connect(self.save)
         self.tabs.currentChanged.connect(self.tab_changed);self.refresh_list(select_id=self.resume_note,save_current=False)
@@ -79,7 +77,7 @@ class BrainWindow(QDialog):
         self.body=QPlainTextEdit()
         self.body.setPlaceholderText('Write a note')
         self.body.setAccessibleName('Note text')
-        rr.addWidget(self.body,3)
+        rr.addWidget(self.body,6)
         self.tags=QLineEdit()
         self.tags.setAccessibleName('Tags')
         self.tags.setPlaceholderText('Tags, separated by commas')
@@ -659,7 +657,7 @@ class BrainWindow(QDialog):
 
     def refresh_scope(self,subject=None, *, exact=False):
         if subject is None and not exact:subject=self.scope.currentData()
-        self.scope.blockSignals(True);self.scope.clear();self.scope.addItem('All courses',None)
+        self.scope.blockSignals(True);self.scope.clear();self.scope.addItem('All classes',None)
         for s in self.data['subjects']:self.scope.addItem(s['name'],s['id'])
         self.scope.setCurrentIndex(max(0,self.scope.findData(subject)));self.scope.blockSignals(False)
     def showEvent(self,event):super().showEvent(event);self.refresh_scope();self.refresh_list();self.refresh_views()
