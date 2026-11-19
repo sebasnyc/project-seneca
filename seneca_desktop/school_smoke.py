@@ -253,11 +253,13 @@ class SchoolSmoke(QObject):
                 learning.refresh_path()
                 assert [learning.path_list.item(i).data(aid) for i in range(2)]==[t['id'],topic2['id']]
                 learning.activate('session',s['id'],t['id'])
+                assert not learning.pause_button.isEnabled() and not learning.status.isVisible()
                 learning.plan_session()
                 assert learning.session['deck']==deck['id'] and learning.session['left']==900
                 learning.start_session()
-                assert learning.running_session and w.updater.busy()
+                assert learning.running_session and learning.pause_button.isEnabled() and w.updater.busy()
                 learning.pause_session()
+                assert not learning.pause_button.isEnabled()
                 learning.session_next.setPlainText('Practice the next stage.')
                 learning.finish_session()
                 assert model.topic(s['id'],t['id'])['checkpoint']=='Practice the next stage.' and not learning.session
@@ -267,6 +269,8 @@ class SchoolSmoke(QObject):
                 learning.activate('lab',s['id'],t['id'])
                 learning.prediction.setText('Seven')
                 assert learning.run_lab()=='y = 7'
+                assert learning.lab_result.text()=='You predicted Seven. Result: y = 7'
+                assert learning.lab_point.scene() is learning.lab_scene and learning.lab_point.toolTip()=='y = 7'
                 learning.save_lab()
                 learning.activate('connections')
                 learning.find_connections()

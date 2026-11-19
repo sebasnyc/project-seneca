@@ -168,7 +168,7 @@ class StudyWindow(QDialog):
         if hasattr(parent,'add_class'):
             self.add_class_button.clicked.connect(parent.add_class)
         course_layout.insertWidget(3,self.add_class_button)
-        self.course_card.setMinimumWidth(156)
+        self.course_card.setMinimumWidth(220)
         columns.addWidget(self.course_card)
         self.transcript=ConversationView();self.transcript.setObjectName('conversation');palette=self.transcript.palette();palette.setColor(QPalette.ColorRole.PlaceholderText,QColor('#b8b3a3'));self.transcript.setPalette(palette);self.transcript.setReadOnly(True);self.transcript.setAccessibleName('Study conversation');self.transcript.setPlaceholderText('Your conversation will appear here. Connect a model to ask your first question.')
         columns.addWidget(self.transcript)
@@ -218,8 +218,6 @@ class StudyWindow(QDialog):
                 self.course_list.addItem(item)
                 if course['id']==self.subject_id:
                     self.course_list.setCurrentItem(item)
-        if not self.course_list.count():
-            self.course_list.addItem('No courses yet')
         self.refresh_source_passages()
         empty=self.course_list.count()==0
         self.course_list.setVisible(not empty)

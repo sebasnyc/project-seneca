@@ -98,7 +98,11 @@ class SchoolWindow(QDialog):
 
     def refresh_week_clock(self):
         if self.isVisible():
-            self.refresh_week(datetime.now().astimezone())
+            now=datetime.now().astimezone()
+            if not self.week_offset and (self.week_table.today!=now.date() or not 0<=now.hour-self.week_table.first_hour<self.week_table.rowCount()):
+                self.refresh_week(now)
+            else:
+                self.week_table.viewport().update()
 
     def refresh_week(self,now):
         start=self.week_start(now)
@@ -110,12 +114,20 @@ class SchoolWindow(QDialog):
         rows=[(m['name'],m['start'],m['end'],False) for m in meetings(self.data,start,end)]
         rows.extend((b['name'],aware(b['start']),aware(b['end']),True) for b in blocks if start<=aware(b['start'])<end)
         for name,begins,ends,focus in sorted(rows,key=lambda row:row[1]):
-            local=max(begins.astimezone(),start)
-            day=(local.date()-start.date()).days
-            if 0<=day<7:
-                slots.setdefault((local.hour,day),[]).append((name,begins.astimezone(),ends.astimezone(),focus))
-        first=min([8,*[hour for hour,_ in slots]])
-        last=max([17,*[hour for hour,_ in slots]])
+            local_start,local_end=begins.astimezone(),ends.astimezone()
+            visible_start=max(local_start,start)
+            slot=visible_start.replace(minute=0,second=0,microsecond=0,tzinfo=None)
+            until=min(local_end,end).replace(tzinfo=None)
+            first_slot=True
+            while slot<until:
+                day=(slot.date()-start.date()).days
+                slots.setdefault((slot.hour,day),[]).append((name,local_start,local_end,focus,first_slot))
+                slot+=timedelta(hours=1)
+                first_slot=False
+        today_hours=[now.hour] if now.date() in dates else []
+        hours=[hour for hour,_ in slots]+today_hours
+        first=min([8,*hours])
+        last=max([17,*hours])
         self.week_table.clearContents()
         self.week_table.setRowCount(last-first+1)
         self.week_table.setHorizontalHeaderLabels([f'{d:%a %d}' for d in dates])
@@ -132,7 +144,8 @@ class SchoolWindow(QDialog):
                 item.setBackground(QColor('#f5ebd4'))
                 self.week_table.setItem(row,column,item)
         for (hour,day),items in slots.items():
-            lines=[f'{begins:%H:%M}–{ends:%H:%M}\n{"Focus · " if focus else ""}{name}' for name,begins,ends,focus in items]
+            lines=[f'{begins:%H:%M}–{ends:%H:%M}\n{"Focus · " if focus else ""}{name}' if first_slot else f'↳ {name}'
+                   for name,begins,ends,focus,first_slot in items]
             cell=QTableWidgetItem('\n\n'.join(lines))
             cell.setToolTip(cell.text())
             cell.setBackground(QColor('#d9ece7' if all(item[3] for item in items) else '#f2e5c7'))

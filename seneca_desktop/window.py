@@ -111,7 +111,7 @@ class CompanionWindow(QWidget):
         self.roam_timer.timeout.connect(self._roam)
         self.roam_timer.start()
         QGuiApplication.instance().screenAdded.connect(self._watch_screen)
-        QGuiApplication.instance().screenRemoved.connect(lambda *_: QTimer.singleShot(0, self.reset_position))
+        QGuiApplication.instance().screenRemoved.connect(lambda *_: QTimer.singleShot(0, self.clamp_to_screen))
         for screen in QGuiApplication.screens():
             self._watch_screen(screen)
         self.reset_position()

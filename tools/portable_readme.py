@@ -10,7 +10,7 @@ def write_readme(destination, platform, *, arch='', minimum=''):
         title = 'Windows x64'
         setup = (
             'Extract the entire ZIP and open Seneca.exe. Keep the _internal folder alongside it.\n'
-            'Python and Node.js are included where needed. Quit any other copy first.\n'
+            'No separate Python or Node.js installation is needed. Quit any other copy first.\n'
             'Installed copies can install verified updates. Portable copies update manually.\n'
             'Your Windows-protected profile is stored under %LOCALAPPDATA%\\Seneca.\n'
             'This build targets Windows 11 and has no publisher signature.'
