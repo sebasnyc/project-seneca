@@ -3,6 +3,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QLabel,QCheckBox,QHBoxLayout,QPushButton,QComboBox,QGroupBox,QScrollArea,QWidget,QTabWidget,QLayout,QToolButton)
 from .ui.components import panel_layout
 from .theme import PanelHeader, role, WORK_WINDOW
+from .strings import STARTUP_UNAVAILABLE
 
 
 def button(layout,text,callback,primary=False):
@@ -54,6 +55,8 @@ class PreferencesWindow(QDialog):
         companion=self.page('Companion')
         self.quiet_box=QCheckBox('Quiet Study');self.quiet_box.setToolTip('Temporarily mute companion sounds and reminders, and pause roaming and pointer tracking.');self.quiet_box.setChecked(owner.quiet);self.quiet_box.toggled.connect(owner.set_quiet);companion.addWidget(self.quiet_box)
         for name,action in [('Gentle sounds',owner.sound_action),('Pause motion',owner.pause_action),('Always on top',owner.top_action),('Launch Seneca when I sign in',owner.startup_action),('Assignment reminders',owner.reminder_action)]:toggle(companion,name,action)
+        if not owner.startup_action.isEnabled():
+            companion.addWidget(role(QLabel(STARTUP_UNAVAILABLE), 'muted'))
         button(companion,'Text size, reduced motion && quiet hours',owner.open_comfort)
         button(companion,'Personal touches',owner.open_personal)
         self.movement=role(QToolButton(),'expander')

@@ -41,3 +41,21 @@ def chat_positions(anchor,work,quick_size,bubble_size):
             candidate=(score,(qx,qy),(bx,by))
             if best is None or candidate[0]<best[0]:best=candidate
     return best[1],best[2]
+
+
+def companion_bubble_position(anchor, work, width, height):
+    """Prefer the nearest side that fits without covering the companion."""
+    sides = [
+        (anchor.x-width-10, anchor.y+anchor.height-height),
+        (anchor.x+anchor.width+10, anchor.y+anchor.height-height),
+        (anchor.x+(anchor.width-width)//2, anchor.y-height-10),
+        (anchor.x+(anchor.width-width)//2, anchor.y+anchor.height+10),
+    ]
+
+    def cost(candidate):
+        x, y = clamp_position(*candidate, width, height, work)
+        overlap_width = max(0, min(x+width, anchor.x+anchor.width)-max(x, anchor.x))
+        overlap_height = max(0, min(y+height, anchor.y+anchor.height)-max(y, anchor.y))
+        return overlap_width*overlap_height, abs(candidate[0]-x)+abs(candidate[1]-y)
+
+    return clamp_position(*min(sides, key=cost), width, height, work)

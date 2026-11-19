@@ -29,7 +29,7 @@ app=QApplication([])
 class Owner(QWidget):
     profile=None
     def __init__(self):super().__init__();self.startup_action=QAction(self,checkable=True);self.calls=[]
-    def open_workspace(self):self.calls.append('workspace')
+    def add_class(self):self.calls.append('add class')
     def open_quick_chat(self):self.calls.append('quick')
     def ensure_study(self):return self
     def open_connections(self):self.calls.append('connection')

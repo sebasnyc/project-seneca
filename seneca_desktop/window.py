@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from .geometry import Rect, clamp_position, home_position
 from .theme import restore_window
-from .strings import STARTUP_UNAVAILABLE
+from .strings import STARTUP_UNAVAILABLE, STUDY_MATERIAL
 from .web_runtime import AvatarBridge, ORIGIN, configure_web
 
 ASSETS = Path(__file__).resolve().parent / 'assets'
@@ -48,7 +48,7 @@ class CompanionWindow(QWidget):
         self.perch = None
         self.perch_pending = False
         self.perch_lost_at = None
-        self.roaming = True
+        self.roaming = False
         self.teleport_target = None
         self.next_teleport = time.monotonic()+30
         self.controls = None
@@ -60,7 +60,7 @@ class CompanionWindow(QWidget):
         self.student_activity = 'idle'
         self.user_paused = False
         self.snapshot = {}
-        self.follow_cursor = True
+        self.follow_cursor = False
         self.last_cursor = None
         self._quitting = False
         self._screen_connections = set()
@@ -200,10 +200,10 @@ class CompanionWindow(QWidget):
             action=QAction(text,self,checkable=True,checked=checked)
             action.triggered.connect(callback);action.setEnabled(enabled);return action
         self.auto_action=toggle('Automatic expressions',self.set_automatic,True)
-        self.roam_action=toggle('Teleport around the desktop',self.set_roaming,True)
+        self.roam_action=toggle('Teleport around the desktop',self.set_roaming)
         self.pause_action=toggle('Pause',self.set_paused,enabled=False)
         self.sound_action=toggle('Sound off',self.set_sound,enabled=False)
-        self.attention_action=toggle('Follow pointer',self.set_attention,True)
+        self.attention_action=toggle('Follow pointer',self.set_attention)
         self.top_action=toggle('Always on top',self.set_on_top,True)
         self.battery_action=toggle('Battery saver · 30 FPS target',self.set_battery_saver)
         from .startup import supported
@@ -429,7 +429,7 @@ class CompanionWindow(QWidget):
         view.document_scope=class_scope
         view.refresh()
         if type(page) is int:view.tabs.setCurrentIndex(page)
-        self.home_window().show_page('Classes', view, detail='Manage study material')
+        self.home_window().show_page('Classes', view, detail=STUDY_MATERIAL)
 
     def open_courses(self):
         if self.profile:self.profile.put('last_study_place','courses')
@@ -505,7 +505,15 @@ class CompanionWindow(QWidget):
         if not self.quiet and not self.class_quiet:self.notify_local('Seneca · Focus complete',str(block['minutes'])+' minutes completed. Take a short break.')
 
     def open_controls(self):
-        if self.controls is not None:restore_window(self.controls)
+        if self.controls is None:
+            return
+        from .geometry import companion_bubble_position
+        anchor = Rect(self.x(), self.y(), self.width(), self.height())
+        self.controls.show()
+        self.controls.move(*companion_bubble_position(anchor, self._work_area(),
+                                                        self.controls.width(), self.controls.height()+28))
+        self.controls.raise_()
+        self.controls.activateWindow()
 
     def open_updates(self):
         from .update_window import UpdateWindow

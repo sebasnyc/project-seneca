@@ -88,6 +88,8 @@ class WorkspaceSmoke(QObject):
         self.window.open_today()
         assert self.window.home is home and home.section=='Today'
         assert ' · ' not in self.window.today.summary.text()
+        assert self.window.today.resume_title.text() == 'Add your classes'
+        assert self.window.today.resume.text() == 'Add a class'
         self.window.today.hide()
         self.window.open_preferences()
         panel=self.window.preferences
@@ -120,7 +122,7 @@ class WorkspaceSmoke(QObject):
         assert not view.rename_button.isEnabled() and not view.delete_button.isEnabled() and not view.study_button.isEnabled()
         view.tree.setCurrentItem(view.tree.topLevelItem(0).child(0))
         assert view.topic_progress.value()==33 and view.confidence.value()==3
-        assert view.subject_progress.format()=='1 of 3 done' and view.topic_progress.format()=='1/3 activities'
+        assert view.subject_progress.format()=='1 of 3 done' and view.topic_progress.format()=='1 of 3 done'
         view.plan();assert view.blocks.count()==3
         self.output.parent.mkdir(parents=True,exist_ok=True);app=QApplication.instance();app.processEvents()
         home=self.window.home

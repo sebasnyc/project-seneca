@@ -2,6 +2,7 @@
 from pathlib import Path
 from PySide6.QtCore import QObject, QTimer, QStandardPaths, Signal
 from .profile import ProfileFile, ProfileError
+from .profile_migrations import migrate
 
 
 class SavedState(QObject):
@@ -14,7 +15,7 @@ class SavedState(QObject):
         self.file = ProfileFile(root, protection)
         self.message = 'Settings, connections and chats are saved on this PC.'
         try:
-            self.data = self.file.load()
+            self.data = migrate(self.file.load())
             if self.file.recovered: self.message = 'Recovered the previous save. New changes will be saved normally.'
         except (OSError, ValueError, ProfileError):
             self.file.blocked = True

@@ -3,7 +3,7 @@ from datetime import datetime
 from copy import deepcopy
 from PySide6.QtCore import Qt,QDateTime
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QComboBox,QPushButton,QTabWidget,QWidget,QPlainTextEdit,QListWidget,QListWidgetItem,QInputDialog,QMessageBox,QFileDialog,QDateTimeEdit,QSpinBox,QFormLayout,QDialogButtonBox,QCheckBox,QScrollArea,QLayout,QToolButton,QMenu)
-from .ui.components import EmptyState, SecondaryButton, Sidebar, panel_layout
+from .ui.components import Toast, EmptyState, SecondaryButton, Sidebar, panel_layout
 from .strings import ADD_CLASS, NO_CLASSES, NO_TOPICS
 from .theme import PanelHeader, role, WORK_WINDOW, workspace_card
 from .workspace_core import MISSIONS,key,text
@@ -70,7 +70,7 @@ class CourseWindow(QDialog):
             self.section_pages['Notes'].setCurrentIndex(0)
             self.tabs.currentChanged.connect(lambda _index:self.refresh_linked_notes())
         self.tabs.currentChanged.connect(self.remember_tab)
-        self.status=role(QLabel('Your courses stay on this PC and resume when you return.'),'status');self.status.setWordWrap(True);self.status.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.status)
+        self.status=Toast('');self.status.setWordWrap(True);self.status.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.status);self.status.setVisible(False)
     def button(self,name,callback,layout):
         b=SecondaryButton(name);b.clicked.connect(callback);layout.addWidget(b);return b
     def page(self,title):
@@ -247,7 +247,9 @@ class CourseWindow(QDialog):
             topic_records = [record] if topic else record.get('topics',[])
             done = sum(len(t.get('done',[])) for t in topic_records)
             total = len(topic_records) * len(MISSIONS)
-        self.class_activity.setText(f'{done} of {total} topic activities done' if total else 'Add a topic to track study activity.')
+        from .strings import progress_text
+        self.class_activity.setText(progress_text(done, total))
+        self.class_activity.setVisible(bool(total))
         self.refresh_linked_notes()
 
     def adjust_class_navigation(self):
