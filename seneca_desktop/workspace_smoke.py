@@ -161,7 +161,6 @@ class WorkspaceSmoke(QObject):
         app.processEvents()
         assert not self.study.columns.isVisible() and self.study.transcript.height()>=150
         assert self.study.panel_scroll.verticalScrollBar().maximum()>0
-        self.study.panel_scroll.ensureWidgetVisible(self.study.send)
         app.processEvents()
         assert self.study.send.visibleRegion().boundingRect()==self.study.send.rect()
         work=self.window._work_area()

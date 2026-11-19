@@ -26,6 +26,7 @@ class CourseWindow(QDialog):
             picker.addWidget(role(QLabel('Your classes'),'section'))
             self.class_list=role(QListWidget(),'flat')
             self.class_list.setAccessibleName('Your classes')
+            self.class_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
             picker.addWidget(self.class_list,1)
             self.sidebar_add=self.button('Add class',owner.add_class,picker)
             columns.addWidget(self.class_sidebar)
@@ -107,6 +108,7 @@ class CourseWindow(QDialog):
 
         overview = QWidget()
         layout = panel_layout(overview)
+        layout.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
         self.class_summary = role(QLabel(), 'title')
         self.class_summary.setWordWrap(True)
         self.class_summary.setTextFormat(Qt.TextFormat.PlainText)
@@ -125,7 +127,10 @@ class CourseWindow(QDialog):
             setattr(self,field,value)
             layout.addWidget(card)
         layout.addStretch()
-        self.section_pages['Overview'].addTab(overview,'Class overview')
+        self.overview_scroll=QScrollArea()
+        self.overview_scroll.setWidgetResizable(True)
+        self.overview_scroll.setWidget(overview)
+        self.section_pages['Overview'].addTab(self.overview_scroll,'Class overview')
 
         notes = self.section_pages['Notes']
         notes.addTab(self.linked_notes_page,'Linked notes')
@@ -246,7 +251,7 @@ class CourseWindow(QDialog):
         self.refresh_linked_notes()
 
     def adjust_class_navigation(self):
-        show_list=self.width()>=680 and bool(self.courses.count())
+        show_list=self.width()>=760 and bool(self.courses.count())
         self.class_sidebar.setVisible(show_list)
         self.courses.setVisible(not show_list)
         self.add_class_toolbar.setVisible(not show_list and bool(self.courses.count()))

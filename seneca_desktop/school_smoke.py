@@ -347,6 +347,11 @@ class SchoolSmoke(QObject):
                         school.tabs.setCurrentIndex(0)
                     QApplication.processEvents()
                     assert w.home is home and home.section==section and home.isVisible()
+                    if section=='Classes':
+                        overview=w.course_view.overview_scroll
+                        assert overview.widget().height()>=overview.widget().layout().minimumSize().height()
+                    if section=='Chat':
+                        assert study.send.visibleRegion().boundingRect()==study.send.rect()
                     assert home.grab().save(str(self.output.with_name(f'{self.output.stem}-home-{section.lower()}.png')))
                 w.open_brain(s['id'])
                 brain.open_note(b['id'])
