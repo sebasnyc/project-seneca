@@ -2380,8 +2380,8 @@
       "sha256": "ef2d0405d9f1d5ae9d12b34c680b7d032e02b5147222a712a904c892471b1a6b"
     },
     "seneca_desktop/school_smoke.py": {
-      "bytes": 22491,
-      "sha256": "3954b7e663ac676e80fe6471a7882667a5b0d0741ec2e4f168dbac93f31002b7"
+      "bytes": 23601,
+      "sha256": "ef4531bd0fd02c3740e4eef7911882d26a84d891f0b5f5557451ce3ebeb02874"
     },
     "seneca_desktop/school_window.py": {
       "bytes": 31035,
@@ -2392,8 +2392,8 @@
       "sha256": "c51dfa81adfd455b269a1443ab8da1dee963128749ce7843b5e0945c16f565bd"
     },
     "seneca_desktop/screen_context.py": {
-      "bytes": 8811,
-      "sha256": "f35ee02ef93236d5191981e45bedb2e4bb22f6849919dc54d9a9d085837bb2e7"
+      "bytes": 8969,
+      "sha256": "c60b8c02cd937e5f6e7d1ac68c4655e1be3e7c8d1035b526bd0b13c4af84bfdf"
     },
     "seneca_desktop/security_core.py": {
       "bytes": 2856,

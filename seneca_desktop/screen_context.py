@@ -117,7 +117,8 @@ class ScreenContext(QDialog):
     def snapshot(self):
         if not self.screens or self.snapshot_timer.isActive():
             return
-        self.hide()
+        # Hiding a modal QDialog would end exec(). Temporarily make the preview transparent.
+        self.setWindowOpacity(0.0)
         self.snapshot_timer.start(350)
 
     def take_snapshot(self):
@@ -127,7 +128,7 @@ class ScreenContext(QDialog):
             pixmap = screen.grabWindow(0)
         except (IndexError,RuntimeError):
             pixmap = None
-        self.show()
+        self.setWindowOpacity(1.0)
         self.activateWindow()
         if not pixmap or pixmap.isNull():
             self.status.setText('The system blocked the snapshot. Check screen recording permissions and try again, or paste the relevant text.')
@@ -194,6 +195,7 @@ class ScreenContext(QDialog):
 
     def done(self, result):
         self.snapshot_timer.stop()
+        self.setWindowOpacity(1.0)
         if self.process:
             self.process.kill()
         self.preview.image = None

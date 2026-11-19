@@ -97,6 +97,28 @@ class SchoolSmoke(QObject):
                 model.add_deck(title,'quiz',questions,s['id'],t['id'],checked,[asdict(e) for e in sources.excerpts])
                 self.mark('practice accepts an explicitly selected note and a pasted web excerpt; the corrected answer and source snapshots save locally')
 
+                from .screen_context import ScreenContext
+                from PySide6.QtGui import QColor,QPixmap
+                class TestDisplay:
+                    def grabWindow(self,_):
+                        pixmap=QPixmap(80,40)
+                        pixmap.fill(QColor('#73ab91'))
+                        return pixmap
+                capture=ScreenContext(brain)
+                capture.screens=[TestDisplay()]
+                QTimer.singleShot(50,capture.snapshot)
+                def review_capture():
+                    if capture.preview.image:
+                        capture.extracted.setPlainText('Reviewed screen fixture')
+                        capture.finish()
+                    else:
+                        capture.reject()
+                QTimer.singleShot(900,review_capture)
+                assert capture.exec()==QDialog.DialogCode.Accepted
+                assert capture.result_text=='Reviewed screen fixture' and capture.preview.image is None
+                self.mark('one-time modal screen context stays open for review and discards its snapshot after accepting text')
+
+
                 w.open_teach()
                 teach=w.teach
                 teach.course.setCurrentIndex(teach.course.findData(s['id']))
