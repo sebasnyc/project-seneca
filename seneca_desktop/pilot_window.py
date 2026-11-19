@@ -18,7 +18,7 @@ from .pilot_core import (
     EMPTY_REVISION,apply_deadline,csl_references,deadline_changes,deadline_rows,
     exam_seed,fingerprint,grade_exam,publish_sync,sync_heads,
 )
-from .theme import PanelHeader,WORK_WINDOW,WORKSPACE_STYLE,role
+from .theme import PanelHeader, WORK_WINDOW, role
 from .workspace_core import key
 
 
@@ -28,7 +28,7 @@ class PilotWindow(QDialog):
         self.owner = owner
         self.setWindowTitle('Seneca · Exam and research')
         self.resize(835,680)
-        self.setStyleSheet(WORKSPACE_STYLE)
+
         layout = QVBoxLayout(self)
         layout.addWidget(PanelHeader('Study workspace','Exam and research',''))
         self.course = QComboBox()

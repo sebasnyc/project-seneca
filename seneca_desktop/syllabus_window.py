@@ -3,13 +3,13 @@ import json
 from datetime import datetime
 from PySide6.QtCore import Qt,QDateTime
 from PySide6.QtWidgets import QDialog,QVBoxLayout,QLabel,QPushButton,QPlainTextEdit,QDialogButtonBox,QListWidget,QListWidgetItem,QLineEdit,QTableWidget,QTableWidgetItem,QCheckBox,QDateTimeEdit,QSpinBox,QComboBox,QHBoxLayout,QWidget,QHeaderView
-from .theme import STYLE,PanelHeader,role, WORK_WINDOW
+from .theme import PanelHeader, role, WORK_WINDOW
 from .daily_core import parse_syllabus,import_syllabus
 
 
 class SyllabusWindow(QDialog):
     def __init__(self,owner):
-        super().__init__(owner,WORK_WINDOW);self.owner=owner;self.request=None;self.setWindowTitle('Seneca · Syllabus to plan');self.resize(690,720);self.setStyleSheet(STYLE)
+        super().__init__(owner,WORK_WINDOW);self.owner=owner;self.request=None;self.setWindowTitle('Seneca · Syllabus to plan');self.resize(690,720)
         layout=QVBoxLayout(self);layout.addWidget(PanelHeader('Your class, organized','Syllabus','Review the details. Make the plan yours.'))
         note=QLabel('Import and review your syllabus in Workspace → Documents first. Select snapshots below. AI suggests topics and dates; nothing enters your plan until you review and approve it. Missing dates stay unscheduled.');note.setWordWrap(True);layout.addWidget(note)
         self.sources=QListWidget();self.sources.setAccessibleName('Syllabus snapshots');layout.addWidget(self.sources,1)
@@ -52,7 +52,7 @@ class SyllabusWindow(QDialog):
         except ValueError as error:self.status.setText(str(error))
     def review(self,raw):
         plan=parse_syllabus(raw)
-        dialog=QDialog(self);dialog.setWindowTitle('Approve syllabus plan');dialog.resize(900,700);dialog.setStyleSheet(STYLE);layout=QVBoxLayout(dialog)
+        dialog=QDialog(self);dialog.setWindowTitle('Approve syllabus plan');dialog.resize(900,700);layout=QVBoxLayout(dialog)
         note=QLabel('Review the course, topics and assignments. Check Set deadline only when the date is known; dates use this device’s local timezone. Save adds a new course and keeps your existing courses.');note.setWordWrap(True);layout.addWidget(note)
         course=QLineEdit(plan['subject']);course.setAccessibleName('Course name');layout.addWidget(course)
         layout.addWidget(QLabel('Topics · one per line'))

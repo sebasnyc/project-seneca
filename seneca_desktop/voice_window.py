@@ -1,10 +1,11 @@
 """Explicit opt-in voice panel. Audio never enters the web avatar or saved files."""
+from .ui.components import role
 from .theme import PanelHeader, WORK_WINDOW
 from .conversation_view import spoken_response
 import uuid
 from PySide6.QtCore import Qt,QEvent,QMicrophonePermission,QByteArray,QBuffer,QIODevice,QUrl
 from PySide6.QtWidgets import (QApplication,QDialog,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,QCheckBox,QComboBox,QDialogButtonBox,QScrollArea,QWidget,QLayout,QSizePolicy)
-from .study_window import ProviderDialog,STYLE
+from .study_window import ProviderDialog
 from .voice_core import TranscriptionConfig
 from .voice_devices import Microphone
 from .speech_router import SpeechRouter as SystemSpeech
@@ -28,7 +29,7 @@ class VoiceProviderDialog(ProviderDialog):
 
 class RecordingReview(QDialog):
     def __init__(self,config,clip,parent=None):
-        super().__init__(parent);self.setWindowTitle('Review recording before transcription');self.resize(460,260);self.setStyleSheet(STYLE)
+        super().__init__(parent);self.setWindowTitle('Review recording before transcription');self.resize(460,260)
         self.player=None;self.output=None;self.buffer=None
         layout=QVBoxLayout(self)
         text=QLabel(f'Send {clip.seconds:.1f} seconds of recorded audio ({len(clip.wav()):,} bytes) to:\n{config.endpoint}\nModel: {config.model}')
@@ -58,7 +59,7 @@ class VoiceWindow(QDialog):
     draftReady=Signal(str)
     activity=Signal(str)
     def __init__(self,parent=None,profile=None):
-        super().__init__(parent,WORK_WINDOW);self.setWindowTitle('Seneca · Voice');self.resize(620,730);self.setStyleSheet(STYLE)
+        super().__init__(parent,WORK_WINDOW);self.setWindowTitle('Seneca · Voice');self.resize(620,730)
         self.profile=profile;self.quick_host=None;self.speech_review=None
         self.config=None;self.pending=None;self.review=None;self.queued_clip=None;self.held=False;self.epoch=0;self.tutor_busy=False;self.last_reply='';self.activity_state='idle';self.speech_voices=[]
         self.capture=Microphone(self);self.transport=TranscriptionTransport(self);self.speech=SystemSpeech(self)
@@ -87,7 +88,7 @@ class VoiceWindow(QDialog):
         playback=QHBoxLayout();self.read_last=QPushButton('Read last reply');self.read_last.clicked.connect(self.read_reply);playback.addWidget(self.read_last)
         self.stop=QPushButton('Stop voice / discard recording');self.stop.clicked.connect(self.cancel);playback.addWidget(self.stop);layout.addLayout(playback)
         self.status=QLabel('Cloud microphone uploads are off by default; enable reviewed uploads in Settings → Privacy for Groq. Voice starts off. Recordings are held only in memory. Review audio before upload, then review the transcript in Study before pressing Send. Closing this panel switches voice off.');self.status.setWordWrap(True);self.status.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.status)
-        note=QLabel('No wake word or background listening. Transcription and tutoring are separate requests. Playback uses your selected speaker or the system default. Stop cannot recall text or audio already sent to a provider.');note.setWordWrap(True);note.setStyleSheet('font-size:11px;color:#6b6659');layout.addWidget(note)
+        note=QLabel('No wake word or background listening. Transcription and tutoring are separate requests. Playback uses your selected speaker or the system default. Stop cannot recall text or audio already sent to a provider.');note.setWordWrap(True);role(note, 'muted');layout.addWidget(note)
         close=QPushButton('Close voice');close.clicked.connect(self.close);layout.addWidget(close);self.sync()
         from .fish_audio import FishConfig
         fish=self.profile.data.get('fish_audio') if self.profile else None
@@ -241,9 +242,9 @@ class VoiceWindow(QDialog):
             clip=self.queued_clip;self.queued_clip=None;self.review_clip(clip)
         self.sync()
     def started(self):
-        self.indicator.setText('● RECORDING · 0.0 / 20 seconds');self.indicator.setStyleSheet('color:#b23f32;font-weight:bold;');self.set_activity('listening');self.sync()
+        self.indicator.setText('● RECORDING · 0.0 / 20 seconds');role(self.indicator, 'recording');self.set_activity('listening');self.sync()
     def elapsed(self,seconds):self.indicator.setText(f'● RECORDING · {min(20,seconds):.1f} / 20 seconds')
-    def mic_off(self):self.indicator.setText('Microphone off');self.indicator.setStyleSheet('');self.held=False
+    def mic_off(self):self.indicator.setText('Microphone off');role(self.indicator, 'muted');self.held=False
 
     def review_clip(self,clip):
         self.mic_off();self.set_activity('idle')

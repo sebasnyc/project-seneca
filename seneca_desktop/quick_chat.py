@@ -3,7 +3,8 @@ from PySide6.QtCore import Qt,QTimer
 from PySide6.QtGui import QShortcut,QKeySequence
 from PySide6.QtWidgets import QDialog,QVBoxLayout,QHBoxLayout,QPushButton,QLabel,QPlainTextEdit,QComboBox,QApplication
 from PySide6.QtWidgets import QToolButton,QMenu
-from .theme import STYLE,role
+from .ui.components import Toast, panel_layout
+from .theme import role
 from .conversation_view import ConversationView
 from .geometry import Rect,chat_positions
 
@@ -11,7 +12,7 @@ from .geometry import Rect,chat_positions
 class ReplyBubble(QDialog):
     def __init__(self,quick):
         super().__init__(quick.owner,Qt.WindowType.Tool|Qt.WindowType.FramelessWindowHint|Qt.WindowType.WindowStaysOnTopHint)
-        self.quick=quick;self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating);self.setWindowTitle('Seneca · Reply');self.setStyleSheet(STYLE);self.resize(420,310)
+        self.quick=quick;self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating);self.setWindowTitle('Seneca · Reply');self.resize(420,310)
         layout=QVBoxLayout(self);row=QHBoxLayout();self.heading=role(QLabel('SENECA'),'section');row.addWidget(self.heading);row.addStretch()
         close=QPushButton('×');close.setAccessibleName('Close response bubble');close.clicked.connect(self.hide);row.addWidget(close);layout.addLayout(row)
         self.view=ConversationView();self.view.setObjectName('conversation');self.view.setAccessibleName('Seneca response bubble');layout.addWidget(self.view,1)
@@ -30,8 +31,8 @@ class QuickChat(QDialog):
     def __init__(self,owner,study):
         super().__init__(owner,Qt.WindowType.Tool|Qt.WindowType.FramelessWindowHint|Qt.WindowType.WindowStaysOnTopHint)
         self.owner=owner;self.study=study;self.awaiting=False
-        self.setWindowTitle('Seneca · Quick chat');self.setStyleSheet(STYLE);self.resize(410,198)
-        layout=QVBoxLayout(self);layout.setContentsMargins(12,10,12,10);layout.setSpacing(7)
+        self.setWindowTitle('Seneca · Quick chat');self.resize(410,198)
+        layout=panel_layout(self, compact=True)
         row=QHBoxLayout();self.chats=QComboBox();self.chats.setAccessibleName('Quick chat conversation');self.chats.activated.connect(self.select_chat);row.addWidget(self.chats,1)
         new=QPushButton('+');new.setAccessibleName('New conversation');new.clicked.connect(study.new_chat);row.addWidget(new)
         close=QPushButton('×');close.setAccessibleName('Close quick chat');close.clicked.connect(self.close);row.addWidget(close);layout.addLayout(row)
@@ -55,7 +56,7 @@ class QuickChat(QDialog):
         more.setMenu(actions)
         row.addWidget(more)
         layout.addLayout(row)
-        self.status=QLabel('Type a question or hold the mic. Nothing is sent until you approve.');self.status.setWordWrap(True);self.status.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.status)
+        self.status=Toast('Type a question or hold the mic. Nothing is sent until you approve.');layout.addWidget(self.status)
         self.shortcut=QShortcut(QKeySequence('Ctrl+Return'),self);self.shortcut.activated.connect(self.submit)
         self.bubble=ReplyBubble(self)
         study.messageAdded.connect(self.incoming);study.stateChanged.connect(self.status.setText);study.busyChanged.connect(self.set_busy);study.historyChanged.connect(self.refresh_history)

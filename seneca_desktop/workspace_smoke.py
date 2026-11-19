@@ -80,7 +80,7 @@ class WorkspaceSmoke(QObject):
         self.mark('legacy schema-1 key/chat/draft migrated into a named library without copying credentials into chat records')
         model=self.window.workspace()
         self.window.open_study()
-        assert self.study.courses_empty.isVisible() and self.study.add_class_button.isVisible()
+        assert self.study.courses_empty.isVisible() and self.study.courses_empty.action.isVisible()
         assert self.study.course_card.minimumWidth()>=220
         assert self.study.source_choice.placeholderText() and not self.study.source_choice.isEnabled()
         self.study.hide()

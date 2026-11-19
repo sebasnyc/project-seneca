@@ -2,7 +2,8 @@
 from datetime import datetime,timedelta
 from PySide6.QtCore import Qt,QTimer
 from PySide6.QtWidgets import QDialog,QVBoxLayout,QLabel,QPushButton,QHBoxLayout,QGridLayout,QListWidget,QListWidgetItem,QSpinBox,QScrollArea,QWidget,QLayout
-from .theme import WORK_WINDOW,WORKSPACE_STYLE,PanelHeader,role,workspace_card
+from .ui.components import PrimaryButton, SectionHeader, panel_layout
+from .theme import WORK_WINDOW, PanelHeader, role, workspace_card
 from .daily_core import instant,review_queue
 from .strings import TODAY_DEADLINE,TODAY_REVIEW
 
@@ -14,10 +15,9 @@ class TodayWindow(QDialog):
         self.setWindowTitle('Seneca · Today')
         self.resize(800,760)
         self.setMinimumSize(460,360)
-        self.setStyleSheet(WORKSPACE_STYLE)
-        outer=QVBoxLayout(self);scroll=QScrollArea();scroll.setWidgetResizable(True);outer.addWidget(scroll);body=QWidget();body.setObjectName('settingsContent');scroll.setWidget(body);layout=QVBoxLayout(body);layout.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
-        layout.setSpacing(12)
-        layout.addWidget(PanelHeader('Study workspace','Today',''))
+
+        outer=QVBoxLayout(self);scroll=QScrollArea();scroll.setWidgetResizable(True);outer.addWidget(scroll);body=QWidget();body.setObjectName('settingsContent');scroll.setWidget(body);layout=panel_layout(body);layout.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
+        layout.addWidget(PanelHeader('Study workspace','Today','',prominent=True))
         self.summary=role(QLabel(),'date')
         self.summary.setWordWrap(True)
         layout.addWidget(self.summary)
@@ -30,7 +30,7 @@ class TodayWindow(QDialog):
         self.block.setWordWrap(True)
         hero_layout.addWidget(self.block)
         actions=QHBoxLayout()
-        self.resume=role(self.button('Resume study',self.resume_chat,actions),'primary')
+        self.resume=PrimaryButton('Resume study');self.resume.clicked.connect(self.resume_chat);actions.addWidget(self.resume)
         self.start=self.button('Start next study block',self.start_focus,actions)
         hero_layout.addLayout(actions)
         layout.addWidget(hero)
@@ -58,7 +58,7 @@ class TodayWindow(QDialog):
         row=QHBoxLayout();row.addWidget(QLabel('Daily goal'));self.limit=QSpinBox();self.limit.setRange(1,50);self.limit.setValue(owner.workspace().data.get('review_goal',10));self.limit.valueChanged.connect(self.refresh);row.addWidget(self.limit);review_layout.addLayout(row)
         self.reviews=role(QListWidget(),'flat');self.reviews.setFixedHeight(97);self.reviews.itemDoubleClicked.connect(self.start_review);review_layout.addWidget(self.reviews)
         self.review_button=self.button('Start review',self.start_review,review_layout)
-        layout.addWidget(role(QLabel('Topics to revisit'),'section'));self.topics=QListWidget();self.topics.setFixedHeight(90);self.topics.itemDoubleClicked.connect(self.study_topic);layout.addWidget(self.topics);self.button('Study selected topic',self.study_topic,layout)
+        layout.addWidget(SectionHeader('Topics to revisit'));self.topics=QListWidget();self.topics.setFixedHeight(90);self.topics.itemDoubleClicked.connect(self.study_topic);layout.addWidget(self.topics);self.button('Study selected topic',self.study_topic,layout)
         navigation=QGridLayout()
         navigation.setSpacing(7)
         for index,(label,action) in enumerate([

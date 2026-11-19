@@ -8,11 +8,11 @@ His design combines an ancient-futuristic feel with restrained cyberpunk details
 
 **Seneca is a work in progress for Windows 11 and macOS.** Automated checks cover Linux, frozen Windows Server 2022 executables and native Mac app bundles on macOS runners. Physical Windows 11/Mac desktop acceptance remains separate. The repository contains runnable Python source and a Windows packaging workflow for portable and installer candidates.
 
-The ivory-and-gold cyberpunk interface uses **Roguepunk** for headings and **Oxanium Medium** for buttons, with **Minecraft** for chat, input and longer explanations. Solar seals, fine gold framing, muted cyan focus accents and a dark inset conversation panel preserve Seneca’s ancient-futuristic identity. Fonts load offline; notices and font provenance are in `THIRD_PARTY_LICENSES`.
+The ivory-and-gold interface uses Oxanium for titles and Atkinson Hyperlegible Next for buttons, chat and reading. Both fonts load offline. Their licenses are in `THIRD_PARTY_LICENSES`.
 
 **Single-click Seneca** for compact text and hold-to-talk controls, with reply bubbles beside him. Right-click or double-click opens **Today**, **Continue studying**, **My courses**, **Ask Seneca**, and **Settings**. Continue returns to my last course or conversation. **Mainframe** is the full Study workspace, available through Ask Seneca. The character and workspace share the same white-and-gold palette, with darker mechanical details and small cyan accents.
 
-<p><img src="docs/images/seneca-avatar.png" alt="Seneca ivory-and-gold cyberpunk avatar" width="250"> <img src="docs/images/mainframe.png" alt="Seneca mainframe with Minecraft body text" width="420"></p>
+<p><img src="docs/images/seneca-avatar.png" alt="Seneca ivory-and-gold cyberpunk avatar" width="250"> <img src="docs/images/mainframe.png" alt="Seneca mainframe" width="420"></p>
 
 ## Desktop app builds
 

@@ -3,8 +3,9 @@ from datetime import datetime
 from copy import deepcopy
 from PySide6.QtCore import Qt,QDateTime
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QComboBox,QPushButton,QTabWidget,QWidget,QPlainTextEdit,QListWidget,QListWidgetItem,QInputDialog,QMessageBox,QFileDialog,QDateTimeEdit,QSpinBox,QFormLayout,QDialogButtonBox,QCheckBox,QScrollArea,QLayout,QToolButton,QMenu)
+from .ui.components import EmptyState, SecondaryButton, panel_layout
 from .strings import ADD_CLASS, NO_CLASSES, NO_TOPICS
-from .theme import STYLE,PanelHeader,role, WORK_WINDOW
+from .theme import PanelHeader, role, WORK_WINDOW
 from .workspace_core import key,text
 from .course_core import LEVELS,APPROACHES,make_revision,study_pack
 
@@ -12,17 +13,14 @@ from .course_core import LEVELS,APPROACHES,make_revision,study_pack
 class CourseWindow(QDialog):
     def __init__(self,owner):
         super().__init__(owner,WORK_WINDOW);self.owner=owner;self.loading=False;self.player=None;self.lookup=None
-        self.setWindowTitle('Seneca · My courses');self.resize(900,760);self.setMinimumSize(600,450);self.setStyleSheet(STYLE)
-        layout=QVBoxLayout(self);layout.addWidget(PanelHeader('A place for your learning','Courses','Continue at your own pace.'))
+        self.setWindowTitle('Seneca · My courses');self.resize(900,760);self.setMinimumSize(600,450)
+        layout=panel_layout(self);layout.addWidget(PanelHeader('A place for your learning','Courses','Continue at your own pace.'))
         row=QHBoxLayout();self.courses=QComboBox();self.courses.setAccessibleName('Saved courses');self.courses.currentIndexChanged.connect(self.select_course);row.addWidget(self.courses,1)
         self.topics=QComboBox();self.topics.setAccessibleName('Course topic');self.topics.currentIndexChanged.connect(self.select_topic);row.addWidget(self.topics,1);layout.addLayout(row)
         row=QHBoxLayout();self.button('Today',owner.open_today,row);self.button('Ask Seneca',lambda:self.template('Help me understand'),row);self.button('Continue studying',self.continue_study,row);self.button('Review',self.review,row);layout.addLayout(row)
         self.courses.setPlaceholderText(NO_CLASSES)
         self.topics.setPlaceholderText(NO_TOPICS)
-        self.empty_class=QWidget()
-        empty=QHBoxLayout(self.empty_class)
-        empty.addWidget(QLabel(NO_CLASSES))
-        self.button(ADD_CLASS,owner.add_class,empty)
+        self.empty_class=EmptyState(NO_CLASSES, (ADD_CLASS, owner.add_class))
         layout.addWidget(self.empty_class)
         self.tabs=QTabWidget();layout.addWidget(self.tabs,1)
         self.build_notes();self.build_videos();self.build_practice();self.build_plan();self.build_scratch();self.build_terms()
@@ -40,7 +38,7 @@ class CourseWindow(QDialog):
         self.tabs.currentChanged.connect(self.remember_tab)
         self.status=role(QLabel('Your courses stay on this PC and resume when you return.'),'status');self.status.setWordWrap(True);self.status.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.status)
     def button(self,name,callback,layout):
-        b=QPushButton(name);b.clicked.connect(callback);layout.addWidget(b);return b
+        b=SecondaryButton(name);b.clicked.connect(callback);layout.addWidget(b);return b
     def page(self,title):
         page=QWidget();layout=QVBoxLayout(page);layout.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize);scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(page);self.tabs.addTab(scroll,title);return layout
     def remember_tab(self,index):

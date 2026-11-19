@@ -4,12 +4,12 @@ from pathlib import Path
 from PySide6.QtCore import Qt,QTimer
 from PySide6.QtWidgets import QDialog,QVBoxLayout,QHBoxLayout,QLabel,QSpinBox,QPushButton,QPlainTextEdit,QComboBox,QCheckBox,QFileDialog
 from .document_core import inspect_document,document_worker
-from .theme import STYLE,role
+from .theme import role
 
 
 class DocumentImport(QDialog):
     def __init__(self,path,parent=None):
-        super().__init__(parent);self.setWindowTitle('Review study document');self.resize(650,650);self.setStyleSheet(STYLE)
+        super().__init__(parent);self.setWindowTitle('Review study document');self.resize(650,650)
         self.path,self.identity=inspect_document(path);self.document=None;self.process=None;self.queue=None
         layout=QVBoxLayout(self);note=QLabel('Read only the selected document and page range below. Nothing is sent to AI. You can inspect the extracted text before adding this snapshot to your workspace.');note.setWordWrap(True);layout.addWidget(note)
         name=QLabel(self.path+f'\n{self.identity[2]:,} bytes');name.setTextFormat(Qt.TextFormat.PlainText);name.setWordWrap(True);layout.addWidget(name)
@@ -82,7 +82,7 @@ class DocumentImport(QDialog):
 
 class SourceWindow(QDialog):
     def __init__(self,excerpts,answer='',parent=None,history=None):
-        super().__init__(parent);self.setWindowTitle('Seneca · Source excerpts');self.resize(680,650);self.setStyleSheet(STYLE)
+        super().__init__(parent);self.setWindowTitle('Seneca · Source excerpts');self.resize(680,650)
         layout=QVBoxLayout(self)
         self.choices=history or [('Current reply',excerpts,answer)]
         self.selector=QComboBox();self.selector.addItems([item[0] for item in self.choices]);self.selector.setCurrentIndex(len(self.choices)-1);layout.addWidget(self.selector)

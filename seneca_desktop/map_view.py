@@ -1,18 +1,14 @@
 """A native, zoomable map with stable framing during selection."""
+from .ui import tokens
+from .ui.typography import diagram_font
+
 import math
 from html import escape
 
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPen
+from PySide6.QtGui import QColor, QFontMetrics, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QGraphicsPathItem, QGraphicsTextItem, QGraphicsView
 
-KIND_STYLES = {
-    'course': ('#ead3a1', '#89642c'),
-    'topic': ('#e5dec8', '#6d6247'),
-    'note': ('#fff9ed', '#787164'),
-    'source': ('#d5e9e1', '#3d6d61'),
-}
-INK = '#262822'
 NODE_WIDTH = 176
 NODE_HEIGHT = 70
 
@@ -26,7 +22,7 @@ class StudyMapView(QGraphicsView):
         self.setRenderHint(QPainter.RenderHint.Antialiasing)
         self.setDragMode(QGraphicsView.DragMode.ScrollHandDrag)
         self.setTransformationAnchor(QGraphicsView.ViewportAnchor.AnchorUnderMouse)
-        self.setBackgroundBrush(QColor('#e5dfd0'))
+        self.setBackgroundBrush(QColor(tokens.MAP_BACKGROUND))
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.pending_fit=False
@@ -35,7 +31,7 @@ class StudyMapView(QGraphicsView):
         super().drawBackground(painter,rect)
         if self.transform().m11()<.34:
             return
-        painter.setPen(QPen(QColor('#bdb39a'),0))
+        painter.setPen(QPen(QColor(tokens.MAP_GRID),0))
         step=26
         x0=math.floor(rect.left()/step)*step
         y0=math.floor(rect.top()/step)*step
@@ -93,7 +89,7 @@ class MapNode(QGraphicsPathItem):
         self.activate=activate
         self.active=active
         self.emphasized=emphasized
-        self.fill,self.accent=KIND_STYLES[record['kind']]
+        self.fill,self.accent=tokens.MAP_NODES[record['kind']]
         self.setAcceptHoverEvents(True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setBrush(QColor(self.fill))
@@ -101,9 +97,9 @@ class MapNode(QGraphicsPathItem):
         self.setToolTip(escape(record['kind'].title()+' · '+record['label']))
         self.setOpacity(1 if emphasized else .53)
         self.highlight(False)
-        kind=self.label(record['kind'].title().upper(),10,self.accent,True)
+        kind=self.label(record['kind'].title().upper(),tokens.SECONDARY,self.accent,True)
         kind.setPos(-77,-31)
-        label=self.label(record['label'],12,INK,False)
+        label=self.label(record['label'],tokens.BODY,tokens.MAP_INK,False)
         label.setTextWidth(157)
         label.setPos(-77,-12)
         self.kind_label,self.title_label=kind,label
@@ -111,16 +107,14 @@ class MapNode(QGraphicsPathItem):
 
     def label(self,value,size,color,bold):
         label=QGraphicsTextItem(self)
-        font=QFont('Segoe UI',size)
-        font.setBold(bold)
-        label.setFont(font)
+        label.setFont(diagram_font(size, bold=bold))
         label.setDefaultTextColor(QColor(color))
         label.setPlainText(value)
         label.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
         return label
 
     def highlight(self,hover):
-        color=QColor('#277c71' if self.active or hover else '#8e8065')
+        color=QColor(tokens.TEAL if self.active or hover else tokens.MAP_OUTLINE)
         self.setPen(QPen(color,3 if self.active else 2 if hover else 1))
         if hover:
             self.setOpacity(1)

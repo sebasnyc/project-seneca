@@ -3,9 +3,9 @@ import json,platform,sys,time
 from pathlib import Path
 from PySide6.QtCore import QObject,QTimer,qVersion
 from PySide6.QtGui import QFontInfo,QIcon
-from PySide6.QtWidgets import QApplication,QPlainTextEdit
+from PySide6.QtWidgets import QApplication,QLabel,QPlainTextEdit
 from . import __version__
-from .study_window import ProviderDialog,RequestPreview
+from .study_window import ProviderDialog, RequestPreview
 
 class PackageSmoke(QObject):
     def __init__(self,window,output):
@@ -60,12 +60,12 @@ class PackageSmoke(QObject):
                     ctypes.windll.ole32.CoTaskMemFree(name)
                 self.mark('actual Windows HWND has no tool-window exclusion and uses stable taskbar AppUserModelID')
             else:self.mark('Qt top-level window type permits taskbar presence; native Windows HWND check requires qwindows')
-            assert QFontInfo(app.font()).family()=='Minecraft','Minecraft body font did not resolve.'
-            assert app.property('senecaButtonFont')=='Oxanium','Oxanium button font did not resolve.'
-            assert app.property('senecaDisplayFont')=='Roguepunk','Roguepunk display font did not resolve.'
+            assert QFontInfo(app.font()).family()=='Atkinson Hyperlegible Next','Atkinson body font did not resolve.'
+            assert app.property('senecaButtonFont')=='Atkinson Hyperlegible Next','Atkinson button font did not resolve.'
+            assert app.property('senecaDisplayFont')=='Oxanium','Oxanium display font did not resolve.'
             assert not QIcon(str(root/'assets/seneca.png')).isNull(),'App logo PNG did not load.'
             assert not QIcon(str(root/'assets/seneca.ico')).isNull(),'Windows icon did not load.'
-            self.mark('offline Minecraft/Roguepunk fonts and approved PNG/ICO icon loaded')
+            self.mark('offline Atkinson/Oxanium fonts and approved PNG/ICO icon loaded')
             self.window.open_updates();updates=self.window.updates
             assert __version__ in updates.version.text()
             assert 'No update check' in updates.status.text()
@@ -75,6 +75,10 @@ class PackageSmoke(QObject):
             updates.close()
             self.mark('public update panel opens without making a check during QA and shows the installed version')
             self.window.open_study();study=self.window.study
+            study.ensurePolished()
+            heading=next(label for label in study.findChildren(QLabel) if label.property('role')=='title')
+            assert QFontInfo(heading.font()).family()=='Oxanium'
+            assert QFontInfo(study.send.font()).family()=='Atkinson Hyperlegible Next'
             assert study.config is None and study.voice is None and study.transport.reply is None
             text=r'**PACKAGING EXAMPLE — not an AI response.** Plain x^2 and $\frac{1}{2x}$ with $\sqrt{x+1}$.'
             study.append('SENECA',text)

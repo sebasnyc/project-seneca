@@ -1,4 +1,6 @@
 """Bounded vector scratchpad, saved locally as strokes rather than screenshots."""
+from .ui import tokens
+
 from PySide6.QtCore import Qt,QPointF,Signal
 from PySide6.QtGui import QPainter,QPen,QColor
 from PySide6.QtWidgets import QWidget
@@ -28,7 +30,7 @@ class ScratchCanvas(QWidget):
         except ValueError:self.strokes=[]
         self.update()
     def paintEvent(self,event):
-        p=QPainter(self);p.fillRect(self.rect(),QColor('#fffdf6'));p.setRenderHint(QPainter.RenderHint.Antialiasing);p.setPen(QPen(QColor('#80602a'),2.3,Qt.PenStyle.SolidLine,Qt.PenCapStyle.RoundCap,Qt.PenJoinStyle.RoundJoin))
+        p=QPainter(self);p.fillRect(self.rect(),QColor(tokens.PAPER));p.setRenderHint(QPainter.RenderHint.Antialiasing);p.setPen(QPen(QColor(tokens.BOARD_LINK),2.3,Qt.PenStyle.SolidLine,Qt.PenCapStyle.RoundCap,Qt.PenJoinStyle.RoundJoin))
         for line in self.strokes:
             pts=[QPointF(x*self.width(),y*self.height()) for x,y in line]
             if len(pts)==1:p.drawPoint(pts[0])

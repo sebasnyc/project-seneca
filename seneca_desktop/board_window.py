@@ -1,18 +1,20 @@
 """Native movable study cards and interoperable JSON Canvas files."""
+from .ui import tokens
+
 import json
 from copy import deepcopy
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor,QPen,QBrush,QPolygonF
 from PySide6.QtCore import QPointF
 from PySide6.QtWidgets import QDialog,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,QInputDialog,QFileDialog,QMessageBox,QGraphicsScene,QGraphicsView,QGraphicsRectItem,QGraphicsTextItem,QGraphicsItem,QPlainTextEdit,QDialogButtonBox,QFormLayout,QComboBox,QLineEdit
-from .theme import STYLE,role
+from .theme import role
 from .workspace_core import key
 from .brain_core import clean_canvas,stamp
 
 class BoardWindow(QDialog):
     def __init__(self,owner,board,parent=None):
         super().__init__(parent or owner);self.owner=owner;self.board=board;self.history=[];self.cards={};self.loading=False
-        self.setWindowTitle('Seneca · '+board['title']);self.resize(960,740);self.setMinimumSize(650,450);self.setStyleSheet(STYLE)
+        self.setWindowTitle('Seneca · '+board['title']);self.resize(960,740);self.setMinimumSize(650,450)
         layout=QVBoxLayout(self);note=QLabel('Drag cards to arrange ideas. Ctrl-click to select two, then Connect. Double-click a card to edit its text. File/link cards remain labels; Seneca never opens their targets automatically.');note.setWordWrap(True);layout.addWidget(note)
         window=self
         class Scene(QGraphicsScene):
@@ -69,20 +71,19 @@ class BoardWindow(QDialog):
         self.loading=True;self.scene.clear();self.labels=[];self.cards={};window=self
         class Card(QGraphicsRectItem):
             def mouseDoubleClickEvent(card,event):window.edit(card.identity)
-        palette={'1':'#f2dddd','2':'#eee1c5','3':'#f5efcf','4':'#e1ecda','5':'#d9ece8','6':'#e5dfee'}
         for n in self.board['nodes']:
             card=Card(0,0,n['width'],n['height']);card.identity=n['id'];card.label=n.get('text',n.get('label',n.get('url',n.get('file',''))));card.setPos(n['x'],n['y']);card.setFlags(QGraphicsItem.GraphicsItemFlag.ItemIsMovable|QGraphicsItem.GraphicsItemFlag.ItemIsSelectable)
-            color=n.get('color','');card.setBrush(QBrush(QColor(palette.get(color,color if color.startswith('#') else '#fffdf6'))));card.setPen(QPen(QColor('#b49a61'),1.5));card.setZValue(-1 if n['type']=='group' else 1)
-            self.scene.addItem(card);label=QGraphicsTextItem(card);self.labels.append(label);label.setDefaultTextColor(QColor('#49391e'));label.setPlainText(card.label);label.setTextWidth(n['width']-16);label.setPos(8,6);label.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
+            color=n.get('color','');card.setBrush(QBrush(QColor(tokens.BOARD_PALETTE.get(color,color if color.startswith('#') else tokens.PAPER))));card.setPen(QPen(QColor(tokens.BOARD_BORDER),1.5));card.setZValue(-1 if n['type']=='group' else 1)
+            self.scene.addItem(card);label=QGraphicsTextItem(card);self.labels.append(label);label.setDefaultTextColor(QColor(tokens.BOARD_INK));label.setPlainText(card.label);label.setTextWidth(n['width']-16);label.setPos(8,6);label.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
             label.setFlag(QGraphicsItem.GraphicsItemFlag.ItemClipsToShape,True);card.setFlag(QGraphicsItem.GraphicsItemFlag.ItemClipsChildrenToShape,True);self.cards[n['id']]=card
         from math import atan2,cos,sin
         for e in self.board['edges']:
-            a=self.cards[e['fromNode']].sceneBoundingRect().center();b=self.cards[e['toNode']].sceneBoundingRect().center();self.scene.addLine(a.x(),a.y(),b.x(),b.y(),QPen(QColor('#80602a'),2)).setZValue(0)
+            a=self.cards[e['fromNode']].sceneBoundingRect().center();b=self.cards[e['toNode']].sceneBoundingRect().center();self.scene.addLine(a.x(),a.y(),b.x(),b.y(),QPen(QColor(tokens.BOARD_LINK),2)).setZValue(0)
             angle=atan2(b.y()-a.y(),b.x()-a.x());mid=(a+b)*.5
             for direction,enabled in [(angle,e.get('toEnd','arrow')=='arrow'),(angle+3.141592653589793,e.get('fromEnd','none')=='arrow')]:
                 if enabled:
-                    tip=QPointF(mid.x()+18*cos(direction),mid.y()+18*sin(direction));triangle=QPolygonF([tip,QPointF(tip.x()-12*cos(direction-.45),tip.y()-12*sin(direction-.45)),QPointF(tip.x()-12*cos(direction+.45),tip.y()-12*sin(direction+.45))]);self.scene.addPolygon(triangle,QPen(QColor('#80602a')),QBrush(QColor('#80602a')))
-            if e.get('label'):label=self.scene.addText(e['label']);label.setDefaultTextColor(QColor('#49391e'));label.setPos(mid);label.setZValue(3)
+                    tip=QPointF(mid.x()+18*cos(direction),mid.y()+18*sin(direction));triangle=QPolygonF([tip,QPointF(tip.x()-12*cos(direction-.45),tip.y()-12*sin(direction-.45)),QPointF(tip.x()-12*cos(direction+.45),tip.y()-12*sin(direction+.45))]);self.scene.addPolygon(triangle,QPen(QColor(tokens.BOARD_LINK)),QBrush(QColor(tokens.BOARD_LINK)))
+            if e.get('label'):label=self.scene.addText(e['label']);label.setDefaultTextColor(QColor(tokens.BOARD_INK));label.setPos(mid);label.setZValue(3)
         self.loading=False
     def import_canvas(self):
         path,_=QFileDialog.getOpenFileName(self,'Choose JSON Canvas','','JSON Canvas (*.canvas)')

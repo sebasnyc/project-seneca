@@ -2,13 +2,13 @@
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QDialog,QVBoxLayout,QLabel,QPushButton,QCheckBox
 from .strings import STARTUP_UNAVAILABLE
-from .theme import STYLE,PanelHeader,role, WORK_WINDOW
+from .theme import PanelHeader, role, WORK_WINDOW
 
 
 class SetupWindow(QDialog):
     def __init__(self,owner):
         super().__init__(owner,WORK_WINDOW);self.owner=owner
-        self.setWindowTitle('Welcome to Seneca');self.resize(530,650);self.setStyleSheet(STYLE)
+        self.setWindowTitle('Welcome to Seneca');self.resize(530,650)
         layout=QVBoxLayout(self);layout.addWidget(PanelHeader('A little company','Welcome','Settle in. Then make it yours.'))
         intro=QLabel('Click Seneca for quick text or hold-to-talk. Replies appear beside him. Right-click or double-click him for Settings. Your saved study data stays on this PC.');intro.setWordWrap(True);layout.addWidget(intro)
         startup=QCheckBox('Launch Seneca when I sign in');startup.setChecked(owner.startup_action.isChecked());startup.setEnabled(owner.startup_action.isEnabled())

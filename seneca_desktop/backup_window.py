@@ -2,14 +2,14 @@
 import json
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QDialog,QVBoxLayout,QLabel,QPushButton,QFileDialog,QPlainTextEdit,QDialogButtonBox,QCheckBox,QLineEdit,QFormLayout
-from .theme import STYLE,PanelHeader,role, WORK_WINDOW
+from .theme import PanelHeader, role, WORK_WINDOW
 from .profile import ProfileError
 from .backup_core import encode,read_backup,write_backup,merge
 
 
 class BackupWindow(QDialog):
     def __init__(self,owner):
-        super().__init__(owner,WORK_WINDOW);self.owner=owner;self.setWindowTitle('Seneca · Backup and restore');self.resize(590,500);self.setStyleSheet(STYLE)
+        super().__init__(owner,WORK_WINDOW);self.owner=owner;self.setWindowTitle('Seneca · Backup and restore');self.resize(590,500)
         layout=QVBoxLayout(self);layout.addWidget(PanelHeader('Your work, kept close','Backup','Keep a copy. Carry your studies with you.'))
         note=QLabel('Export subjects, documents, assignments, practice schedules, chats and note drafts. Password protection is on by default. Keep the password: it cannot be recovered. Saved AI/Fish/transcription keys and all connection, device, startup and update settings are excluded. Restoring merges a separate copy without replacing your existing work or connections.');note.setWordWrap(True);layout.addWidget(note)
         self.protect=QCheckBox('Protect exported backups with a password');self.protect.setChecked(True);layout.addWidget(self.protect)
@@ -18,7 +18,7 @@ class BackupWindow(QDialog):
         self.status=role(QLabel('No backup file has been read or written.'),'status');self.status.setWordWrap(True);self.status.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.status)
         close=QPushButton('Back');close.clicked.connect(self.close);layout.addWidget(close)
     def review(self,title,data):
-        dialog=QDialog(self);dialog.setWindowTitle(title);dialog.resize(650,650);dialog.setStyleSheet(STYLE);layout=QVBoxLayout(dialog)
+        dialog=QDialog(self);dialog.setWindowTitle(title);dialog.resize(650,650);layout=QVBoxLayout(dialog)
         label=QLabel('Review the study contents below. Connection settings and API keys are not exported or restored. Text you typed into chats or documents can still contain personal information.');label.setWordWrap(True);layout.addWidget(label)
         preview=QPlainTextEdit();preview.setReadOnly(True);preview.setPlainText(json.dumps(data,indent=2,ensure_ascii=False));preview.setAccessibleName('Backup contents');layout.addWidget(preview,1)
         buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Save|QDialogButtonBox.StandardButton.Cancel);buttons.accepted.connect(dialog.accept);buttons.rejected.connect(dialog.reject);layout.addWidget(buttons)
@@ -56,7 +56,7 @@ class BackupWindow(QDialog):
             self.apply(imported);self.status.setText('Study data restored as separate copies. Existing work and all connections were kept.')
         except (OSError,ValueError,RuntimeError,ProfileError) as error:self.status.setText(str(error))
     def password(self,confirm):
-        dialog=QDialog(self);dialog.setWindowTitle('Backup password');dialog.setStyleSheet(STYLE);layout=QFormLayout(dialog)
+        dialog=QDialog(self);dialog.setWindowTitle('Backup password');layout=QFormLayout(dialog)
         note=QLabel('Use 10–256 characters. This password is not saved by Seneca and cannot be recovered.');note.setWordWrap(True);layout.addRow(note)
         first=QLineEdit();first.setEchoMode(QLineEdit.EchoMode.Password);layout.addRow('Password',first)
         second=QLineEdit();second.setEchoMode(QLineEdit.EchoMode.Password)

@@ -3,11 +3,10 @@ from .theme import PanelHeader, WORK_WINDOW
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QDialog,QVBoxLayout,QHBoxLayout,QLabel,QPlainTextEdit,QPushButton,QApplication
 from .diagnostics import ProcessSample,health_report,report_text
-from .study_window import STYLE
 
 class HealthWindow(QDialog):
     def __init__(self,owner):
-        super().__init__(owner,WORK_WINDOW);self.owner=owner;self.sampler=ProcessSample();self.setWindowTitle('Seneca · Help and diagnostics');self.resize(640,690);self.setStyleSheet(STYLE)
+        super().__init__(owner,WORK_WINDOW);self.owner=owner;self.sampler=ProcessSample();self.setWindowTitle('Seneca · Help and diagnostics');self.resize(640,690)
         layout=QVBoxLayout(self);layout.addWidget(PanelHeader('System support','Diagnostics','Keep Seneca within reach.'))
         intro=QLabel('F1: this panel · Ctrl+Comma: Settings · Ctrl+Shift+P: pause/resume · Ctrl+Shift+H: return home. Shortcuts work only while a Seneca window has focus.');intro.setWordWrap(True);layout.addWidget(intro)
         self.report=QPlainTextEdit();self.report.setReadOnly(True);self.report.setAccessibleName('Sanitized diagnostic report');layout.addWidget(self.report,1)
@@ -27,7 +26,7 @@ class HealthWindow(QDialog):
 class RecoveryWindow(QDialog):
     def __init__(self,owner):
         super().__init__(owner,Qt.WindowType.Tool|Qt.WindowType.WindowStaysOnTopHint);self.owner=owner
-        self.setWindowTitle('Seneca · Avatar recovery');self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating);self.setStyleSheet(STYLE);self.resize(390,210)
+        self.setWindowTitle('Seneca · Avatar recovery');self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating);self.resize(390,210)
         layout=QVBoxLayout(self);message=QLabel('Seneca’s avatar could not finish loading or stopped rendering. Your native controls are still available. Retry once, use Safe mode for a quiet recovery session, or quit.');message.setWordWrap(True);layout.addWidget(message)
         for label,callback in [('Retry avatar',owner.retry),('Safe mode / Settings',owner.enter_safe_mode),('Help and diagnostics',owner.open_health),('Report a problem',owner.open_reports),('Quit Seneca',owner.request_quit)]:
             button=QPushButton(label);button.clicked.connect(callback);layout.addWidget(button)
