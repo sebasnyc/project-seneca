@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "esbuild websrc/desktop.js --bundle --format=iife --outfile=seneca_desktop/web/desktop.bundle.js",
-    "check": "node --check websrc/moonstone.js && node --check websrc/cyber_details.js && node --check websrc/desktop.js && node --check websrc/avatar.js && node --check websrc/illustration.js && node --check websrc/student_avatar.js && node --check websrc/expressions.js && node --check websrc/teleport.js && node --check websrc/render_policy.js",
+    "check": "node --check websrc/cyber_details.js && node --check websrc/desktop.js && node --check websrc/avatar.js && node --check websrc/illustration.js && node --check websrc/student_avatar.js && node --check websrc/expressions.js && node --check websrc/teleport.js && node --check websrc/render_policy.js",
     "test:avatar": "node --test tests/avatar.test.mjs"
   },
   "dependencies": {

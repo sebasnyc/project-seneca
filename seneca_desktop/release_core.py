@@ -13,7 +13,6 @@ REQUIRED.update({'THIRD_PARTY_LICENSES/JSON-Canvas-FORMAT-NOTICE.txt','THIRD_PAR
 REQUIRED.update({'seneca_desktop/'+name+'.py' for name in (
     'app_commands','graph_layout','group_core','group_window','learning_core','learning_window',
     'open_practice','practice_review','screen_context','teach_window')})
-REQUIRED.add('websrc/moonstone.js')
 SKIP={'.venv','node_modules','__pycache__','.git','build','dist'}
 MANIFEST='RELEASE_MANIFEST.json'
 

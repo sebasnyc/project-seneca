@@ -17,16 +17,12 @@ export class StudentAvatar extends SenecaAvatar {
   const pose=super.targets(),e=this.expressions;
   if(!e)return pose; // Base constructor evaluates the pose before subclass setup.
   const state=e.sample(this.time);
-  if(this.action==='idle'&&!e.focus&&state!=='resting'){
-   const drift=Math.sin(this.time*.88)+.25*Math.sin(this.time*1.63);
-   pose.bodyX+=drift*.012;pose.bodyY-=Math.sin(this.time*1.65)*.014;
-   pose.roll+=drift*.015;pose.headYaw+=Math.sin(this.time*.73)*.018;
-  }
+  if(this.action==='idle'&&!e.focus&&state!=='resting'){pose.bodyY-=Math.sin(this.time*2.2)*.018;pose.roll=Math.sin(this.time*1.1)*.014}
   if(!['idle','sit'].includes(this.action))return pose; // Explicit previews win.
   if(state==='thinking'){
    pose.glow=.13+Math.sin(this.time*1.8)*.035;pose.headYaw=Math.sin(this.time*.7)*.055;
    pose.headPitch=.025;pose.gazeX=Math.sin(this.time*.7)*.18;pose.gazeY=.10;
-  }else if(state==='listening'){pose.headPitch=-.036;pose.headYaw=this.gaze.x*.15;pose.roll=.026;pose.glow=.24;pose.gazeY=.12}
+  }else if(state==='listening'){pose.headPitch=-.025;pose.headYaw=this.gaze.x*.1;pose.glow=.24;pose.gazeY=.12}
   else if(state==='speaking'){pose.headPitch=Math.sin(this.time*3)*.025;pose.glow=.18+Math.sin(this.time*4)*.035}
   else if(state==='success'||state==='welcome'){pose.glow=state==='success'?.65:.25;pose.headPitch=-.045}
   else if(state==='error'){pose.headPitch=.055;pose.glow=.04}
@@ -39,7 +35,7 @@ export class StudentAvatar extends SenecaAvatar {
   // normal short blinks and still freezes them correctly when motion is paused.
   this.restLid=0;super.applyPose();
   if(this.headRestScale){
-   const squash=Math.max(-.034,Math.min(.034,-this.velocity.bodyY*.032-this.velocity.jump*.02));
+   const squash=Math.max(-.075,Math.min(.075,-this.velocity.bodyY*.055-this.velocity.jump*.03));
    this.head.scale.set(this.headRestScale.x*(1+squash),this.headRestScale.y*(1-squash),this.headRestScale.z);
    // Small delayed head tilt gives the rigid droid a drawn follow-through.
    this.head.rotation.z+=Math.max(-.045,Math.min(.045,-this.velocity.roll*.06));

@@ -88,8 +88,8 @@
       "sha256": "2c8ef1b68e9b6a12c138738bcff5b47de12d8b3a9d545999d5ced34f73fd4db0"
     },
     "README.md": {
-      "bytes": 37608,
-      "sha256": "2d8ff3b59ac4cd88f27899e37eafff4ad239f0933162cfc83be8a440bfe60370"
+      "bytes": 37495,
+      "sha256": "21de520c4d4d554ec830102b1f248fe53f979b6b50db01fe9f662f79d9190163"
     },
     "REFERENCE_REVIEW.md": {
       "bytes": 1418,
@@ -268,8 +268,8 @@
       "sha256": "a85efe4107fc419a7073cc477564ee5b48470b913af86374ef13654035125305"
     },
     "package.json": {
-      "bytes": 785,
-      "sha256": "5f18584fe0aebc810a1ce7b9cea2385b331e33223f268d52e7f83ee3bc8d1e92"
+      "bytes": 749,
+      "sha256": "9d443ecba77b629b0772d395aec0286e220aaa758410ddb1599227562af781f8"
     },
     "qa/linux-cyber-avatar-native.json": {
       "bytes": 1353,
@@ -2364,8 +2364,8 @@
       "sha256": "301c7e9b5e7d572138f9c56dec1962b630acdaf5b74893f9c1339fc43f418f84"
     },
     "seneca_desktop/release_core.py": {
-      "bytes": 7671,
-      "sha256": "69fcd63f3cf56b49c24bd37aadf9e3f62d480fc502a51d6b54b50b757b6fa808"
+      "bytes": 7635,
+      "sha256": "c8f418ddfb298a1fe7ce6ef5e4b7967d0ba51dd34a18a5479334b7d41131fd02"
     },
     "seneca_desktop/response_format.py": {
       "bytes": 5995,
@@ -2540,8 +2540,8 @@
       "sha256": "271760fea03db773620bb9847216248ec43fa4c2680bffd7f7b73f18d753b6e6"
     },
     "seneca_desktop/web/desktop.bundle.js": {
-      "bytes": 1374344,
-      "sha256": "678d33d3d3072e5e8e51e80e3933b7f5d6ec1ffd327323f623e07268df5afa15"
+      "bytes": 1375698,
+      "sha256": "a5eefc65b438e5226caa863cdfe404768d9af459523e7385dd40e3f9296167c1"
     },
     "seneca_desktop/web/desktop.css": {
       "bytes": 1021,
@@ -2808,8 +2808,8 @@
       "sha256": "5b808dadfd97d406b7d0c4c5c0d2bafba9c48b3c08b5ae7b2373fd72398e41a4"
     },
     "websrc/desktop.js": {
-      "bytes": 7015,
-      "sha256": "e5e4f0539c8e2bf55190c654a25eed1c999776bc3d6a440d35b3b2e43e88d34e"
+      "bytes": 7272,
+      "sha256": "6c1af7809aedf839a784e686cadf50a11044efe72792bcff344c880868b2cc01"
     },
     "websrc/expressions.js": {
       "bytes": 1133,
@@ -2819,17 +2819,13 @@
       "bytes": 3520,
       "sha256": "06881cfa8c40dbdd02e2c904bc9f5f395f587ca9c23a911ac67fff46482d7dbf"
     },
-    "websrc/moonstone.js": {
-      "bytes": 5104,
-      "sha256": "a16e56cac52720e6e3c18d546de02eba8f7cd286bebc005ac1933e52d852b81d"
-    },
     "websrc/render_policy.js": {
       "bytes": 496,
       "sha256": "f3c11499464e40dc9fc8bd8c707725775d2af891a696df60596a44fcb488be71"
     },
     "websrc/student_avatar.js": {
-      "bytes": 3250,
-      "sha256": "a1e8fdbda7d6ee0b0d7e7f9c832b142a214754fe2abea6ecdd73f376d6f8781a"
+      "bytes": 3103,
+      "sha256": "b66de6ff5e749b98300b58fba956a5f88beb0c0fe77dd3fa5b76749e06daaa59"
     },
     "websrc/teleport.js": {
       "bytes": 836,

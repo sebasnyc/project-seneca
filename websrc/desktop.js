@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {StudentAvatar} from './student_avatar.js';
-import {MoonstoneStyle,lightSeneca} from './moonstone.js';
+import {IllustrationStyle} from './illustration.js';
 import {RenderPolicy} from './render_policy.js';
 const canvas=document.querySelector('#avatar'),status=document.querySelector('#status'),halo=document.querySelector('#warp');
 const policy=new RenderPolicy();let perched=false;
@@ -36,7 +36,8 @@ function connect(){
 try{
  renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
  const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-3,3,3.05,-3.05,.1,50);camera.position.set(.45,2.55,12);camera.lookAt(0,2.18,0);
- style=new MoonstoneStyle();lightSeneca(scene);
+ style=new IllustrationStyle(renderer);scene.add(new THREE.HemisphereLight(0xfff5d8,0x938871,.8));
+ for(const [position,color,power] of [[[-3,7,5],0xfff2d9,1.7],[[4,4,1],0xfff8e7,.35],[[0,5,-4],0xffe7bd,.5]]){const light=new THREE.DirectionalLight(color,power);light.position.set(...position);scene.add(light)}
  // Transparent renderer: no studio floor or simulated desktop surface.
  new GLTFLoader().load('models/seneca.glb',gltf=>{
   const model=gltf.scene,meshes=[];scene.add(model);model.traverse(o=>{if(o.isMesh)meshes.push(o)});for(const mesh of meshes)style.add(mesh);

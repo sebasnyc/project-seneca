@@ -74,7 +74,7 @@ Seneca starts **disconnected**. The avatar and focus timer work without an AI se
 
 ### Studying in 0.12
 
-I redesigned the companion as Moonstone, keeping Seneca’s two-legged silhouette, ivory shell and gold details. Today, Mainframe and the weekly timetable now have clearer navigation. Regular work windows can minimize and reopen to the same draft.
+Today, Mainframe and the weekly timetable now have clearer navigation. Regular work windows can minimize and reopen to the same draft.
 
 - **Today** opens Study with me with 15-, 30- or 60-minute sessions, the capture inbox, and live study rooms for classmates on the same local network. Rooms use one-time invites and keep individual practice local.
 - **Second Brain** searches checked notes and documents for exact passages, keeps Teach Seneca revisions, and lets me follow or create links on the map after inspecting evidence. **Across classes** suggests connections between two source passages.
