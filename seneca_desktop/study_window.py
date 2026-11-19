@@ -183,7 +183,8 @@ class StudyWindow(QDialog):
             menu = QMenu(actions)
             for name, action in [('AI connection', self.open_connections), ('Voice and speakers', self.open_voice),
                                  ('New chat', self.new_chat), ('Rename chat', self.rename_chat),
-                                 ('Delete chat', self.delete_chat), ('Sources from replies', self.show_sources)]:
+                                 ('Delete chat', self.delete_chat), ('Didn’t get it · Add to review', self.choose_reply_for_review),
+                                 ('Sources from replies', self.show_sources)]:
                 menu.addAction(name, action)
             self.settings.hide()
             self.voice_button.hide()
@@ -325,6 +326,43 @@ class StudyWindow(QDialog):
         self.mode.currentTextChanged.connect(self.persist)
         self.focus.minutes.valueChanged.connect(self.persist)
         self.focus.runningChanged.connect(self.persist)
+
+    def completed_exchanges(self):
+        messages = self.conversation.messages
+        return [(user['content'], tutor['content']) for user, tutor in zip(messages[::2], messages[1::2])
+                if user.get('role') == 'user' and tutor.get('role') == 'assistant']
+
+    def choose_reply_for_review(self):
+        pairs = list(reversed(self.completed_exchanges()))
+        if not pairs:
+            self.set_status('There’s no reply to review yet.')
+            return
+        labels = [f'{index+1}. {question.splitlines()[0][:100]}' for index, (question, _) in enumerate(pairs)]
+        choice, confirmed = QInputDialog.getItem(self, 'Add a reply to review', 'Choose the question', labels, 0, False)
+        if confirmed:
+            self.mark_reply_for_review(pairs[labels.index(choice)])
+
+    def mark_reply_for_review(self, pair=None):
+        from .daily_core import mark_chat_answer
+        pairs = self.completed_exchanges()
+        if not pairs or self.profile is None:
+            self.set_status('A saved reply is needed to make a review card.')
+            return False
+        question, answer = pair or pairs[-1]
+        workspace = self.owner.workspace().data
+        try:
+            card, added = mark_chat_answer(workspace, self.library.active, question, answer, self.subject_id, self.topic_id)
+        except ValueError as error:
+            self.set_status(str(error))
+            return False
+        if added:
+            self.owner.save_workspace()
+            if not self.profile.flush():
+                workspace['chat_reviews'].remove(card)
+                self.set_status('The review card could not be saved.')
+                return False
+        self.set_status('Added to tomorrow’s review.' if added else 'This reply is already in review.')
+        return True
 
     def choose_chat_mode(self, mode, stem):
         self.mode.setCurrentText(mode)

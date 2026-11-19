@@ -2,6 +2,8 @@
 
 
 def topic_status(data, identity):
+    if any(card.get('topic') == identity and card.get('step', 0) < 2 for card in data.get('topic_reviews', [])):
+        return 'Needs work'
     attempts = [row for row in data.get('attempts', []) if row.get('topic') == identity]
     if not attempts:
         return 'Not started'

@@ -130,6 +130,7 @@ class ClassesPage(QWidget):
         self.button('Rename', self.rename_inline_topic, row)
         self.button('Delete', self.delete_inline_topic, row)
         self.button('Move up', self.reorder_topic, row)
+        self.button('Needs work', self.mark_topic_for_review, row)
         layout.addLayout(row)
         self.topic_list.currentItemChanged.connect(lambda item, _: self.topic_input.setText(item.data(Qt.ItemDataRole.UserRole+1) if item else ''))
         layout = self.section_pages['Files']
@@ -174,6 +175,8 @@ class ClassesPage(QWidget):
     def open_linked_notes(self, subject=None):
         index = self.courses.findData(subject)
         if index >= 0:self.courses.setCurrentIndex(index)
+        self.tabs.show()
+        self.empty_class.hide()
         self.choose_section('Notes')
         self.refresh_linked_notes()
         return self.owner.brain
@@ -356,6 +359,28 @@ class ClassesPage(QWidget):
             delete_scope(self.owner.workspace(), subject, identity)
             self.owner.save_workspace()
             self.refresh()
+
+    def mark_topic_for_review(self):
+        subject, identity = self.active_topic()
+        if not identity:
+            self.status.setText('Choose a topic first.')
+            return
+        model = self.owner.workspace()
+        topic = model.topic(subject, identity)
+        notes = [note for note in model.data.get('brain_notes', []) if note.get('topic') == identity and note['body']]
+        answer = topic.get('notes') or (notes[-1]['body'] if notes else
+                   'Review your class notes and write a short explanation in your own words.')
+        from .daily_core import mark_topic
+        try:
+            if mark_topic(model.data, subject, identity, 'How would you explain '+topic['name']+'?', answer[:40000]):
+                topic['needs_work'] = True
+                self.owner.save_workspace()
+                self.status.setText('Topic added to tomorrow’s review.')
+                self.refresh_topics()
+            else:
+                self.status.setText('This topic is already in review.')
+        except ValueError as error:
+            self.status.setText(str(error))
 
     def reorder_topic(self):
         subject, identity = self.active_topic()

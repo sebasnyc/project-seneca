@@ -208,6 +208,10 @@ def clean_extended(raw,unique,refs,known_nodes,known_docs):
     for n in items(raw.get('brain_notes',[]),1000):
         r={'id':unique(n.get('id')),'title':name(n.get('title'),120),'body':string(n.get('body',''),40000),**refs(n),'tags':clean_tags(n.get('tags',[])),'source_ids':[ident(v) for v in items(n.get('source_ids',[]),20)],'created_at':date(n.get('created_at')),'updated_at':date(n.get('updated_at')),'origin':n.get('origin','student'),'revisions':[],'interpretations':[]}
         if r['origin'] not in {'student','capture','import'}:raise ValueError('Invalid note origin.')
+        if 'capture_image' in n:
+            from .capture_core import capture_image_bytes
+            capture_image_bytes(n['capture_image'])
+            r['capture_image'] = n['capture_image']
         if any(v not in known_docs for v in r['source_ids']):raise ValueError('Unknown note source.')
         def revision(v):return {'title':name(v.get('title'),120),'body':string(v.get('body',''),40000),'when':date(v.get('when'))}
         r['original']=revision(n.get('original',{'title':r['title'],'body':r['body'],'when':r['created_at']}))

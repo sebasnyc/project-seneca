@@ -46,7 +46,7 @@ class CompanionWindow(QWidget):
         from .perching import TaskbarReader
         self.taskbar_reader=TaskbarReader()
         self.today=None;self.syllabus=None;self.backups=None;self.global_help=None;self.teach=None;self.learning=None;self.group=None;self.pilot=None
-        self.home=None;self.quick=None;self.workspace_view=None;self.workspace_model=None;self.security=None;self.setup=None;self.focus_task=None;self.focus_context=None;self.setup_prompted=False
+        self.home=None;self.quick=None;self.capture_strip=None;self.workspace_view=None;self.workspace_model=None;self.security=None;self.setup=None;self.focus_task=None;self.focus_context=None;self.setup_prompted=False
         self._restoring_profile=True
         self.ready = False
         self.started_at=time.monotonic() if started_at is None else started_at
@@ -159,7 +159,7 @@ class CompanionWindow(QWidget):
             from .startup import supported
             if supported():self.set_startup(self.profile.data.get('startup_enabled',True) is not False)
         from .global_help import GlobalHelp
-        self.global_help=GlobalHelp(QApplication.instance(),self.open_global_help)
+        self.global_help=GlobalHelp(QApplication.instance(),self.open_global_help, key=self.profile.data.get('capture_key', 'S') if self.profile else 'S')
         if self.profile and self.profile.data.get('global_help_enabled',True) is not False:self.set_global_help(True)
         self.page.setUrl(ORIGIN);self.load_timer.start(25000)
 
@@ -232,12 +232,18 @@ class CompanionWindow(QWidget):
         self.startup_action=toggle('Launch Seneca when I sign in',self.set_startup,checked=bool(supported() and self.profile and self.profile.data.get('startup_enabled',True) is not False),enabled=supported())
         if not self.startup_action.isEnabled():self.startup_action.setToolTip(STARTUP_UNAVAILABLE)
         self.reminder_action=toggle('Assignment reminders',self.set_reminders,checked=self.profile.data.get('reminders_enabled',True) is not False if self.profile else True)
-        self.global_help_action=toggle('Global quick help · Ctrl+Alt+S',self.set_global_help,checked=False,enabled=__import__('sys').platform=='win32')
+        self.global_help_action=toggle('Enable capture hotkey',self.set_global_help,checked=False,enabled=__import__('sys').platform in {'win32','darwin'})
         self.pose_actions=[]
 
     def open_global_help(self):
-        if not self.isVisible() or self.isMinimized():self.show_companion()
-        self.open_quick_chat()
+        self.open_capture()
+
+    def set_capture_key(self, key):
+        if self.global_help.set_key(key):
+            if self.profile:
+                self.profile.put('capture_key', key)
+            return True
+        return False
 
     def set_global_help(self,value):
         if self.global_help is None:return
@@ -503,7 +509,25 @@ class CompanionWindow(QWidget):
         self.quick.input.setFocus()
 
     def open_capture(self):
-        self.open_learning('inbox')
+        from .capture_strip import CaptureStrip, selected_text
+        selected = selected_text()
+        if self.quick and self.quick.isVisible():
+            self.quick.hide()
+        if self.capture_strip is None:
+            self.capture_strip = CaptureStrip(self)
+        self.capture_strip.open_at_cursor(selected)
+
+    def open_inbox(self):
+        self.open_brain()
+        if self.brain:
+            self.brain.refresh_scope(None, exact=True)
+            self.brain.refresh_list()
+
+    def open_capture_note(self, identity):
+        note = next((row for row in self.workspace().data.get('brain_notes', []) if row['id'] == identity), None)
+        if note:
+            self.open_brain(note.get('subject'))
+            self.brain.open_note(identity)
 
     def toggle_quick_chat(self):
         if self.quick and self.quick.isVisible():self.quick.close()
@@ -1007,6 +1031,10 @@ class CompanionWindow(QWidget):
         self.save_all()
         self.updater.shutdown()
         if self.global_help:self.global_help.close()
+        if self.capture_strip:
+            if self.capture_strip.ocr_job:
+                self.capture_strip.ocr_job.kill()
+            self.capture_strip.close()
         for panel in (self.today,self.syllabus,self.backups,self.reports,self.privacy_panel,self.course_view,self.palette,self.local_search,self.weekly,self.comfort,self.preferences,self.about,self.brain,self.school,self.personal,self.teach,self.learning,self.group,self.pilot):
             if panel:panel.close()
         self._quitting = True

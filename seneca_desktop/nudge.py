@@ -1,7 +1,7 @@
 """Deterministic local suggestions shared by Home and the companion."""
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta
-from .daily_core import review_queue
+from .daily_core import due_cards
 from .school_core import free_slots, meetings
 
 MOMENTS = {'before_class': 'Before class', 'after_class': 'After class',
@@ -100,7 +100,7 @@ class NudgeEngine:
                 now.timestamp() >= snoozed.get(item.kind, 0)]
 
     def review_count(self, now):
-        return sum(not row['new'] for row in review_queue(self.data, now))
+        return len(due_cards(self.data, now))
 
     def top(self, now):
         return next(iter(self.available(now)), None)

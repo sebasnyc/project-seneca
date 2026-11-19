@@ -1,10 +1,11 @@
 """Deterministic local review scheduling and reviewed syllabus drafts."""
-from datetime import datetime,timedelta,timezone
+from datetime import datetime,time,timedelta,timezone
 from copy import deepcopy
 import json,re
+from collections import defaultdict, deque
 from .workspace_core import text
 
-INTERVALS=(1,3,7,14,30,60)
+INTERVALS=(1,3,7,14,30)
 
 
 def instant(value=None):
@@ -13,12 +14,21 @@ def instant(value=None):
     return value.astimezone(timezone.utc)
 
 
-def schedule(previous,match,now=None):
+def schedule(previous,match,now=None,*,easy=False):
     now=instant(now);previous=previous if isinstance(previous,dict) else {}
     step=previous.get('step',0)
-    if type(step) is not int or not 0<=step<=len(INTERVALS):step=0
-    due=now+timedelta(days=INTERVALS[min(step,len(INTERVALS)-1)]) if match else now+timedelta(minutes=10)
-    return {'step':min(step+1,len(INTERVALS)) if match else 0,'due':due.isoformat(),'last':now.isoformat()}
+    # Previous releases stored a sixth step. Keep its saved due date and cap future intervals at 30.
+    if type(step) is not int or not 0 <= step <= 6:
+        step = 0
+    if match:
+        step = min(step + bool(easy), len(INTERVALS)-1)
+        due = now + timedelta(days=INTERVALS[min(step, len(INTERVALS)-1)])
+        next_step = min(step+1, len(INTERVALS))
+    else:
+        tomorrow = now.astimezone().date() + timedelta(days=1)
+        due = datetime.combine(tomorrow, time.min).astimezone(timezone.utc)
+        next_step = 1
+    return {'step': next_step, 'due': due.isoformat(), 'last': now.isoformat()}
 
 
 def seed_reviews(data):
@@ -59,6 +69,73 @@ def review_queue(data,now=None,limit=10):
             slots-=1
         chosen.append(row)
         if len(chosen)>=limit:break
+    return chosen
+
+
+def mark_chat_answer(data, chat, question, answer, subject=None, topic=None, now=None):
+    """Keep a local snapshot so review still works after editing or deleting chat."""
+    from .workspace_core import key
+    cards = data.setdefault('chat_reviews', [])
+    question, answer = text(question, 8000), text(answer, 40000)
+    existing = next((card for card in cards if card.get('chat') == chat and
+                     card['question'] == question and card['answer'] == answer), None)
+    if existing is not None:
+        return existing, False
+    if len(cards) >= 1000:
+        raise ValueError('The chat review collection is full.')
+    card = {'id': key(), 'chat': chat, 'subject': subject, 'topic': topic,
+            'question': question, 'answer': answer, **schedule(None, False, now)}
+    cards.append(card)
+    return card, True
+
+
+def due_cards(data, now=None):
+    now = instant(now)
+    seed_reviews(data)
+    cards = []
+    for deck in data.get('decks', []):
+        for index in range(len(deck['items'])):
+            saved = data['reviews'].get(deck['id'] + ':' + str(index))
+            if saved and instant(datetime.fromisoformat(saved['due'])) <= now:
+                cards.append({'kind': 'practice', 'id': deck['id'], 'index': index,
+                              'subject': deck.get('subject'), 'due': saved['due']})
+    for card in data.get('chat_reviews', []):
+        if instant(datetime.fromisoformat(card['due'])) <= now:
+            cards.append({'kind': 'chat', 'id': card['id'],
+                          'subject': card.get('subject'), 'due': card['due']})
+    for card in data.get('topic_reviews', []):
+        if instant(datetime.fromisoformat(card['due'])) <= now:
+            cards.append({'kind': 'topic', 'id': card['id'],
+                          'subject': card.get('subject'), 'due': card['due']})
+    return cards
+
+
+def mark_topic(data, subject, topic, question, answer, now=None):
+    from .workspace_core import key
+    cards = data.setdefault('topic_reviews', [])
+    if any(card['topic'] == topic for card in cards):
+        return False
+    if len(cards) >= 1000:
+        raise ValueError('The topic review collection is full.')
+    cards.append({'id': key(), 'subject': subject, 'topic': topic,
+                  'question': question, 'answer': answer, **schedule(None, False, now)})
+    return True
+
+
+def night_review_queue(data, now=None):
+    """Round-robin between classes, oldest due item first within each class."""
+    cards = due_cards(data, now)
+    limit = max(5, min(30, data.get('night_review_size', 10)))
+    groups = defaultdict(deque)
+    for card in sorted(cards, key=lambda card: instant(datetime.fromisoformat(card['due']))):
+        groups[card['subject']].append(card)
+    active = deque(groups.values())
+    chosen = []
+    while active and len(chosen) < limit:
+        group = active.popleft()
+        chosen.append(group.popleft())
+        if group:
+            active.append(group)
     return chosen
 
 
