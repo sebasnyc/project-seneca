@@ -130,6 +130,16 @@ class PreferencesWindow(QDialog):
         quiet_form.addRow('Starts', start)
         quiet_form.addRow('Ends', end)
         self.notifications.addLayout(quiet_form)
+        class_quiet = QCheckBox('Keep Seneca quiet during scheduled classes')
+        class_quiet.setChecked(owner.workspace().data.get('school_preferences', {}).get('quiet_during_class', True))
+
+        def save_class_quiet(enabled):
+            owner.workspace().data.setdefault('school_preferences', {})['quiet_during_class'] = enabled
+            owner.save_workspace()
+            owner.refresh_class_quiet()
+
+        class_quiet.toggled.connect(save_class_quiet)
+        self.notifications.addWidget(class_quiet)
         from .nudge import MOMENTS, night_time
         for kind, title in MOMENTS.items():
             control = QCheckBox(title)

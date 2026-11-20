@@ -42,7 +42,7 @@ class ToolsSmoke(QObject):
                 self.window.open_study();self.study=self.window.study;self.study.open_tools();self.tools=self.study.tools
                 assert not self.tools.runner.busy and self.tools.snapshot is None and not self.tools.audit.entries
                 assert self.study.config is None and self.study.transport.reply is None
-                self.mark('Tools opens separately with no file read, app launch, AI request or persisted audit on startup')
+                self.mark('The local tools page opens inside Home with no file read, app launch, AI request or persisted audit on startup')
                 self.review_read(False);assert self.tools.snapshot is None and not self.tools.runner.busy
                 self.mark('read review Cancel performs no submitted read and adds no context')
                 self.stage='read';self.review_read(True)

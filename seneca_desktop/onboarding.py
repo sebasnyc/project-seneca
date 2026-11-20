@@ -20,7 +20,12 @@ class SetupPage(QWidget):
         self.meetings = []
         self.manual_specs = []
         self.data = owner.profile.data if owner.profile else {}
-        shell = panel_layout(self)
+        body = QWidget()
+        body.setMaximumWidth(720)
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(body)
+        shell = panel_layout(body)
         self.progress = role(QLabel(), 'section')
         shell.addWidget(self.progress)
         self.heading = role(QLabel(), 'title')

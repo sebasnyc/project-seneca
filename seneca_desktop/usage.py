@@ -79,7 +79,7 @@ class Usage:
         current = saved.get('day') == now
         if saved and not current:
             self.flush()
-        counts = Counter(saved if current else {})
+        counts = Counter(self.payload(now, saved) if current else {})
         if field in COUNTS | NUDGE_COUNTS and type(amount) is int and 0 < amount <= 1000:
             counts[field] = min(100000, counts[field]+amount)
         payload = self.payload(now, counts)

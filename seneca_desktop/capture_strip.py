@@ -5,8 +5,8 @@ from pathlib import Path
 import shutil
 from PySide6.QtCore import QByteArray, QBuffer, QIODevice, QProcess, QRect, QSize, Qt, QTimer
 from PySide6.QtGui import QCursor, QGuiApplication, QImageReader, QPixmap
-from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QFileDialog, QHBoxLayout,
-                               QLabel, QLineEdit, QPlainTextEdit, QPushButton, QTextEdit)
+from PySide6.QtWidgets import (QApplication, QDialog, QFileDialog, QHBoxLayout,
+                               QLabel, QLineEdit, QMenu, QPlainTextEdit, QPushButton, QTextEdit, QToolButton)
 from .brain_core import has_title, stamp
 from .capture_core import (IMAGE_BYTES, IMAGE_DIMENSION, capture_image_bytes,
                            capture_subject, note_from_capture)
@@ -132,30 +132,27 @@ class CaptureStrip(QDialog):
         self.receipt_status.setWordWrap(True)
         self.receipt_status.setMaximumWidth(240)
         heading.addWidget(self.receipt_status, 1)
+        self.undo_button = QPushButton('Undo')
+        self.undo_button.clicked.connect(self.undo_capture)
+        heading.addWidget(self.undo_button)
+        more = QToolButton()
+        more.setText('More')
+        more.setAccessibleName('More capture actions')
+        more.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        self.receipt_menu = QMenu(more)
+        self.receipt_menu.addAction('Open note', self.open_note)
+        self.move_menu = self.receipt_menu.addMenu('Move to')
+        more.setMenu(self.receipt_menu)
+        heading.addWidget(more)
         close = QPushButton('×')
         close.setAccessibleName('Dismiss capture receipt')
+        close.setFixedWidth(32)
         close.clicked.connect(self.receipt.hide)
         heading.addWidget(close)
         receipt_layout.addLayout(heading)
         self.receipt_timer = QTimer(self)
         self.receipt_timer.setSingleShot(True)
         self.receipt_timer.timeout.connect(self.expire_receipt)
-        self.move_to = QComboBox()
-        self.move_to.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
-        self.move_to.setMinimumContentsLength(10)
-        self.move_to.setAccessibleName('Move last capture to class')
-        row = QHBoxLayout()
-        row.addWidget(self.move_to, 1)
-        self.move_button = QPushButton('Move')
-        self.move_button.clicked.connect(self.move_capture)
-        row.addWidget(self.move_button)
-        self.undo_button = QPushButton('Undo')
-        self.undo_button.clicked.connect(self.undo_capture)
-        row.addWidget(self.undo_button)
-        self.open_button = QPushButton('Open note')
-        self.open_button.clicked.connect(self.open_note)
-        row.addWidget(self.open_button)
-        receipt_layout.addLayout(row)
 
     @property
     def data(self):
@@ -176,7 +173,7 @@ class CaptureStrip(QDialog):
             QTimer.singleShot(0, lambda: self.fit_to_screen(self, self.frameGeometry().topLeft()))
 
     def expire_receipt(self):
-        if self.receipt.underMouse() or self.receipt.isActiveWindow() or self.move_to.view().isVisible():
+        if self.receipt.underMouse() or self.receipt.isActiveWindow() or self.receipt_menu.isVisible():
             self.receipt_timer.start(3000)
         else:
             self.receipt.hide()
@@ -380,12 +377,17 @@ class CaptureStrip(QDialog):
         process.start(executable, ['stdin', 'stdout', '--psm', '6'])
 
     def refresh_receipt(self, note, message='Saved'):
-        self.move_to.clear()
-        self.move_to.addItem('Unfiled', None)
-        for course in self.data['subjects']:
-            self.move_to.addItem(course['name'], course['id'])
-        self.move_to.setCurrentIndex(max(0, self.move_to.findData(note.get('subject'))))
-        self.receipt_status.setText(message+' to '+('Inbox' if note.get('subject') is None else self.move_to.currentText()))
+        self.move_menu.clear()
+        subject = note.get('subject')
+        name = 'Inbox'
+        options = [(None, name)] + [(course['id'], course['name']) for course in self.data['subjects']]
+        for identity, title in options:
+            if identity == subject:
+                name = title
+            action = self.move_menu.addAction(title.replace('&', '&&'))
+            action.setEnabled(identity != subject)
+            action.triggered.connect(lambda _checked, identity=identity: self.move_capture(identity))
+        self.receipt_status.setText(f'{message} to {name}')
         if self.receipt.isVisible():
             self.receipt.adjustSize()
             self.fit_to_screen(self.receipt, self.receipt.frameGeometry().topLeft())
@@ -405,11 +407,10 @@ class CaptureStrip(QDialog):
         note = next((note for note in self.data.get('brain_notes', []) if self.last and note['id'] == self.last['id']), None)
         return note
 
-    def move_capture(self):
+    def move_capture(self, subject):
         note = self.last_note()
         if note is None:
             return
-        subject = self.move_to.currentData()
         if subject == note.get('subject'):
             return
         if any(other is not note and other.get('subject') == subject and has_title(other, note['title'])

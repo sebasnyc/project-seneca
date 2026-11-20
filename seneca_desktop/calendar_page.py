@@ -226,7 +226,7 @@ class CalendarPage(QWidget):
                 for title, action in (('Edit this meeting…', self.edit_meeting),
                                       ('Change linked class…', self.link_class),
                                       ('Remove series…', self.remove_class)):
-                    entry.addAction(title, lambda action=action, identity=series['id'], index=index:
+                    entry.addAction(title, lambda _checked=False, action=action, identity=series['id'], index=index:
                                     self.run_meeting_action(action, identity, index))
         if not menu.isEmpty():
             corner = self.week_table.visualRect(self.week_table.model().index(row, column)).bottomLeft()
