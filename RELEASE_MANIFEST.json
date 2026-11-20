@@ -2808,8 +2808,8 @@
       "sha256": "51ab585d7e5ed82a93be88c529f2ec2ce89d3e23f1e75e41990bea9c38f7215a"
     },
     "seneca_desktop/capture_strip.py": {
-      "bytes": 19236,
-      "sha256": "9fccb67ef080c5669d82b3c9a4ddb520cee722689187f6fbc1ab7d525e76af84"
+      "bytes": 19285,
+      "sha256": "c943d58169e1140856719f598d14496a477f72a360dbc030b00ec6853eafb7f2"
     },
     "seneca_desktop/chat_history.py": {
       "bytes": 3046,
@@ -2968,8 +2968,8 @@
       "sha256": "ce9550f9063e12f0c93c595a8c89f2b2788aaeba2ccafb9ff05b849a9984dfca"
     },
     "seneca_desktop/onboarding.py": {
-      "bytes": 11302,
-      "sha256": "4e1865b71dc9ec1af9fd55ec7cc52170d95fe8502d25642b49fbbb22d727ab30"
+      "bytes": 11374,
+      "sha256": "5986cc099db87cb0d6ab1e301b8bdd80c462932ab68d2402e89213c363d4295f"
     },
     "seneca_desktop/open_practice.py": {
       "bytes": 5938,

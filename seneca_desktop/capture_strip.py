@@ -130,6 +130,7 @@ class CaptureStrip(QDialog):
         self.receipt_status = role(QLabel(), 'reading')
         self.receipt_status.setTextFormat(Qt.TextFormat.PlainText)
         self.receipt_status.setWordWrap(True)
+        self.receipt_status.setMinimumWidth(160)
         self.receipt_status.setMaximumWidth(240)
         heading.addWidget(self.receipt_status, 1)
         self.undo_button = QPushButton('Undo')

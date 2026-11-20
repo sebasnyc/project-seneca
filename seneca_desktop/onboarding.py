@@ -74,11 +74,13 @@ class SetupPage(QWidget):
         classes.addLayout(row)
         self.preview = QListWidget()
         self.preview.setAccessibleName('Classes to add')
+        self.preview.setMaximumHeight(220)
         classes.addWidget(self.preview, 1)
         self.schedule = QPushButton('Schedule class…')
         self.schedule.setEnabled(False)
         self.schedule.clicked.connect(self.add_manual_meeting)
         classes.addWidget(self.schedule, 0, Qt.AlignmentFlag.AlignLeft)
+        classes.addStretch()
 
         ai = self.page()
         self.label(ai, 'Connect your tutor now or set it up later in Settings.')
