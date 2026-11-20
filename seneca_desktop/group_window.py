@@ -5,31 +5,28 @@ import threading
 from PySide6.QtCore import QTimer, Qt, Signal
 from PySide6.QtNetwork import QNetworkInterface
 from PySide6.QtWidgets import (
-    QComboBox, QDialog, QFormLayout, QHBoxLayout, QInputDialog, QLabel, QLineEdit,
+    QComboBox, QDialog, QWidget, QFormLayout, QHBoxLayout, QInputDialog, QLabel, QLineEdit,
     QListWidget, QMessageBox, QSplitter, QVBoxLayout,
 )
 
 from .brain_core import new_note
 from .group_core import Invite, Room, address, material, request
 from .learning_window import button, editor, row_item, selection
-from .theme import WORK_WINDOW, PanelHeader, role
+from .theme import PanelHeader, role
 from .workspace_core import key
 
 
-class GroupWindow(QDialog):
+class GroupWindow(QWidget):
     result = Signal(int, object, object)
 
     def __init__(self, owner):
-        super().__init__(owner, WORK_WINDOW)
+        super().__init__(owner)
         self.owner = owner
         self.room = self.remote = None
         self.epoch = 0
         self.pending = False
         self.state = {}
         self.imported = {}
-        self.setWindowTitle('Seneca · Study room')
-
-        self.resize(850,680)
         layout = QVBoxLayout(self)
         layout.addWidget(PanelHeader('Study workspace','Study room','Share selected material with classmates on the same local network.'))
         form = QFormLayout()

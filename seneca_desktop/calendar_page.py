@@ -6,11 +6,12 @@ from PySide6.QtCore import Qt,QDate,QDateTime,QTime,QMimeData,QTimer
 from PySide6.QtGui import QColor,QDrag,QPainter,QPen
 from PySide6.QtWidgets import (QToolButton,QMenu,QDialog,QVBoxLayout,QHBoxLayout,QFormLayout,QLabel,QPushButton,QComboBox,QSpinBox,QTabWidget,QWidget,QListWidget,QListWidgetItem,QTreeWidget,QTreeWidgetItem,QCalendarWidget,QStackedWidget,QPlainTextEdit,QLineEdit,QDateTimeEdit,QDateEdit,QTimeEdit,QDialogButtonBox,QCheckBox,QMessageBox,QFileDialog,QInputDialog,QScrollArea,QLayout,QAbstractItemView,QHeaderView,QTableWidget,QTableWidgetItem)
 from .ui.components import Toast, panel_layout
-from .theme import WORK_WINDOW, PanelHeader, role, workspace_card
-from .school_core import DAYS,manual_class,import_ics,meetings,catch_up_plan,apply_plan,aware,schedule_study_block
+from .theme import role
+from .school_core import import_ics,meetings,catch_up_plan,apply_plan,aware,schedule_study_block
 from .brain_core import new_note,stamp
 from .workspace_core import key,text
 from .strings import OPEN_SLOT
+from .meeting_form import MeetingForm
 
 
 class TimetableGrid(QTableWidget):
@@ -61,14 +62,17 @@ class CalendarPage(QWidget):
         week_bar.addWidget(self.week_title,1)
         self.button(week_bar,'This week',lambda:self.move_week(0))
         self.button(week_bar,'Next week ›',lambda:self.move_week(1))
-        imports = QToolButton()
-        imports.setText('Import')
-        imports.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-        menu = QMenu(imports)
-        menu.addAction('Calendar (.ics)', self.import_calendar)
-        menu.addAction('Syllabus', self.owner.open_syllabus)
-        imports.setMenu(menu)
-        week_bar.addWidget(imports)
+        actions = QToolButton()
+        actions.setText('Schedule')
+        actions.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        menu = QMenu(actions)
+        menu.addAction('Add weekly class…', self.add_class)
+        menu.addAction('Import calendar (.ics)…', self.import_calendar)
+        menu.addAction('Import syllabus…', self.owner.open_syllabus)
+        menu.addSeparator()
+        menu.addAction('Suggest study blocks', self.suggest_blocks)
+        actions.setMenu(menu)
+        week_bar.addWidget(actions)
         layout.addLayout(week_bar)
         body=QHBoxLayout()
         self.week_table=TimetableGrid(0,7)
@@ -86,22 +90,7 @@ class CalendarPage(QWidget):
         self.week_clock.timeout.connect(self.refresh_week_clock)
         self.week_clock.start()
         body.addWidget(self.week_table,1)
-        card,plan=workspace_card('Catch-up plan')
-        if not self.embedded:card.setMaximumWidth(230)
-        self.plan_summary=role(QLabel(),'reading')
-        self.plan_summary.setTextFormat(Qt.TextFormat.PlainText)
-        self.plan_summary.setWordWrap(True)
-        plan.addWidget(self.plan_summary)
-        plan.addStretch()
         self.proposed_plan = None
-        controls = QHBoxLayout()
-        self.button(controls, 'Suggest study blocks', self.suggest_blocks)
-        self.accept_blocks = self.button(controls, 'Accept blocks', self.accept_suggestion)
-        self.dismiss_blocks = self.button(controls, 'Dismiss', self.dismiss_suggestion)
-        self.accept_blocks.hide()
-        self.dismiss_blocks.hide()
-        plan.addLayout(controls)
-        if not self.embedded:body.addWidget(card)
         layout.addLayout(body,1)
         if self.embedded:
             layout.addWidget(role(QLabel('Assignments this week'),'section'))
@@ -113,14 +102,14 @@ class CalendarPage(QWidget):
             from .strings import NO_ASSIGNMENTS_WEEK
             self.week_empty = EmptyState(NO_ASSIGNMENTS_WEEK, None)
             layout.addWidget(self.week_empty)
-            layout.addWidget(card)
-        layout.addWidget(role(QLabel('Class meetings'),'section'))
-        self.classes=QListWidget()
-        self.classes.setMaximumHeight(94)
-        layout.addWidget(self.classes)
-        row=QHBoxLayout();self.button(row,'Add weekly class',self.add_class);self.button(row,'Link meeting to class',self.link_class);layout.addLayout(row)
-        row=QHBoxLayout();self.button(row,'Edit selected meeting',self.edit_meeting);self.button(row,'Remove class series',self.remove_class);layout.addLayout(row)
-        self.class_quiet=QCheckBox('Keep the companion quiet during classes');self.class_quiet.setChecked(self.data.get('school_preferences',{}).get('quiet_during_class',False));self.class_quiet.toggled.connect(self.save_preferences);layout.addWidget(self.class_quiet)
+        controls = QHBoxLayout()
+        controls.addStretch()
+        self.accept_blocks = self.button(controls, 'Accept blocks', self.accept_suggestion)
+        self.dismiss_blocks = self.button(controls, 'Dismiss', self.dismiss_suggestion)
+        self.accept_blocks.hide()
+        self.dismiss_blocks.hide()
+        layout.addLayout(controls)
+        self.meeting_selection = None
 
     def move_week(self,step):
         self.week_offset=max(-52,min(52,self.week_offset+step)) if step else 0
@@ -208,15 +197,14 @@ class CalendarPage(QWidget):
                     self.week_assignments.addItem(item)
             self.week_assignments.setVisible(bool(self.week_assignments.count()))
             self.week_empty.setVisible(not self.week_assignments.count())
-        upcoming=sorted((b for b in blocks if aware(b['end'])>now),key=lambda b:aware(b['start']))[:3]
-        self.plan_summary.setText('\n\n'.join(f'{b["name"]}\n{aware(b["start"]).astimezone():%a %H:%M} · {b["minutes"]} min' for b in upcoming) or 'No upcoming study blocks. Review a plan to schedule time around class.')
     def add_at_slot(self, row, column):
         item = self.week_table.item(row, column)
-        if item and item.text():
-            return
         now = datetime.now().astimezone()
         day = self.week_start(now).date() + timedelta(days=column)
         slot = datetime.combine(day, time(self.week_table.first_hour + row))
+        if item and item.text():
+            self.meeting_menu(row, column, slot)
+            return
         choice, confirmed = QInputDialog.getItem(self, OPEN_SLOT, f'{slot:%A, %b %d · %H:%M}',
                                                  ['Class', 'Study block', 'Assignment'], 0, False)
         if confirmed and choice == 'Class':
@@ -225,6 +213,32 @@ class CalendarPage(QWidget):
             self.add_study_block(slot)
         elif confirmed and choice == 'Assignment':
             self.edit_task(slot=slot)
+
+    def meeting_menu(self, row, column, slot):
+        start, end = slot.astimezone(), (slot + timedelta(hours=1)).astimezone()
+        menu = QMenu(self)
+        for series in self.data.get('school_classes', []):
+            for index, meeting in enumerate(series['meetings']):
+                begins, ends = aware(meeting['start']), aware(meeting['end'])
+                if begins >= end or ends <= start:
+                    continue
+                entry = menu.addMenu(f"{begins.astimezone():%H:%M} · {series['name']}")
+                for title, action in (('Edit this meeting…', self.edit_meeting),
+                                      ('Change linked class…', self.link_class),
+                                      ('Remove series…', self.remove_class)):
+                    entry.addAction(title, lambda action=action, identity=series['id'], index=index:
+                                    self.run_meeting_action(action, identity, index))
+        if not menu.isEmpty():
+            corner = self.week_table.visualRect(self.week_table.model().index(row, column)).bottomLeft()
+            menu.exec(self.week_table.viewport().mapToGlobal(corner))
+        menu.deleteLater()
+
+    def run_meeting_action(self, action, identity, index):
+        self.meeting_selection = (identity, index)
+        try:
+            action()
+        finally:
+            self.meeting_selection = None
 
     def add_study_block(self, slot):
         assignments = [task for task in self.data['tasks'] if not task.get('done') and not task.get('deadline_cancelled')]
@@ -260,18 +274,23 @@ class CalendarPage(QWidget):
         self.status.setText('Study block added to your timetable.')
 
     def add_class(self, *_, slot=None):
-        date = QDate(slot.year, slot.month, slot.day) if slot else QDate.currentDate()
-        hour = slot.hour if slot else 9
-        d=QDialog(self);d.setWindowTitle('Add class' if slot else 'Add weekly class');form=QFormLayout(d);name=QLineEdit();course=QComboBox();self.subjects(course);weekday=QComboBox();weekday.addItems(DAYS);weekday.setCurrentIndex(date.dayOfWeek()-1)
-        start=QTimeEdit(QTime(hour,0));end=QTimeEdit(QTime(min(23,hour+1),59 if hour==23 else 0));start.setDisplayFormat('HH:mm');end.setDisplayFormat('HH:mm');first=QDateEdit(date);last=QDateEdit(date.addDays(0 if slot else 112));first.setCalendarPopup(True);last.setCalendarPopup(True)
-        for label,w in [('Class',name),('Course',course),('Weekday',weekday),('Starts',start),('Ends',end),('First date',first),('Last date',last)]:form.addRow(label,w)
-        buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Save|QDialogButtonBox.StandardButton.Cancel);buttons.accepted.connect(d.accept);buttons.rejected.connect(d.reject);form.addRow(buttons)
-        if d.exec()!=QDialog.DialogCode.Accepted:return
-        try:
-            c=manual_class(name.text(),course.currentData(),weekday.currentIndex(),start.time().toString('HH:mm'),end.time().toString('HH:mm'),first.date().toString('yyyy-MM-dd'),last.date().toString('yyyy-MM-dd'))
-            if len(self.data.get('school_classes',[]))>=200 or sum(len(v['meetings']) for v in self.data.get('school_classes',[]))+len(c['meetings'])>3000:raise ValueError('Timetable supports 200 series and 3,000 meetings.')
-            self.data.setdefault('school_classes',[]).append(c);self.owner.save_workspace();self.refresh();self.owner.refresh_class_quiet()
-        except ValueError as e:self.status.setText(str(e))
+        options = [(course['name'], course['id']) for course in self.data['subjects']]
+        if not options:
+            self.status.setText('Add a class in Classes before scheduling it.')
+            return
+        form = MeetingForm(self, options, slot=slot)
+        if form.exec() != QDialog.DialogCode.Accepted:
+            return
+        series = self.data.setdefault('school_classes', [])
+        if len(series) >= 200 or sum(len(row['meetings']) for row in [*series, form.series]) > 3000:
+            self.status.setText('Timetable supports 200 series and 3,000 meetings.')
+            return
+        series.append(form.series)
+        self.owner.save_workspace()
+        self.refresh()
+        self.owner.refresh_class_quiet()
+        self.status.setText(f"{form.series['name']} added to your timetable.")
+
     def import_calendar(self):
         path,_=QFileDialog.getOpenFileName(self,'Choose calendar export','','Calendar (*.ics)')
         if not path:return
@@ -285,7 +304,7 @@ class CalendarPage(QWidget):
             if d.exec()==QDialog.DialogCode.Accepted:self.data.setdefault('school_classes',[]).extend(rows);self.owner.save_workspace();self.refresh();self.owner.refresh_class_quiet();self.status.setText(f'Imported {len(rows)} class series locally. Review course associations and unsupported events.')
         except (OSError,ValueError) as e:self.status.setText(str(e))
     def selected_class(self):
-        item=self.classes.currentItem();value=item.data(Qt.ItemDataRole.UserRole) if item else None
+        value = self.meeting_selection
         return next((c for c in self.data.get('school_classes',[]) if value and c['id']==value[0]),None),value[1] if value else None
     def link_class(self):
         c,_=self.selected_class()
@@ -404,7 +423,7 @@ class CalendarPage(QWidget):
         if self.loading or not hasattr(self,'available_from'):return
         a=self.available_from.time().toString('HH:mm');b=self.available_until.time().toString('HH:mm')
         if a>=b:self.status.setText('Available time must end after it starts. The previous settings were kept.');return
-        self.data['school_preferences']={'available_from':a,'available_until':b,'daily_minutes':self.daily.value(),'quiet_during_class':self.class_quiet.isChecked()};self.owner.save_workspace();self.owner.refresh_class_quiet()
+        self.data['school_preferences']={'available_from':a,'available_until':b,'daily_minutes':self.daily.value(),'quiet_during_class':self.data.get('school_preferences',{}).get('quiet_during_class',True)};self.owner.save_workspace();self.owner.refresh_class_quiet()
     def suggest_blocks(self):
         if self.owner.focused:
             self.status.setText('Finish or pause the current study block first.')
@@ -468,16 +487,7 @@ class CalendarPage(QWidget):
         self.owner.save_workspace();self.refresh()
     def refresh(self,*_):
         self.loading=True;now=datetime.now().astimezone()
-        start=self.week_start(now)
-        end=datetime.combine(start.date()+timedelta(days=7),time.min).astimezone()
         self.refresh_week(now)
-        self.classes.clear()
-        for c in self.data.get('school_classes',[]):
-            visible=False
-            for index,m in enumerate(c['meetings']):
-                a=aware(m['start']);b=aware(m['end'])
-                if a<end and b>start:item=QListWidgetItem(a.astimezone().strftime('%a %b %d %H:%M')+'–'+b.astimezone().strftime('%H:%M')+' · '+c['name']);item.setData(Qt.ItemDataRole.UserRole,(c['id'],index));self.classes.addItem(item);visible=True
-            if not visible and c['meetings']:item=QListWidgetItem(c['name']+' · no meeting this week');item.setData(Qt.ItemDataRole.UserRole,(c['id'],0));self.classes.addItem(item)
         draft=self.data.get('school_capture_draft',{});self.subjects(self.capture_course,draft.get('subject'));self.clicked.setPlainText(draft.get('clicked',''));self.unclear.setPlainText(draft.get('unclear',''));self.next.setPlainText(draft.get('next',''))
         self.tasks.clear()
         for c in self.columns:c.clear()

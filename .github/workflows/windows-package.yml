@@ -2,6 +2,10 @@ name: Seneca desktop packages
 
 on:
   workflow_dispatch:
+    inputs:
+      telemetry_url:
+        description: Optional HTTPS URL for opt-in usage totals
+        type: string
 
 permissions:
   contents: read
@@ -28,7 +32,7 @@ jobs:
     timeout-minutes: 35
     env:
       SENECA_ARCH: ${{ matrix.arch }}
-      SENECA_TELEMETRY_URL: ${{ vars.SENECA_TELEMETRY_URL }}
+      SENECA_TELEMETRY_URL: ${{ inputs.telemetry_url || vars.SENECA_TELEMETRY_URL }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -98,7 +102,17 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Could not compile installer." }
           $installer = Get-ChildItem installer/output/*-Setup.exe | Select-Object -First 1
           Compress-Archive -Path dist/Seneca -CompressionLevel Optimal -DestinationPath "dist/Seneca-$version-Windows-x64-Portable.zip"
-          $files = @(Get-ChildItem dist/*-Portable.zip) + @($installer)
+          $compact = "Seneca-$version-Windows-x64-Portable.7z"
+          $sevenZip = "${env:ProgramFiles}\7-Zip\7z.exe"
+          if (-not (Test-Path $sevenZip)) { throw "7-Zip is required for the compact portable download." }
+          Push-Location dist
+          try {
+            & $sevenZip a -t7z -mx=9 -mmt=2 $compact Seneca
+            if ($LASTEXITCODE -ne 0) { throw "Could not compress the portable build." }
+            & $sevenZip t $compact
+            if ($LASTEXITCODE -ne 0) { throw "Compact portable archive failed its integrity test." }
+          } finally { Pop-Location }
+          $files = @(Get-ChildItem dist/*-Portable.zip,dist/*-Portable.7z) + @($installer)
           $files | ForEach-Object {
             $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
             "$hash  $($_.Name)"
@@ -109,6 +123,7 @@ jobs:
             platform = "Windows Server 2022 x64 build runner"
             signed = $false
             portable_bytes = (Get-ChildItem dist/*-Portable.zip | Select-Object -First 1).Length
+            compact_portable_bytes = (Get-Item "dist/$compact").Length
             windows11_human_acceptance = "pending"
             provider_hardware_acceptance = "pending"
           } | ConvertTo-Json | Set-Content dist/build-info.json
@@ -133,6 +148,7 @@ jobs:
           if-no-files-found: error
           path: |
             dist/*-Portable.zip
+            dist/*-Portable.7z
             dist/SHA256SUMS.txt
             dist/build-info.json
             installer/output/*-Setup.exe

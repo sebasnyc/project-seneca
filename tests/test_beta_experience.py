@@ -36,6 +36,8 @@ class BetaExperienceTests(unittest.TestCase):
                 file = SimpleNamespace(root=Path(root))
                 def put(self, field, value):
                     self.data[field] = value
+                def flush(self):
+                    return True
             profile = Profile()
             service = Usage(SimpleNamespace(profile=profile))
             with patch('seneca_desktop.usage.ENDPOINT', ''):
@@ -51,3 +53,19 @@ class BetaExperienceTests(unittest.TestCase):
                 self.assertFalse(service.path().exists())
             for endpoint in ('file:///local', 'https://user:pass@example.com', 'https://example.com/x?key=secret'):
                 self.assertEqual(allowed_endpoint(endpoint), '')
+
+    def test_multi_day_meetings_use_one_series_and_editable_term_default(self):
+        from datetime import date, datetime
+        from seneca_desktop.school_core import manual_class, term_end
+
+        first = date(2026, 11, 16)
+        last = term_end(first)
+        self.assertEqual(last, date(2026, 12, 31))
+        row = manual_class('Calculus', 'class', [0, 2], '09:15', '10:05',
+                           first.isoformat(), last.isoformat())
+        starts = [datetime.fromisoformat(meeting['start']) for meeting in row['meetings']]
+        self.assertEqual({start.weekday() for start in starts}, {0, 2})
+        self.assertEqual({start.strftime('%H:%M') for start in starts}, {'09:15'})
+        self.assertGreater(len(starts), 2)
+        with self.assertRaisesRegex(ValueError, 'meeting days'):
+            manual_class('Calculus', 'class', [], '09:15', '10:05', first.isoformat(), last.isoformat())

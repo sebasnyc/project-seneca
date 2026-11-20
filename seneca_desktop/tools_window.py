@@ -1,5 +1,5 @@
 """User-operated study tools, with a separate review for every file/app action."""
-from .theme import PanelHeader, WORK_WINDOW
+from .theme import PanelHeader
 import sys
 from pathlib import Path
 from PySide6.QtCore import Qt
@@ -25,9 +25,9 @@ class ActionReview(QDialog):
         approve=buttons.addButton(label,QDialogButtonBox.ButtonRole.AcceptRole);approve.setAutoDefault(False);approve.setDefault(False)
         buttons.accepted.connect(self.accept);buttons.rejected.connect(self.reject);layout.addWidget(buttons)
 
-class ToolsWindow(QDialog):
+class ToolsWindow(QWidget):
     def __init__(self,study):
-        super().__init__(study,WORK_WINDOW);self.study=study;self.setWindowTitle('Seneca · Study tools');self.resize(680,760);self.setMinimumSize(480,510)
+        super().__init__(study);self.study=study
         self.gate=ApprovalGate();self.audit=AuditLog();self.runner=ToolRunner(self.gate,self);self.runner.finished.connect(self.receive_result)
         self.snapshot=None;self.review=None;self.epoch=0;self.job_epoch=0
         layout=QVBoxLayout(self);layout.addWidget(PanelHeader('Study utilities','Tools','A few useful tools. Every action stays yours.'))
@@ -47,12 +47,12 @@ class ToolsWindow(QDialog):
         self.save=QPushButton('Save as a new note…');self.save.clicked.connect(self.choose_save);note.addWidget(self.save);self.tabs.addTab(notes,'Notes')
         apps=QWidget();app=QVBoxLayout(apps);explain=QLabel('Choose Calculator or the fixed local security checks below. Custom commands and voice-triggered app actions are not supported.');explain.setWordWrap(True);app.addWidget(explain)
         self.calculator=QPushButton('Review Windows Calculator launch…');self.calculator.clicked.connect(self.open_calculator);self.calculator.setEnabled(sys.platform=='win32');app.addWidget(self.calculator)
-        available=QLabel('Available on Windows 11.' if sys.platform=='win32' else 'Calculator launch is disabled on this non-Windows desktop.');app.addWidget(available);security=QPushButton('Open local security terminal…');security.clicked.connect(lambda:study.parent().open_security() if hasattr(study.parent(),'open_security') else None);app.addWidget(security);app.addStretch();self.tabs.addTab(apps,'Apps / security')
+        available=QLabel('Available on Windows 11.' if sys.platform=='win32' else 'Calculator launch is disabled on this non-Windows desktop.');app.addWidget(available);security=QPushButton('Open local security terminal…');security.clicked.connect(lambda:study.owner.open_security() if hasattr(study.owner,'open_security') else None);app.addWidget(security);app.addStretch();self.tabs.addTab(apps,'Apps / security')
         activity=QWidget();history=QVBoxLayout(activity);notice=QLabel('Session-only activity · last 200 events · elapsed time since Tools opened. File paths and outcomes are recorded here; file contents, notes, keys and audio are not. Closing the app clears the log.');notice.setWordWrap(True);history.addWidget(notice)
         self.table=QTableWidget(0,5);self.table.setHorizontalHeaderLabels(['Elapsed','Action','Result','Target','Details']);self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers);self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents);history.addWidget(self.table,1);self.tabs.addTab(activity,'Activity')
         self.status=QLabel('No tool action has run. Read limits: 64 KiB / 8,000 characters. Save limit: 64 KiB.');self.status.setTextFormat(Qt.TextFormat.PlainText);self.status.setWordWrap(True);layout.addWidget(self.status)
         row=QHBoxLayout();self.cancel=QPushButton('Cancel pending action');self.cancel.clicked.connect(self.cancel_work);row.addWidget(self.cancel)
-        close=QPushButton('Close tools');close.clicked.connect(self.close);row.addWidget(close);layout.addLayout(row);self.notes.textChanged.connect(self.sync);self.sync()
+        layout.addLayout(row);self.notes.textChanged.connect(self.sync);self.sync()
 
     def record(self,action,outcome,path,detail=''):
         self.audit.record(action,outcome,path,detail);self.table.setRowCount(len(self.audit.entries))

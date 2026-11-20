@@ -7,7 +7,7 @@ from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QPushButto
     QScrollArea,QLayout,QComboBox,QSpinBox,QDateTimeEdit,QDialogButtonBox,QFormLayout,QFileDialog,QPlainTextEdit,QRadioButton,QButtonGroup,QHeaderView)
 from .strings import ADD_CLASS, CLASS_NAME, KEEP_TOPIC_DRAFT, progress_text
 from .ui.components import panel_layout
-from .theme import PanelHeader, role, WORK_WINDOW
+from .theme import role
 from .workspace_core import MISSIONS,parse_practice
 from .document_core import retrieve
 
@@ -66,14 +66,11 @@ class PracticeSession(QDialog):
         self.index+=1;self.render()
 
 
-class WorkspaceWindow(QDialog):
-    def __init__(self, owner, *, embedded=False):
-        super().__init__(owner, Qt.WindowType.Widget if embedded else WORK_WINDOW);self.owner=owner;self.embedded=embedded;self.model=owner.workspace();self.refreshing=False;self.request=None;self.undo_operation=None;self.undo_chats=[]
+class WorkspaceWindow(QWidget):
+    def __init__(self, owner):
+        super().__init__(owner);self.owner=owner;self.model=owner.workspace();self.refreshing=False;self.request=None;self.undo_operation=None;self.undo_chats=[]
         self.document_scope=None
-        self.setWindowTitle('Seneca · Study workspace');self.resize(900,760);
-        if not embedded:self.setMinimumSize(650,500)
         layout=panel_layout(self)
-        if not embedded:layout.addWidget(PanelHeader('Your subjects, your pace','Workspace','Study. Practice. Come back a little stronger.'))
         self.tabs=QTabWidget();layout.addWidget(self.tabs,1)
         self.build_topics();self.build_documents();self.build_planner();self.build_practice()
         self.status=role(QLabel(''),'status');self.status.setWordWrap(True);layout.addWidget(self.status)
@@ -231,7 +228,7 @@ class WorkspaceWindow(QDialog):
                 if study.library.active==identity:study.subject_id=subject;study.topic_id=topic
         study.persist();self.undo_operation=None;self.undo_chats=[];self.undo_button.setEnabled(False);self.save();self.refresh()
     def add_subject(self):
-        host = self.owner.home_window() if self.embedded else self
+        host = self.owner.home_window()
         dialog = QInputDialog(host)
         dialog.setWindowTitle(ADD_CLASS)
         dialog.setLabelText(CLASS_NAME)
@@ -267,7 +264,7 @@ class WorkspaceWindow(QDialog):
         name=self.model.topic(subject,topic)['name'] if topic else self.model.subject(subject)['name']
         if study.input.toPlainText().strip() and (match is None or match['id']!=study.library.active):
             self.message(KEEP_TOPIC_DRAFT)
-            (self.owner.open_study if self.embedded else self.owner.open_quick_chat)()
+            self.owner.open_study()
             study.set_status(KEEP_TOPIC_DRAFT)
             return False
         if match:study.switch_chat(match['id'])
@@ -275,7 +272,7 @@ class WorkspaceWindow(QDialog):
             study.new_chat();study.library.rename(study.library.active,name[:80]);study.refresh_history()
             study.subject_id=subject;study.topic_id=topic;study.source_ids=[d['id'] for d in self.model.data['documents'] if d['id'] in self.selected_sources() and d.get('subject') in (None,subject)]
         if not study.input.toPlainText().strip():study.input.setPlainText('Help me understand '+name+'. Start by checking what I already know.')
-        study.persist();(self.owner.open_study if self.embedded else self.owner.open_quick_chat)();return True
+        study.persist();self.owner.open_study();return True
     def selected_sources(self):return [self.documents.item(i).data(Qt.ItemDataRole.UserRole) for i in range(self.documents.count()) if self.documents.item(i).checkState()==Qt.CheckState.Checked]
     def excerpts(self,query):return retrieve(self.model.data['documents'],self.selected_sources(),query)
     def import_document(self,path=None):

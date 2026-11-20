@@ -94,7 +94,7 @@ class NudgeEngine:
                                   'Start study block', 'focus'))
         if now.weekday() == 6 and now.time() >= time(18):
             choices.append(Nudge('weekly', 'weekly', 'Your weekly recap is ready.', 'See recap', 'weekly'))
-        if now.hour >= 6:
+        if 6 <= now.hour < 12:
             choices.append(Nudge('morning', 'morning', 'Your study day at a glance.', 'Open Today', 'today'))
         enabled = self.settings.get('nudge_moments', {})
         snoozed = self.state.get('snoozed', {})

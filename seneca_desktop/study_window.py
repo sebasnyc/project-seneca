@@ -649,7 +649,9 @@ class StudyWindow(QDialog):
         if self.tools is None:
             from .tools_window import ToolsWindow
             self.tools=ToolsWindow(self)
-        restore_window(self.tools)
+        owner = self.owner
+        if hasattr(owner, 'home_window'):
+            owner.home_window().show_page('Chat', self.tools, detail='Local study utilities')
 
     def append_tool_draft(self,text):
         existing=self.input.toPlainText().rstrip();combined=existing+('\n\n' if existing else '')+text

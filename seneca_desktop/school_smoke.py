@@ -75,9 +75,10 @@ class SchoolSmoke(QObject):
                 assert school.week_table.horizontalHeaderItem(noon.weekday()).text().startswith('Today')
                 assert school.week_table.today==now_dt.date()
                 free_column=(noon.weekday()+1)%7
-                with patch.object(QInputDialog,'getItem',return_value=('Class',True)) as chooser,patch.object(school,'add_class') as add_class:
+                with patch.object(QInputDialog,'getItem',return_value=('Class',True)) as chooser,patch.object(school,'add_class') as add_class,patch.object(school,'meeting_menu') as meeting_menu:
                     school.week_table.cellClicked.emit(at_noon,noon.weekday())
                     chooser.assert_not_called()
+                    meeting_menu.assert_called_once()
                     school.week_table.cellClicked.emit(at_noon,free_column)
                     assert chooser.call_args.args[1]=='Add class or study block'
                     slot=add_class.call_args.kwargs['slot']

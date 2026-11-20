@@ -13,14 +13,25 @@ def aware(value):
     return d
 
 
+def term_end(first):
+    """Suggest the end of the term containing the chosen first meeting."""
+    for month, day in ((5, 31), (8, 31), (12, 31)):
+        end = date(first.year, month, day)
+        if first < end:
+            return end
+    return date(first.year + 1, 5, 31)
+
+
 def manual_class(name,subject,weekday,start,end,first,last):
     name=text(name,120);first=date.fromisoformat(first);last=date.fromisoformat(last)
-    if type(weekday) is not int or not 0<=weekday<=6 or not 0<=(last-first).days<=366:raise ValueError('Choose a weekday and a term up to one year.')
+    weekdays = weekday if isinstance(weekday, (list, tuple, set, frozenset)) else (weekday,)
+    if not weekdays or any(type(day) is not int or not 0 <= day <= 6 for day in weekdays) or not 0 <= (last-first).days <= 366:
+        raise ValueError('Choose meeting days and a term up to one year.')
     a=time.fromisoformat(start);b=time.fromisoformat(end)
     if a>=b:raise ValueError('Class must end after it starts on the same day.')
     meetings=[];day=first
     while day<=last:
-        if day.weekday()==weekday:meetings.append({'start':datetime.combine(day,a).astimezone().isoformat(),'end':datetime.combine(day,b).astimezone().isoformat()})
+        if day.weekday() in weekdays:meetings.append({'start':datetime.combine(day,a).astimezone().isoformat(),'end':datetime.combine(day,b).astimezone().isoformat()})
         day+=timedelta(days=1)
     if not meetings:raise ValueError('No class dates fall in this term.')
     return {'id':key(),'name':name,'subject':subject,'topic':None,'meetings':meetings}
@@ -208,7 +219,7 @@ def clean_extended(raw,unique,refs,tasks,note_ids):
     if not isinstance(pref,dict):raise ValueError('Invalid school preferences.')
     start=string(pref.get('available_from','16:00'),5);end=string(pref.get('available_until','21:00'),5)
     if not re.fullmatch(r'\d{2}:\d{2}',start) or not re.fullmatch(r'\d{2}:\d{2}',end) or time.fromisoformat(start)>=time.fromisoformat(end):raise ValueError('Invalid available study hours.')
-    result['school_preferences']={'available_from':start,'available_until':end,'daily_minutes':number(pref.get('daily_minutes',90),5,480),'quiet_during_class':boolean(pref.get('quiet_during_class',False))}
+    result['school_preferences']={'available_from':start,'available_until':end,'daily_minutes':number(pref.get('daily_minutes',90),5,480),'quiet_during_class':boolean(pref.get('quiet_during_class',True))}
     draft=raw.get('school_capture_draft',{})
     if not isinstance(draft,dict):raise ValueError('Invalid class capture draft.')
     result['school_capture_draft']={**refs(draft),**{k:string(draft.get(k,''),4000) for k in ('clicked','unclear','next')}}

@@ -1,11 +1,13 @@
 """An anchored companion bubble backed by the same saved conversation as Home."""
-from PySide6.QtCore import Qt, QEvent, QTimer
+from PySide6.QtCore import Qt, QEvent, QRectF, QTimer
+from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QApplication, QDialog, QHBoxLayout, QLabel, QMenu
 from PySide6.QtWidgets import QPlainTextEdit, QPushButton, QToolButton, QWidget
 from .conversation_view import ConversationView
 from .geometry import Rect, companion_bubble_position
 from .theme import role
 from .ui.components import Toast, panel_layout
+from .ui.tokens import BORDER, PAPER, SPACE
 
 
 class QuickChat(QDialog):
@@ -17,9 +19,15 @@ class QuickChat(QDialog):
         self.awaiting = False
         self.thread_id = study.library.active
         self.setWindowTitle('Seneca · Companion')
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.setObjectName('companionSpeechBubble')
+        self.setStyleSheet('QDialog#companionSpeechBubble { background: transparent; border: none; }')
+        self.tail_size = 11
         self.setMaximumSize(420, 360)
         layout = panel_layout(self, compact=True)
         self.layout_box = layout
+        padding = SPACE * 2 + self.tail_size
+        layout.setContentsMargins(padding, padding, padding, padding)
 
         header = QHBoxLayout()
         header.addWidget(role(QLabel('Seneca'), 'section'))
@@ -264,6 +272,41 @@ class QuickChat(QDialog):
         self.resize(width, height)
         anchor = Rect(self.owner.x(), self.owner.y(), self.owner.width(), self.owner.height())
         self.move(*companion_bubble_position(anchor, work, self.width(), self.height()))
+        self.update()
+
+    def paintEvent(self, event):
+        inset = self.tail_size
+        body = QRectF(self.rect()).adjusted(inset, inset, -inset, -inset)
+        anchor = self.owner.frameGeometry()
+        center = self.mapFromGlobal(anchor.center())
+        path = QPainterPath()
+        path.addRoundedRect(body, 17, 17)
+        tail = QPainterPath()
+        if anchor.left() >= self.frameGeometry().right() or anchor.right() <= self.frameGeometry().left():
+            right = center.x() > body.center().x()
+            base = body.right() if right else body.left()
+            tip = base + (inset - 2 if right else 2 - inset)
+            y = max(body.top() + 24, min(center.y(), body.bottom() - 24))
+            inside = base + (-2 if right else 2)
+            tail.moveTo(inside, y - 9)
+            tail.lineTo(tip, y + 2)
+            tail.lineTo(inside, y + 9)
+        else:
+            below = center.y() > body.center().y()
+            base = body.bottom() if below else body.top()
+            tip = base + (inset - 2 if below else 2 - inset)
+            x = max(body.left() + 24, min(center.x(), body.right() - 24))
+            inside = base + (-2 if below else 2)
+            tail.moveTo(x - 9, inside)
+            tail.lineTo(x, tip)
+            tail.lineTo(x + 9, inside)
+        tail.closeSubpath()
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(QPen(QColor(BORDER), 1))
+        painter.setBrush(QColor(PAPER))
+        painter.drawPath(path.united(tail))
+        painter.end()
 
     def showEvent(self, event):
         super().showEvent(event)

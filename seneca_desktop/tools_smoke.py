@@ -83,10 +83,10 @@ class ToolsSmoke(QObject):
                 assert self.launches==['SYNTHETIC SYSTEM CALCULATOR FIXTURE']
                 assert self.tools.audit.entries[-1].outcome=='Launch requested'
                 self.mark('launcher fixture is called once only after approval; result records launch requested, not app-open success')
-                QTimer.singleShot(60,self.tools.close);self.tools.read_selected(str(self.source))
+                QTimer.singleShot(60,self.window.home.back);self.tools.read_selected(str(self.source))
                 assert self.tools.review is None and not self.tools.runner.busy and not self.tools.isVisible()
                 assert self.tools.snapshot is None and self.study.isVisible() and self.window.isVisible()
-                self.mark('closing Tools cancels an open review, discards the source snapshot and leaves Study/avatar visible')
+                self.mark('Home Back cancels an open review, discards the source snapshot and leaves Study/avatar visible')
                 assert 'EXACT REVIEWED NOTE FIXTURE' in self.tools.notes.toPlainText()
                 wire=''.join(self.commands)
                 for private in ('STUDY FILE FIXTURE ONLY','EXACT REVIEWED NOTE FIXTURE',str(self.source),str(self.destination)):assert private not in wire

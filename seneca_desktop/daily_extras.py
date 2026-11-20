@@ -1,7 +1,7 @@
 """Local convenience panels. Searching and actions never send AI requests."""
 from datetime import datetime
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QDialog,QVBoxLayout,QHBoxLayout,QLineEdit,QListWidget,QListWidgetItem,QLabel,QPushButton,QSpinBox,QCheckBox,QFormLayout,QTimeEdit,QApplication,QPlainTextEdit
+from PySide6.QtWidgets import QDialog,QWidget,QVBoxLayout,QHBoxLayout,QLineEdit,QListWidget,QListWidgetItem,QLabel,QPushButton,QSpinBox,QCheckBox,QFormLayout,QTimeEdit,QApplication,QPlainTextEdit
 from .theme import PanelHeader
 
 
@@ -30,9 +30,9 @@ def search_local(data,query):
     return results
 
 
-class ActionPalette(QDialog):
+class ActionPalette(QWidget):
     def __init__(self,owner):
-        super().__init__(owner);self.owner=owner;self.setWindowTitle('Seneca · Quick actions');self.resize(560,460)
+        super().__init__(owner);self.owner=owner
         layout=QVBoxLayout(self);self.query=QLineEdit();self.query.setPlaceholderText('Find an action…');layout.addWidget(self.query);self.list=QListWidget();layout.addWidget(self.list)
         self.actions=[('Teach Seneca',owner.open_teach),('Second brain',owner.open_brain),('School day',owner.open_school),('Personal touches',owner.open_personal),('Today',owner.open_today),('My courses',owner.open_courses),('Search my study material',owner.open_search),('Quick question',owner.open_quick_chat),('Subjects and documents',owner.open_workspace),('Weekly study summary',owner.open_weekly),('Quiet Study on / off',lambda:owner.set_quiet(not owner.manual_quiet)),('Privacy controls',owner.open_privacy),('Backup and restore',owner.open_backup),('Transcription and voice',lambda:owner.ensure_study().open_voice()),('Report a problem',owner.open_reports),('Updates',owner.open_updates),('Settings',owner.open_preferences),('Menu',owner.open_controls),('Perch on taskbar',owner.perch_taskbar)]
         self.query.textChanged.connect(self.refresh);self.query.returnPressed.connect(self.run);self.list.itemActivated.connect(self.run);self.refresh()
@@ -43,7 +43,7 @@ class ActionPalette(QDialog):
         self.list.setCurrentRow(0)
     def run(self,*_):
         item=self.list.currentItem()
-        if item:self.accept();self.actions[item.data(Qt.ItemDataRole.UserRole)][1]()
+        if item:self.owner.open_today();self.actions[item.data(Qt.ItemDataRole.UserRole)][1]()
     def showEvent(self,event):super().showEvent(event);self.query.setFocus();self.query.selectAll()
 
 
@@ -71,9 +71,9 @@ class LocalSearch(QDialog):
             self.owner.open_courses();v=self.owner.course_view;v.courses.setCurrentIndex(v.courses.findData(ref[1]));v.topics.setCurrentIndex(max(0,v.topics.findData(ref[2])));v.tabs.setCurrentIndex(0)
 
 
-class WeeklyWindow(QDialog):
+class WeeklyWindow(QWidget):
     def __init__(self,owner):
-        super().__init__(owner);self.owner=owner;self.setWindowTitle('Seneca · This week');self.resize(560,450);layout=QVBoxLayout(self);layout.addWidget(PanelHeader('Your effort adds up','This week','A reflection, never a ranking.'));self.body=QLabel();self.body.setWordWrap(True);self.body.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.body);refresh=QPushButton('Refresh');refresh.clicked.connect(self.refresh);layout.addWidget(refresh);self.refresh()
+        super().__init__(owner);self.owner=owner;layout=QVBoxLayout(self);layout.addWidget(PanelHeader('Your effort adds up','This week','A reflection, never a ranking.'));self.body=QLabel();self.body.setWordWrap(True);self.body.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.body);refresh=QPushButton('Refresh');refresh.clicked.connect(self.refresh);layout.addWidget(refresh);self.refresh()
     def refresh(self):
         from .course_core import weekly_summary
         r=weekly_summary(self.owner.workspace().data)

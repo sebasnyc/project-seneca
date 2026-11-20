@@ -25,7 +25,7 @@ class NudgeWeekTests(unittest.TestCase):
         for row in self.data['school_classes']:
             start = datetime.fromisoformat(row['meetings'][0]['start'])
             self.assertEqual(engine.top(start-timedelta(minutes=10)).kind, 'before_class')
-            self.assertNotEqual(engine.top(start-timedelta(minutes=11)).kind, 'before_class')
+            self.assertNotEqual(getattr(engine.top(start-timedelta(minutes=11)), 'kind', None), 'before_class')
             for minute in range(60):
                 self.assertIsNone(engine.top(start+timedelta(minutes=minute)))
             self.assertEqual(engine.top(start+timedelta(hours=1)).kind, 'after_class')
@@ -52,3 +52,9 @@ class NudgeWeekTests(unittest.TestCase):
         self.assertIsNone(NudgeEngine(self.data, {'quiet_hours_enabled': True,
                                                 'quiet_hours_start': 16, 'quiet_hours_end': 20}).due(before))
         self.assertIsNone(NudgeEngine(self.data, focus=True).due(before))
+
+    def test_morning_nudges_stay_in_the_morning(self):
+        engine = NudgeEngine(Workspace().data)
+        for hour, expected in ((5, None), (6, 'morning'), (11, 'morning'), (12, None), (22, None)):
+            at = self.start.replace(hour=hour)
+            self.assertEqual(getattr(engine.top(at), 'kind', None), expected)

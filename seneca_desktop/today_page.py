@@ -1,6 +1,7 @@
 """The student's next action, timeline, deadlines and review in Home."""
 from datetime import datetime, time, timedelta
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtGui import QIcon
+from PySide6.QtCore import QSize, Qt, QTimer
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QPushButton, QScrollArea, QVBoxLayout, QWidget
 from .daily_core import due_cards
@@ -88,6 +89,7 @@ class TodayPage(QWidget):
         self.new_card.hide()
         self.capture_card, captured = workspace_card('Captured today')
         self.captured, self.captured_empty = self.list_and_empty(captured, 'No captures yet today.')
+        self.captured.setIconSize(QSize(80, 48))
         self.captured.itemActivated.connect(self.open_capture_note)
         row = QHBoxLayout()
         capture_button = QPushButton('Capture')
@@ -222,9 +224,19 @@ class TodayPage(QWidget):
         class_names = {row['id']: row['name'] for row in model.classes}
         captures = [note for note in model.data.get('brain_notes', []) if note.get('origin') == 'capture'
                     and datetime.fromisoformat(note['created_at']).astimezone().date() == now.date()]
+        from .capture_strip import decode_capture_image
         self.captured.clear()
         for note in sorted(captures, key=lambda row: row['created_at'], reverse=True)[:5]:
-            item = QListWidgetItem(note['title']+' · '+class_names.get(note.get('subject'), 'Inbox'))
+            body = ' '.join(note['body'].split())
+            preview = body[:157] + '…' if len(body) > 158 else body
+            label = class_names.get(note.get('subject'), 'Inbox')
+            image = decode_capture_image(note['capture_image']) if note.get('capture_image') else None
+            item = QListWidgetItem(f'{preview or "Image capture"} · {label}')
+            item.setToolTip((body[:450] or note['title']) + '\n' + label)
+            if image is not None and not image.isNull():
+                item.setIcon(QIcon(image.scaled(80, 48, Qt.AspectRatioMode.KeepAspectRatio,
+                                                Qt.TransformationMode.SmoothTransformation)))
+                item.setSizeHint(QSize(0, 54))
             item.setData(Qt.ItemDataRole.UserRole, note['id'])
             self.captured.addItem(item)
         self.captured.setVisible(bool(captures))

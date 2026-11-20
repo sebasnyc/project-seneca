@@ -1,4 +1,4 @@
-# Project Seneca — Student Prototype 0.15.0
+# Project Seneca — Student Prototype 0.15.1-beta.1
 
 An original student-first desktop companion.
 

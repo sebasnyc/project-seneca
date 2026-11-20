@@ -322,7 +322,7 @@ class CompanionWindow(QWidget):
         from .group_window import GroupWindow
         if self.group is None:
             self.group=GroupWindow(self)
-        self.show_menu_panel(self.group)
+        self.home_window().show_page('Classes', self.group, detail='Study together')
 
     def open_syllabus(self):
         from .syllabus_window import SyllabusWindow
@@ -375,7 +375,9 @@ class CompanionWindow(QWidget):
 
     def open_personal(self):
         from .personal_window import PersonalWindow
-        self.personal=PersonalWindow(self);self.show_menu_panel(self.personal)
+        if self.personal is None:
+            self.personal = PersonalWindow(self)
+        self.home_window().show_page('Today', self.personal, detail='Companion appearance')
 
     def apply_personal_touches(self,value):
         from .brain_core import ACCENTS
@@ -385,7 +387,7 @@ class CompanionWindow(QWidget):
     def refresh_class_quiet(self):
         from .school_core import meetings
         from datetime import datetime,timedelta
-        now=datetime.now().astimezone();active=self.workspace().data.get('school_preferences',{}).get('quiet_during_class',False) and any(m['start']<=now<m['end'] for m in meetings(self.workspace().data,now,now+timedelta(seconds=1)))
+        now=datetime.now().astimezone();active=self.workspace().data.get('school_preferences',{}).get('quiet_during_class',True) and any(m['start']<=now<m['end'] for m in meetings(self.workspace().data,now,now+timedelta(seconds=1)))
         if self.class_quiet!=bool(active):
             self.class_quiet=bool(active)
             if active:self.cancel_teleport();self.bridge.send('gaze',x=0,y=0)
@@ -423,7 +425,7 @@ class CompanionWindow(QWidget):
     def open_palette(self):
         from .daily_extras import ActionPalette
         if self.palette is None:self.palette=ActionPalette(self)
-        self.palette.show();self.palette.raise_();self.palette.activateWindow()
+        self.home_window().show_page('Today', self.palette, detail='Find an action')
 
     def open_search(self):
         from .daily_extras import LocalSearch
@@ -433,7 +435,8 @@ class CompanionWindow(QWidget):
     def open_weekly(self):
         from .daily_extras import WeeklyWindow
         if self.weekly is None:self.weekly=WeeklyWindow(self)
-        self.weekly.refresh();self.weekly.show();self.weekly.raise_()
+        self.weekly.refresh()
+        self.home_window().show_page('Today', self.weekly, detail='Study summary')
 
     def open_comfort(self):
         from .daily_extras import ComfortWindow
@@ -479,7 +482,7 @@ class CompanionWindow(QWidget):
 
     def ensure_workspace(self):
         from .workspace_window import WorkspaceWindow
-        if self.workspace_view is None:self.workspace_view=WorkspaceWindow(self, embedded=True)
+        if self.workspace_view is None:self.workspace_view=WorkspaceWindow(self)
         return self.workspace_view
 
     def open_workspace(self, page=None, *, class_scope=None):
@@ -499,7 +502,7 @@ class CompanionWindow(QWidget):
     def open_security(self):
         from .security_window import SecurityWindow
         if self.security is None:self.security=SecurityWindow(self)
-        restore_window(self.security)
+        self.home_window().show_page('Chat', self.security, detail='Local device checks')
 
     def open_setup(self):
         from .onboarding import SetupPage
@@ -1113,7 +1116,12 @@ class CompanionWindow(QWidget):
         self.bridge.send('dispose')
         self.tray.hide()
         # Let the local renderer dispose audio before closing the process.
-        QTimer.singleShot(80, lambda:QApplication.instance().exit(1 if exit_code else 0))
+        def exit_app():
+            QApplication.instance().exit(1 if exit_code else 0)
+        if self.usage.flush(on_finished=exit_app):
+            QTimer.singleShot(2000, exit_app)
+        else:
+            QTimer.singleShot(80, exit_app)
 
     def closeEvent(self, event):
         self.request_quit()

@@ -1,10 +1,10 @@
 """First-run setup in Home. Every choice is local until the student opens a connection."""
-from datetime import datetime, timedelta
-from PySide6.QtCore import QTime, Qt
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel,
-                               QLineEdit, QListWidget, QPushButton, QStackedWidget, QTimeEdit, QVBoxLayout, QWidget)
+from PySide6.QtCore import QEvent, QTime, Qt
+from PySide6.QtWidgets import (QCheckBox, QDialog, QFileDialog, QFormLayout, QHBoxLayout, QLabel,
+                               QLineEdit, QListWidget, QPushButton, QScrollArea, QStackedWidget, QTimeEdit, QVBoxLayout, QWidget)
 from .nudge import MOMENTS, night_time
-from .school_core import DAYS, import_ics, manual_class
+from .school_core import import_ics
+from .meeting_form import MeetingForm
 from .theme import role
 from .ui.components import PrimaryButton, Toast, panel_layout
 
@@ -18,9 +18,11 @@ class SetupPage(QWidget):
         self.owner = owner
         self.classes = {}
         self.meetings = []
-        self.manual_specs = {}
+        self.manual_specs = []
         self.data = owner.profile.data if owner.profile else {}
         shell = panel_layout(self)
+        self.progress = role(QLabel(), 'section')
+        shell.addWidget(self.progress)
         self.heading = role(QLabel(), 'title')
         shell.addWidget(self.heading)
         self.steps = QStackedWidget()
@@ -45,7 +47,7 @@ class SetupPage(QWidget):
         self.name.setAccessibleName('Your name')
         self.name.setMaxLength(64)
         self.name.setPlaceholderText('Name or nickname')
-        self.name.returnPressed.connect(self.advance)
+        self.name.installEventFilter(self)
         name.addWidget(self.name)
         self.label(name, PRIVACY)
         name.addStretch()
@@ -56,7 +58,7 @@ class SetupPage(QWidget):
         self.class_names.setMaxLength(2000)
         self.class_names.setAccessibleName('Class names')
         self.class_names.setPlaceholderText('Class names separated by commas')
-        self.class_names.returnPressed.connect(self.add_names)
+        self.class_names.installEventFilter(self)
         row.addWidget(self.class_names, 1)
         add = QPushButton('Add')
         add.clicked.connect(self.add_names)
@@ -68,27 +70,10 @@ class SetupPage(QWidget):
         self.preview = QListWidget()
         self.preview.setAccessibleName('Classes to add')
         classes.addWidget(self.preview, 1)
-        self.hours = QCheckBox('Add weekly meeting time for the selected class')
-        classes.addWidget(self.hours)
-        timetable = QWidget()
-        row = QHBoxLayout(timetable)
-        row.setContentsMargins(0, 0, 0, 0)
-        self.weekday = QComboBox()
-        self.weekday.setAccessibleName('Meeting day')
-        self.weekday.addItems(DAYS)
-        self.begins = QTimeEdit(QTime(9, 0))
-        self.begins.setAccessibleName('Class begins')
-        self.ends = QTimeEdit(QTime(10, 0))
-        self.ends.setAccessibleName('Class ends')
-        row.addWidget(self.weekday)
-        row.addWidget(self.begins)
-        row.addWidget(self.ends)
-        save = QPushButton('Set meeting time')
-        save.clicked.connect(self.add_manual_meeting)
-        row.addWidget(save)
-        timetable.hide()
-        self.hours.toggled.connect(timetable.setVisible)
-        classes.addWidget(timetable)
+        self.schedule = QPushButton('Schedule class…')
+        self.schedule.setEnabled(False)
+        self.schedule.clicked.connect(self.add_manual_meeting)
+        classes.addWidget(self.schedule, 0, Qt.AlignmentFlag.AlignLeft)
 
         ai = self.page()
         self.label(ai, 'Connect your tutor now or set it up later in Settings.')
@@ -118,7 +103,7 @@ class SetupPage(QWidget):
         self.usage.setVisible('usage_opt_in' not in self.data)
         done.addWidget(self.usage)
         from .usage import ENDPOINT
-        note = ('Daily counts include app activity, version and OS.' if ENDPOINT else
+        note = ('Shares app activity totals, version and operating system. You can stop sharing and delete local counts in Settings.' if ENDPOINT else
                 'This build stores daily counts locally when enabled.')
         self.label(done, note).setVisible('usage_opt_in' not in self.data)
         done.addStretch()
@@ -126,7 +111,11 @@ class SetupPage(QWidget):
 
     def page(self):
         widget = QWidget()
-        self.steps.addWidget(widget)
+        scroll = QScrollArea()
+        scroll.setFrameShape(QScrollArea.Shape.NoFrame)
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(widget)
+        self.steps.addWidget(scroll)
         return QVBoxLayout(widget)
 
     @staticmethod
@@ -138,17 +127,28 @@ class SetupPage(QWidget):
         return label
 
     def go(self, index):
-        if index < 0:
-            if hasattr(self.owner, 'open_today'):
-                self.owner.open_today()
+        if not 0 <= index < len(PAGES):
             return
         self.steps.setCurrentIndex(index)
+        self.progress.setText(f'Step {index + 1} of {len(PAGES)}')
         self.heading.setText(PAGES[index])
+        self.back.setEnabled(index > 0)
         self.next.setText('Finish setup' if index == len(PAGES)-1 else 'Continue')
         self.skip.setText('Skip for now' if index == 2 else 'Skip')
         self.message.setText('')
         if index == 0:
             self.name.setFocus()
+        elif index == 1:
+            self.class_names.setFocus()
+
+    def eventFilter(self, field, event):
+        if event.type() == QEvent.Type.KeyPress and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            if field is self.name:
+                self.advance()
+            elif field is self.class_names and self.add_names():
+                self.message.setText('')
+            return True
+        return super().eventFilter(field, event)
 
     def advance(self):
         index = self.steps.currentIndex()
@@ -176,6 +176,7 @@ class SetupPage(QWidget):
             if name.casefold() not in self.classes:
                 self.classes[name.casefold()] = name
                 self.preview.addItem(name)
+        self.schedule.setEnabled(bool(self.classes))
         self.class_names.clear()
         return True
 
@@ -194,21 +195,18 @@ class SetupPage(QWidget):
                     self.classes[name.casefold()] = name
                     self.preview.addItem(name)
             self.meetings.extend(rows)
+            self.schedule.setEnabled(bool(self.classes))
             self.message.setText(f'{len(rows)} class series ready to add.' + (f' {len(warnings)} entries could not be imported.' if warnings else ''))
         except (OSError, ValueError) as error:
             self.message.setText(str(error))
 
     def add_manual_meeting(self):
-        row = self.preview.currentItem()
-        if row is None or self.ends.time() <= self.begins.time():
-            self.message.setText('Choose a class and set an end time after its start.')
-            return
-        name = row.text()
-        now = datetime.now().astimezone().date()
-        self.manual_specs[name.casefold()] = manual_class(name, None, self.weekday.currentIndex(),
-            self.begins.time().toString('HH:mm'), self.ends.time().toString('HH:mm'),
-            now.isoformat(), (now+timedelta(weeks=16)).isoformat())
-        self.message.setText(f'Weekly time set for {name}.')
+        form = MeetingForm(self, [(name, None) for name in self.classes.values()])
+        if form.exec() == QDialog.DialogCode.Accepted:
+            self.manual_specs.append(form.series)
+            name = form.series['name']
+            count = len(form.series['meetings'])
+            self.message.setText(f'{name} · {count} meetings ready to add.')
 
     def connect_ai(self):
         self.owner.ensure_study().open_connections()
@@ -226,7 +224,7 @@ class SetupPage(QWidget):
                     by_name[normalized] = staged.add_subject(name)['id']
             previous = staged.data.setdefault('school_classes', [])
             imports = {row.get('import_key') for row in previous if row.get('import_key')}
-            for row in [*self.meetings, *self.manual_specs.values()]:
+            for row in [*self.meetings, *self.manual_specs]:
                 if row.get('import_key') not in imports:
                     series = deepcopy(row)
                     series['subject'] = by_name.get(row['name'][:80].casefold())

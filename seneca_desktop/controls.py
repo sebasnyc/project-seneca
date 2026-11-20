@@ -190,7 +190,8 @@ class PreferencesWindow(QDialog):
         self.usage_preview.setTextFormat(Qt.TextFormat.PlainText)
         self.usage_preview.setWordWrap(True)
         self.privacy.addWidget(self.usage_preview)
-        self.stop_usage = button(self.privacy, 'Stop and delete usage counts', self.stop_counts)
+        self.start_usage = button(self.privacy, 'Share anonymous usage counts', self.start_counts)
+        self.stop_usage = button(self.privacy, 'Stop and delete local usage counts', self.stop_counts)
         self.refresh_counts()
         self.privacy.addStretch()
 
@@ -221,13 +222,26 @@ class PreferencesWindow(QDialog):
             return
         payload = self.owner.usage.last()
         self.usage_preview.setText(json.dumps(payload, indent=2) if payload else 'No usage counts saved.')
+        from .usage import ENDPOINT
+        self.start_usage.setVisible(bool(ENDPOINT and self.owner.profile and not self.owner.usage.enabled))
         self.stop_usage.setEnabled(self.owner.usage.enabled)
+
+    def start_counts(self):
+        profile = self.owner.profile
+        if profile is not None:
+            profile.put('usage_opt_in', True)
+            if profile.flush():
+                self.owner.usage.record()
+                self.refresh_counts()
+            else:
+                profile.put('usage_opt_in', False)
+                self.usage_preview.setText('Could not save your choice. '+profile.message)
 
     def stop_counts(self):
         ok = self.owner.usage.delete()
         self.refresh_counts()
         if not ok:
-            self.usage_preview.setText('Usage counts are off. The local counts file could not be removed.')
+            self.usage_preview.setText('Sharing stopped, but Seneca could not save the change or remove the local counts file.')
 
     def go_to(self, title):
         for index in range(self.tabs.count()):

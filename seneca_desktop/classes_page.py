@@ -1,12 +1,12 @@
 """A student-facing home for persistent courses and original study workflows."""
 from datetime import datetime
 from copy import deepcopy
-from PySide6.QtCore import Qt,QDateTime
+from PySide6.QtCore import Qt,QDateTime,QSignalBlocker
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QComboBox,QPushButton,QTabWidget,QWidget,QPlainTextEdit,QListWidget,QListWidgetItem,QInputDialog,QMessageBox,QFileDialog,QDateTimeEdit,QSpinBox,QFormLayout,QDialogButtonBox,QCheckBox,QScrollArea,QLayout,QToolButton,QMenu,QLineEdit)
 from .ui.components import Toast, EmptyState, SecondaryButton, Sidebar, panel_layout
 from .strings import ADD_CLASS, NO_CLASSES, NO_TOPICS
 from .theme import PanelHeader, role, WORK_WINDOW, workspace_card
-from .workspace_core import MISSIONS,key,text
+from .workspace_core import key,text
 from .course_core import LEVELS,APPROACHES,make_revision,study_pack
 
 
@@ -59,7 +59,7 @@ class ClassesPage(QWidget):
         page = QWidget()
         layout = panel_layout(page, compact=True)
         section = {'Notes': 'Notes', 'Videos': 'Files', 'Practice': 'Practice',
-                   'Plan': 'Overview', 'Scratchpad': 'Overview', 'Glossary': 'Notes'}[title]
+                   'Plan': 'Practice', 'Scratchpad': 'Notes', 'Glossary': 'Notes'}[title]
         holder = self.section_pages[section]
         if title in {'Notes', 'Glossary', 'Scratchpad', 'Plan'}:
             label = {'Notes': 'Earlier class notes', 'Plan': 'Study plan'}.get(title, title)
@@ -106,7 +106,7 @@ class ClassesPage(QWidget):
         self.resume_class_button=self.button('Practice 5 problems',self.practice_five,actions)
         role(self.resume_class_button,'primary')
         layout.addLayout(actions)
-        for title, field in [('Last time','last_time'),('Due next','due_next'),('Study activity','class_activity')]:
+        for title, field in [('Last time','last_time'),('Due next','due_next')]:
             card, body = workspace_card(title)
             value = role(QLabel(),'reading')
             value.setTextFormat(Qt.TextFormat.PlainText)
@@ -118,7 +118,6 @@ class ClassesPage(QWidget):
         self.topic_list.setAccessibleName('Topics in this class')
         self.topic_list.setMaximumHeight(160)
         layout.addWidget(role(QLabel('Topics'), 'section'))
-        layout.addWidget(self.topic_list)
         row = QHBoxLayout()
         self.topic_input = QLineEdit()
         self.topic_input.setPlaceholderText('Topic name')
@@ -127,12 +126,20 @@ class ClassesPage(QWidget):
         self.topic_input.returnPressed.connect(self.add_inline_topic)
         row.addWidget(self.topic_input, 1)
         self.button('Add topic', self.add_inline_topic, row)
-        self.button('Rename', self.rename_inline_topic, row)
-        self.button('Delete', self.delete_inline_topic, row)
-        self.button('Move up', self.reorder_topic, row)
-        self.button('Needs work', self.mark_topic_for_review, row)
+        self.topic_menu = QToolButton()
+        self.topic_menu.setText('Topic actions')
+        self.topic_menu.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        menu = QMenu(self.topic_menu)
+        menu.addAction('Rename…', self.rename_inline_topic)
+        menu.addAction('Delete…', self.delete_inline_topic)
+        self.move_topic = menu.addAction('Move up', self.reorder_topic)
+        menu.addAction('Needs work', self.mark_topic_for_review)
+        self.topic_menu.setMenu(menu)
+        row.addWidget(self.topic_menu)
         layout.addLayout(row)
-        self.topic_list.currentItemChanged.connect(lambda item, _: self.topic_input.setText(item.data(Qt.ItemDataRole.UserRole+1) if item else ''))
+        layout.addWidget(self.topic_list)
+        self.topic_list.currentItemChanged.connect(self.refresh_topic_actions)
+        self.refresh_topic_actions()
         layout = self.section_pages['Files']
         self.documents = QListWidget()
         self.documents.setAccessibleName('Class snapshots')
@@ -298,33 +305,29 @@ class ClassesPage(QWidget):
                and (not topic or task.get('topic')==topic) and not task['done'] and not task.get('deadline_cancelled')]
         self.due_next.setText('\n'.join(f"{task['name']} · {datetime.fromisoformat(task['due']).astimezone():%b %d, %H:%M}"
                                         for task in due[:3]) or 'No open assignments.')
-        done, total = (0,0)
-        if record:
-            topic_records = [record] if topic else record.get('topics',[])
-            done = sum(len(t.get('done',[])) for t in topic_records)
-            total = len(topic_records) * len(MISSIONS)
-        from .strings import progress_text
-        self.class_activity.setText(progress_text(done, total))
-        self.class_activity.setVisible(bool(total))
         self.refresh_linked_notes()
 
     def refresh_topics(self):
         from .topic_status import topic_status
         previous = self.topic_list.currentItem()
         identity = previous.data(Qt.ItemDataRole.UserRole) if previous else None
-        self.topic_list.clear()
         subject = self.courses.currentData()
-        if not subject:
-            return
-        data = self.owner.workspace().data
-        for topic in self.owner.workspace().subject(subject)['topics']:
-            item = QListWidgetItem(topic['name'] + ' · ' + topic_status(data, topic['id']))
-            item.setData(Qt.ItemDataRole.UserRole, topic['id'])
-            item.setData(Qt.ItemDataRole.UserRole + 1, topic['name'])
-            self.topic_list.addItem(item)
-            if identity == topic['id']:
-                self.topic_list.setCurrentItem(item)
+        model = self.owner.workspace()
+        with QSignalBlocker(self.topic_list):
+            self.topic_list.clear()
+            for topic in model.subject(subject)['topics'] if subject else ():
+                item = QListWidgetItem(topic['name'] + ' · ' + topic_status(model.data, topic['id']))
+                item.setData(Qt.ItemDataRole.UserRole, topic['id'])
+                item.setData(Qt.ItemDataRole.UserRole + 1, topic['name'])
+                self.topic_list.addItem(item)
+                if identity == topic['id']:
+                    self.topic_list.setCurrentItem(item)
         self.topic_list.setVisible(bool(self.topic_list.count()))
+        self.refresh_topic_actions()
+
+    def refresh_topic_actions(self, *_):
+        self.topic_menu.setEnabled(self.topic_list.currentItem() is not None)
+        self.move_topic.setEnabled(self.topic_list.currentRow() > 0)
 
     def active_topic(self):
         item = self.topic_list.currentItem()
@@ -338,19 +341,22 @@ class ClassesPage(QWidget):
                 self.owner.save_workspace()
                 self.refresh_topics()
                 self.topic_input.clear()
+                self.topic_input.setFocus()
             except ValueError as error:
                 self.status.setText(str(error))
 
     def rename_inline_topic(self):
         subject, identity = self.active_topic()
         if identity:
-            try:
-                record = self.owner.workspace().topic(subject, identity)
-                record['name'] = text(self.topic_input.text(), 120)
-                self.owner.save_workspace()
-                self.refresh_topics()
-            except ValueError as error:
-                self.status.setText(str(error))
+            record = self.owner.workspace().topic(subject, identity)
+            name, ok = QInputDialog.getText(self, 'Rename topic', 'Topic name', text=record['name'])
+            if ok:
+                try:
+                    record['name'] = text(name, 120)
+                    self.owner.save_workspace()
+                    self.refresh_topics()
+                except ValueError as error:
+                    self.status.setText(str(error))
 
     def delete_inline_topic(self):
         subject, identity = self.active_topic()

@@ -24,7 +24,7 @@ class HomeWindow(QDialog):
         shell = QHBoxLayout(self)
         shell.setContentsMargins(SPACE, SPACE, SPACE, SPACE)
         shell.setSpacing(SPACE)
-        sidebar = Sidebar()
+        self.sidebar = sidebar = Sidebar()
         sidebar.setProperty('surface', 'home')
         nav = panel_layout(sidebar, compact=True)
         nav.addWidget(role(QLabel('Seneca'), 'homeWordmark'))
@@ -52,16 +52,18 @@ class HomeWindow(QDialog):
         column = QVBoxLayout(content)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(SPACE)
-        bar = QHBoxLayout()
+        self.header = QWidget()
+        bar = QHBoxLayout(self.header)
         bar.setContentsMargins(SPACE, 0, SPACE, 0)
         self.heading = role(QLabel(), 'title')
         bar.addWidget(self.heading, 1)
         self.focus = owner.ensure_study().focus
         bar.addWidget(self.focus)
         self.focus.show()
-        column.addLayout(bar)
+        column.addWidget(self.header)
 
         self.back_button = SecondaryButton('')
+        self.back_button.setAutoDefault(False)
         self.back_button.clicked.connect(self.back)
         self.back_button.hide()
         column.addWidget(self.back_button, 0, Qt.AlignmentFlag.AlignLeft)
@@ -69,6 +71,7 @@ class HomeWindow(QDialog):
         column.addWidget(self.pages, 1)
         shell.addWidget(content, 1)
         self.section = 'Today'
+        self.setup_active = False
 
         self.save_timer = QTimer(self)
         self.save_timer.setSingleShot(True)
@@ -85,17 +88,34 @@ class HomeWindow(QDialog):
         self.streak.setVisible(bool(days))
 
     def show_page(self, section, widget, *, detail=None):
+        setup = getattr(self.owner, 'setup', None)
+        if self.setup_active and setup is not None and widget is not setup:
+            restore_window(self)
+            return
+        self.setup_active = widget is setup
+        self.sidebar.setVisible(not self.setup_active)
+        self.header.setVisible(not self.setup_active)
         self.section = section
         self.navigation[section].setChecked(True)
         self.heading.setText(detail or section)
         self.back_button.setText(f'Back to {section}')
-        self.back_button.setVisible(detail is not None)
+        self.back_button.setVisible(detail is not None and not self.setup_active)
         if self.pages.indexOf(widget) < 0:
             self.pages.addWidget(widget)
         self.pages.setCurrentWidget(widget)
         widget.show()
         screen = QGuiApplication.screenAt(self.frameGeometry().center()) if getattr(self,'_opened_from_seneca',False) else None
         restore_window(self, screen=screen)
+
+    def keyPressEvent(self, event):
+        if self.setup_active and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            # A QDialog otherwise forwards Return to its default button.
+            focused = self.focusWidget()
+            if focused is not None and focused.isVisible() and focused.inherits('QPushButton'):
+                focused.click()
+            event.accept()
+            return
+        super().keyPressEvent(event)
 
     def back(self):
         self.owner.open_home(self.section)

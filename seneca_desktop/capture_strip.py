@@ -1,4 +1,4 @@
-"""An explicit, local capture strip with inline filing and undo."""
+"""An explicit, local capture strip and dismissible save receipt."""
 from base64 import b64encode
 from datetime import datetime
 from pathlib import Path
@@ -11,6 +11,7 @@ from .brain_core import has_title, stamp
 from .capture_core import (IMAGE_BYTES, IMAGE_DIMENSION, capture_image_bytes,
                            capture_subject, note_from_capture)
 from .screen_context import RegionPreview
+from .geometry import Rect, clamp_position
 from .theme import role
 from .ui.components import Toast, panel_layout
 
@@ -85,6 +86,7 @@ class CaptureStrip(QDialog):
         self.last = None
         self.screen_pending = False
         self.ocr_job = None
+        self.screen = None
         self.setWindowTitle('Seneca · Capture')
         layout = panel_layout(self, compact=True)
         self.field = QLineEdit()
@@ -94,17 +96,20 @@ class CaptureStrip(QDialog):
         self.field.returnPressed.connect(self.capture_line)
         layout.addWidget(self.field)
 
-        row = QHBoxLayout()
-        for label, action in [('Save line', self.capture_line), ('Selection', self.capture_selection),
-                              ('Clipboard', self.capture_clipboard), ('Screenshot region', self.capture_region),
-                              ('Photo/file', self.capture_file)]:
-            button = QPushButton(label)
-            button.setAutoDefault(False)
-            button.clicked.connect(action)
-            row.addWidget(button)
-            if label == 'Save line':
-                role(button, 'primary')
-        layout.addLayout(row)
+        for actions in (
+            [('Save line', self.capture_line), ('Selection', self.capture_selection), ('Clipboard', self.capture_clipboard)],
+            [('Screenshot region', self.capture_region), ('Photo/file', self.capture_file)],
+        ):
+            row = QHBoxLayout()
+            for label, action in actions:
+                button = QPushButton(label)
+                button.setAutoDefault(False)
+                button.clicked.connect(action)
+                row.addWidget(button)
+                if label == 'Save line':
+                    role(button, 'primary')
+            row.addStretch()
+            layout.addLayout(row)
 
         self.preview = CaptureRegion(self.save_region, self.clear_region)
         self.preview.hide()
@@ -116,7 +121,28 @@ class CaptureStrip(QDialog):
 
         self.status = Toast('')
         layout.addWidget(self.status)
+        flags = Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint
+        self.receipt = QDialog(owner, flags)
+        self.receipt.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        self.receipt.setWindowTitle('Capture saved')
+        receipt_layout = panel_layout(self.receipt, compact=True)
+        heading = QHBoxLayout()
+        self.receipt_status = role(QLabel(), 'reading')
+        self.receipt_status.setTextFormat(Qt.TextFormat.PlainText)
+        self.receipt_status.setWordWrap(True)
+        self.receipt_status.setMaximumWidth(240)
+        heading.addWidget(self.receipt_status, 1)
+        close = QPushButton('×')
+        close.setAccessibleName('Dismiss capture receipt')
+        close.clicked.connect(self.receipt.hide)
+        heading.addWidget(close)
+        receipt_layout.addLayout(heading)
+        self.receipt_timer = QTimer(self)
+        self.receipt_timer.setSingleShot(True)
+        self.receipt_timer.timeout.connect(self.expire_receipt)
         self.move_to = QComboBox()
+        self.move_to.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.move_to.setMinimumContentsLength(10)
         self.move_to.setAccessibleName('Move last capture to class')
         row = QHBoxLayout()
         row.addWidget(self.move_to, 1)
@@ -129,27 +155,41 @@ class CaptureStrip(QDialog):
         self.open_button = QPushButton('Open note')
         self.open_button.clicked.connect(self.open_note)
         row.addWidget(self.open_button)
-        layout.addLayout(row)
-        self.show_receipt(False)
+        receipt_layout.addLayout(row)
 
     @property
     def data(self):
         return self.owner.workspace().data
 
-    def show_receipt(self, visible):
-        for widget in (self.move_to, self.move_button, self.undo_button, self.open_button):
-            widget.setVisible(visible)
+    def fit_to_screen(self, widget, point):
+        screen = self.screen if self.screen in QGuiApplication.screens() else QGuiApplication.screenAt(point)
+        screen = screen or QGuiApplication.primaryScreen()
+        if screen is not None:
+            work = screen.availableGeometry()
+            area = Rect(work.left(), work.top(), work.width(), work.height())
+            frame = widget.frameGeometry()
+            widget.move(*clamp_position(point.x(), point.y(), frame.width(), frame.height(), area))
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if self.isVisible():
+            QTimer.singleShot(0, lambda: self.fit_to_screen(self, self.frameGeometry().topLeft()))
+
+    def expire_receipt(self):
+        if self.receipt.underMouse() or self.receipt.isActiveWindow() or self.move_to.view().isVisible():
+            self.receipt_timer.start(3000)
+        else:
+            self.receipt.hide()
 
     def open_at_cursor(self, selection):
+        self.receipt.hide()
         self.selection = selection
-        self.screen = QGuiApplication.screenAt(QCursor.pos()) or QGuiApplication.primaryScreen()
-        if self.screen is not None:
-            work = self.screen.availableGeometry()
-            self.adjustSize()
-            cursor = QCursor.pos()
-            self.move(max(work.left(), min(cursor.x()+10, work.right()-self.width())),
-                      max(work.top(), min(cursor.y()+10, work.bottom()-self.height())))
+        cursor = QCursor.pos()
+        self.screen = QGuiApplication.screenAt(cursor) or QGuiApplication.primaryScreen()
+        self.status.setText('')
+        self.adjustSize()
         self.show()
+        self.fit_to_screen(self, cursor)
         self.raise_()
         self.activateWindow()
         self.field.setFocus()
@@ -237,6 +277,7 @@ class CaptureStrip(QDialog):
         work = self.screen.availableGeometry()
         self.resize(min(860, work.width()-24), min(650, work.height()-95))
         self.move(work.center().x()-self.width()//2, work.top()+min(65, work.height()//10))
+        self.fit_to_screen(self, self.frameGeometry().topLeft())
         self.preview.setFocus()
         self.status.setText('Drag over the part to save. Esc cancels.')
 
@@ -260,7 +301,7 @@ class CaptureStrip(QDialog):
         self.owner.profile.put('workspace', self.data)
         if self.owner.profile.flush():
             return True
-        self.status.setText('Couldn’t save. ' + self.owner.profile.message)
+        self.set_status('Couldn’t save. ' + self.owner.profile.message)
         return False
 
     def save(self, *, text='', image=None):
@@ -286,9 +327,13 @@ class CaptureStrip(QDialog):
         self.owner.usage.record('captures')
         self.field.clear()
         self.selection = ''
-        self.show_receipt(True)
+        anchor = self.frameGeometry().topLeft()
+        self.hide()
         self.refresh_receipt(note)
-        self.adjustSize()
+        self.receipt.adjustSize()
+        self.fit_to_screen(self.receipt, anchor)
+        self.receipt.show()
+        self.receipt_timer.start(10000)
         if image:
             self.scan_text(note, image)
 
@@ -340,11 +385,21 @@ class CaptureStrip(QDialog):
         for course in self.data['subjects']:
             self.move_to.addItem(course['name'], course['id'])
         self.move_to.setCurrentIndex(max(0, self.move_to.findData(note.get('subject'))))
-        self.status.setText(message+' to '+('Inbox' if note.get('subject') is None else self.move_to.currentText())+'.')
+        self.receipt_status.setText(message+' to '+('Inbox' if note.get('subject') is None else self.move_to.currentText()))
+        if self.receipt.isVisible():
+            self.receipt.adjustSize()
+            self.fit_to_screen(self.receipt, self.receipt.frameGeometry().topLeft())
         if self.owner.brain and self.owner.brain.isVisible():
             self.owner.brain.refresh_list()
         if self.owner.today and self.owner.today.isVisible():
             self.owner.today.refresh()
+
+    def set_status(self, message):
+        label = self.receipt_status if self.receipt.isVisible() else self.status
+        label.setText(message)
+        if self.receipt.isVisible():
+            self.receipt.adjustSize()
+            self.fit_to_screen(self.receipt, self.receipt.frameGeometry().topLeft())
 
     def last_note(self):
         note = next((note for note in self.data.get('brain_notes', []) if self.last and note['id'] == self.last['id']), None)
@@ -359,7 +414,7 @@ class CaptureStrip(QDialog):
             return
         if any(other is not note and other.get('subject') == subject and has_title(other, note['title'])
                for other in self.data['brain_notes']):
-            self.status.setText('A note in that class already has this title. Use Open note to rename it first.')
+            self.set_status('A note in that class already has this title. Use Open note to rename it first.')
             return
         previous = note.copy()
         note.update(subject=subject, topic=None, updated_at=stamp())
@@ -377,7 +432,7 @@ class CaptureStrip(QDialog):
         identity = note['id']
         if (note != self.last or identity in self.data.get('brain_note_drafts', {})
                 or any(identity in (link['from_id'], link['to_id']) for link in self.data.get('knowledge_links', []))):
-            self.status.setText('This capture has changed. Open it to review the note.')
+            self.set_status('This capture has changed. Open it to review the note.')
             return
         notes = self.data['brain_notes']
         index = notes.index(note)
@@ -386,8 +441,7 @@ class CaptureStrip(QDialog):
             notes.insert(index, note)
             return
         self.last = None
-        self.show_receipt(False)
-        self.status.setText('Capture undone.')
+        self.receipt.hide()
         if self.owner.brain and self.owner.brain.isVisible():
             self.owner.brain.refresh_list()
         if self.owner.today and self.owner.today.isVisible():
@@ -405,5 +459,5 @@ class CaptureStrip(QDialog):
         self.screen_pending = False
         self.clear_region()
         self.last = None
-        self.show_receipt(False)
+        self.receipt.hide()
         super().closeEvent(event)

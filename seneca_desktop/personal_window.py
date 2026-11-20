@@ -1,5 +1,5 @@
 """Small local personal touches and optional effort milestones."""
-from PySide6.QtWidgets import QDialog,QVBoxLayout,QLabel,QComboBox,QCheckBox,QPushButton
+from PySide6.QtWidgets import QWidget,QVBoxLayout,QLabel,QComboBox,QCheckBox,QPushButton
 from PySide6.QtCore import Qt
 from .theme import PanelHeader
 from .brain_core import ACCENTS
@@ -15,9 +15,9 @@ def milestones(data,known=()):
     return earned
 
 
-class PersonalWindow(QDialog):
+class PersonalWindow(QWidget):
     def __init__(self,owner):
-        super().__init__(owner);self.owner=owner;self.setWindowTitle('Seneca · Personal touches');self.resize(470,530);layout=QVBoxLayout(self);layout.addWidget(PanelHeader('A companion of your own','Personal touches','Small choices. A little encouragement.'))
+        super().__init__(owner);self.owner=owner;layout=QVBoxLayout(self);layout.addWidget(PanelHeader('A companion of your own','Personal touches','Small choices. A little encouragement.'))
         pref=owner.profile.data.get('personal_touches',{}) if owner.profile else {};layout.addWidget(QLabel('Accent · ivory and antique gold stay part of Seneca’s design'))
         self.accent=QComboBox();self.accent.addItems(ACCENTS);self.accent.setCurrentText(pref.get('accent','Moon cyan'));layout.addWidget(self.accent)
         layout.addWidget(QLabel('Favorite resting pose'));self.pose=QComboBox()
@@ -31,4 +31,4 @@ class PersonalWindow(QDialog):
     def save(self):
         old=self.owner.profile.data.get('personal_touches',{}) if self.owner.profile else {};value={'accent':self.accent.currentText(),'pose':self.pose.currentData(),'rewards':self.rewards.isChecked(),'earned':list(dict.fromkeys(old.get('earned',[])+milestones(self.owner.workspace().data)))}
         if self.owner.profile:self.owner.profile.put('personal_touches',value)
-        self.owner.apply_personal_touches(value);self.accept()
+        self.owner.apply_personal_touches(value);self.owner.open_today()

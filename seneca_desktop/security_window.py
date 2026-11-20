@@ -1,12 +1,12 @@
 """Original local-check terminal. No shell passthrough or model-driven actions."""
 import json,threading
 from PySide6.QtCore import Qt,QObject,QProcess,QTimer,Signal
-from PySide6.QtWidgets import QDialog,QVBoxLayout,QHBoxLayout,QLabel,QPlainTextEdit,QLineEdit,QPushButton,QFileDialog,QMessageBox,QApplication
+from PySide6.QtWidgets import QWidget,QVBoxLayout,QHBoxLayout,QLabel,QPlainTextEdit,QLineEdit,QPushButton,QFileDialog,QMessageBox,QApplication
 from .ui.components import role
 from .security_core import SCRIPTS,hash_plan,hash_file
 from .windows_tools import powershell
 from .tool_files import ToolCancelled
-from .theme import PanelHeader, WORK_WINDOW
+from .theme import PanelHeader
 
 
 class SecurityRunner(QObject):
@@ -69,9 +69,9 @@ class SecurityRunner(QObject):
         if process:process.kill();process.deleteLater()
 
 
-class SecurityWindow(QDialog):
+class SecurityWindow(QWidget):
     def __init__(self,owner):
-        super().__init__(owner,WORK_WINDOW);self.setWindowTitle('Seneca · Security terminal');self.resize(760,670);self.setMinimumSize(530,450)
+        super().__init__(owner)
         self.runner=SecurityRunner(self);self.token=None
         self.runner.result.connect(self.receive);self.runner.error.connect(self.failure)
         layout=QVBoxLayout(self);layout.addWidget(PanelHeader('Local device checks','Security','Know what your device reports.'))
@@ -84,7 +84,7 @@ class SecurityWindow(QDialog):
         run=QPushButton('Run');run.clicked.connect(self.submit);row.addWidget(run);layout.addLayout(row)
         row=QHBoxLayout();stop=QPushButton('Stop check');stop.clicked.connect(self.cancel);row.addWidget(stop)
         copy=QPushButton('Copy visible results');copy.clicked.connect(lambda:QApplication.clipboard().setText(self.output.toPlainText()));row.addWidget(copy)
-        close=QPushButton('Back');close.clicked.connect(self.close);row.addWidget(close);layout.addLayout(row)
+        layout.addLayout(row)
         self.run('help')
     @property
     def busy(self):return self.runner.busy
@@ -115,5 +115,5 @@ class SecurityWindow(QDialog):
         if token!=self.token:return
         self.token=None;self.output.appendPlainText(message)
     def cancel(self):self.runner.cancel();self.token=None;self.output.appendPlainText('Check cancelled. Results stay local.')
-    def closeEvent(self,event):self.runner.cancel();self.token=None;event.accept()
+    def hideEvent(self,event):self.runner.cancel();self.token=None;super().hideEvent(event)
     def reject(self):self.runner.cancel();self.token=None;super().reject()

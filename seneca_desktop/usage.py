@@ -36,8 +36,7 @@ class Usage:
     def __init__(self, owner):
         self.owner = owner
         self.network = None
-        self.offered = None
-        self.attempted = None
+        self.timer = None
 
     @property
     def enabled(self):
@@ -46,7 +45,7 @@ class Usage:
     def path(self):
         return self.owner.profile.file.root / 'usage-counts.json'
 
-    def last(self):
+    def saved(self):
         if not self.enabled:
             return {}
         try:
@@ -54,10 +53,14 @@ class Usage:
             if not path.is_symlink() and path.stat().st_size <= 4096:
                 saved = json.loads(path.read_text(encoding='utf-8'))
                 if isinstance(saved, dict):
-                    return self.payload(saved.get('day', ''), saved)
+                    return saved
         except (OSError, ValueError):
             pass
         return {}
+
+    def last(self):
+        saved = self.saved()
+        return self.payload(saved.get('day', ''), saved) if saved else {}
 
     def payload(self, day, counts):
         result = {'day': day if isinstance(day, str) and len(day) == 10 else '',
@@ -72,18 +75,31 @@ class Usage:
         if not self.enabled:
             return
         now = datetime.now().astimezone().date().isoformat()
-        last = self.last()
-        if last and last['day'] != now:
-            self.post(last)
-        counts = Counter(last if last.get('day') == now else {})
+        saved = self.saved()
+        current = saved.get('day') == now
+        if saved and not current:
+            self.flush()
+        counts = Counter(saved if current else {})
         if field in COUNTS | NUDGE_COUNTS and type(amount) is int and 0 < amount <= 1000:
             counts[field] = min(100000, counts[field]+amount)
         payload = self.payload(now, counts)
+        if current and isinstance(saved.get('sent'), dict):
+            payload['sent'] = saved['sent']
+        if self.write(payload) and ENDPOINT and not self.network:
+            from PySide6.QtCore import QTimer
+            if self.timer is None:
+                self.timer = QTimer(self.owner)
+                self.timer.setSingleShot(True)
+                self.timer.timeout.connect(self.flush)
+            if not self.timer.isActive():
+                self.timer.start(30_000)
+
+    def write(self, payload):
         path = self.path()
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
             if path.is_symlink():
-                return
+                return False
             handle, temporary = tempfile.mkstemp(prefix='.usage-', dir=path.parent)
             try:
                 with os.fdopen(handle, 'w', encoding='utf-8') as stream:
@@ -92,25 +108,39 @@ class Usage:
             finally:
                 Path(temporary).unlink(missing_ok=True)
         except OSError:
-            return
-
-    def post(self, payload):
-        if not ENDPOINT:
-            return True
-        if self.offered == payload['day']:
-            return True
-        if self.network or self.attempted == payload['day']:
             return False
-        from PySide6.QtCore import QTimer, QUrl, QByteArray
+        return True
+
+    def flush(self, on_finished=None):
+        if not self.enabled or not ENDPOINT or self.network:
+            return False
+        saved = self.saved()
+        if not saved:
+            return False
+        payload = self.payload(saved.get('day'), saved)
+        if not payload['day']:
+            return False
+        sent = saved.get('sent', {})
+        sent = sent if isinstance(sent, dict) else {}
+        delta = {}
+        for field in {'days_active'} | COUNTS | NUDGE_COUNTS:
+            value = sent.get(field, 0)
+            already_sent = value if type(value) is int and 0 <= value <= 100000 else 0
+            if payload.get(field, 0) > already_sent:
+                delta[field] = payload[field] - already_sent
+        if not delta:
+            return False
+        from PySide6.QtCore import QUrl, QByteArray
         from PySide6.QtNetwork import QNetworkAccessManager, QNetworkRequest, QNetworkReply
-        self.attempted = payload['day']
         manager = QNetworkAccessManager(self.owner)
         request = QNetworkRequest(QUrl(ENDPOINT))
         request.setHeader(QNetworkRequest.KnownHeaders.ContentTypeHeader, 'application/json')
         request.setAttribute(QNetworkRequest.Attribute.RedirectPolicyAttribute,
                              QNetworkRequest.RedirectPolicy.ManualRedirectPolicy)
-        request.setTransferTimeout(10000)
-        reply = manager.post(request, QByteArray(json.dumps({key: value for key, value in payload.items() if key != 'day'}, separators=(',', ':')).encode()))
+        request.setRawHeader(b'X-Seneca-Counts', b'aggregate-v1')
+        request.setTransferTimeout(1800 if on_finished else 10000)
+        report = {**delta, 'app_version': payload['app_version'], 'os': payload['os']}
+        reply = manager.post(request, QByteArray(json.dumps(report, separators=(',', ':')).encode()))
         self.network = (manager, reply)
 
         def finished():
@@ -120,11 +150,15 @@ class Usage:
             reply.deleteLater()
             manager.deleteLater()
             if success and self.enabled:
-                self.offered = payload['day']
-                QTimer.singleShot(0, self.record)
+                current = self.saved()
+                if current.get('day') == payload['day']:
+                    current['sent'] = {**sent, **{field: payload[field] for field in delta}}
+                    self.write(current)
+            if on_finished:
+                on_finished()
 
         reply.finished.connect(finished)
-        return False
+        return True
 
     def record_crashes(self):
         recorder = self.owner.crash_recorder
@@ -146,10 +180,13 @@ class Usage:
             return
         self.owner.profile.put('usage_opt_in', False)
         self.owner.profile.data.pop('counted_crash_reports', None)
+        saved = self.owner.profile.flush()
+        if self.timer:
+            self.timer.stop()
         if self.network:
             self.network[1].abort()
         try:
             self.path().unlink(missing_ok=True)
         except OSError:
             return False
-        return True
+        return saved

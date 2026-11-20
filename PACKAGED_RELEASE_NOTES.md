@@ -1,14 +1,14 @@
-# Seneca 0.15.0
+# Seneca 0.15.1-beta.1
 
-- Home brings Today, Classes, Chat and Calendar into one window.
-- The companion shows a small study suggestion indicator and answers in an anchored bubble.
-- Save typed lines, clipboard items, photos and screen regions into classes. Practice misses and marked replies come back in review.
-- Set up classes and nudge preferences in Home. See a streak and locally calculated study recaps.
-- Installed Windows copies can update in Seneca. On Mac, Settings → Updates verifies the ZIP for your processor before you replace the app.
+- Setup has five full-page steps. Enter continues from your name and adds class names on the next step.
+- Schedule a class from setup or Calendar. Choose all its meeting days, enter times as hours and minutes, and adjust the suggested term end.
+- Captured today shows your words or an image thumbnail. Saving closes the capture editor and shows a receipt with Undo, Move and Open note.
+- Seneca’s speech bubble points toward the companion. Morning suggestions stay in the morning, and new profiles keep Seneca quiet during scheduled classes.
+- Add topics without losing your place. Topic actions require a selection, and Calendar keeps scheduling and study-block suggestions beside the timetable.
+- Local study tools, device checks, the document workspace, study rooms, appearance, quick actions and the weekly summary use pages inside Home.
 
-## Known issues
+## Beta status
 
-- The tutor displays complete provider responses in the bubble. Keys and cloud request review use the existing connection.
-- Windows binaries are unsigned. Mac builds are ad hoc signed and need manual replacement. They are not notarized.
-- Physical hotkeys, macOS screen recording permissions and provider hardware still need target-device acceptance.
-- The Windows portable ZIP is above the 150 MB target. Full assistive-technology acceptance and removal of legacy support windows are pending.
+- Windows 11 hands-on testing remains pending. The Windows installer is unsigned. Mac builds are ad hoc signed and not notarized.
+- Usage counts are opt-in. The beta fixture endpoint is private, so distributed builds without an intake URL only store opted-in counts locally.
+- The build produces a compact 7z portable archive as well as the standard ZIP. Windows 11 24H2 or 7-Zip can extract the compact archive.
