@@ -65,7 +65,7 @@ if mac:
     from seneca_desktop import __version__
     app = BUNDLE(coll, name='Seneca.app', icon=str(base/'installer/Seneca.icns'),
         bundle_identifier='org.senecaproject.Seneca',
-        info_plist={'CFBundleShortVersionString':__version__.split('-')[0], 'CFBundleVersion':'0.16.2',
+        info_plist={'CFBundleShortVersionString':__version__.split('-')[0], 'CFBundleVersion':'0.16.3',
             'SenecaReleaseVersion':__version__,
             'NSHighResolutionCapable':True, 'LSMinimumSystemVersion':'14.0',
             'NSMicrophoneUsageDescription':'Seneca records only while you hold the microphone button. You review recordings before transcription.',

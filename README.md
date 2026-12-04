@@ -1,4 +1,4 @@
-# Project Seneca — Student Prototype 0.16.2
+# Project Seneca — Student Prototype 0.16.3
 
 An original student-first desktop companion.
 
@@ -31,6 +31,12 @@ Installed Windows copies check for updates shortly after launch and every six ho
 ## Home
 
 Today shows my next step and today's classes, study blocks, and deadlines. Classes puts the overview, notes, files, assignments, and practice together. Linked notebook notes appear inside their class. Chat keeps the full conversation, class picker, and attached sources together. Calendar shows the week and lets me click an empty slot to schedule class or study time.
+
+## Opportunities
+
+Opportunities is a fifth Home destination for internships, jobs, research projects and scholarships. **My applications** keeps each one with its organization, link, deadline, status, notes, and a seven-step checklist written for its kind. **Add deadline to Calendar** creates one assignment due at 9:00 AM on the deadline day. **Ask Seneca for help** opens a separate, unsent Chat draft in the Opportunity guide mode; I paste the posting's requirements and Send through the usual reviewed flow. The saved link is never added to that draft.
+
+**Find** builds a search for a fixed list of sites (DuckDuckGo, Indeed, USAJOBS, NSF REU, Pathways to Science, CareerOneStop, Federal Student Aid), shows the exact address, and opens it in my browser only when I click **Search in browser**. Seneca does not fetch, read or rank results. The sites are US-focused. Opportunities are saved in the protected workspace and included in backups.
 
 I can use Ctrl+K to find local actions and Ctrl+Comma to open Settings. Settings groups companion, AI and voice, and privacy and backup. Help & About contains updates and diagnostics.
 

@@ -52,7 +52,7 @@ class CompanionWindow(QWidget):
         self.local_search=None;self.weekly=None;self.comfort=None;self.preferences=None;self.about=None;self.brain=None;self.school=None;self.personal=None;self.class_quiet=False
         from .perching import TaskbarReader
         self.taskbar_reader=TaskbarReader()
-        self.today=None;self.syllabus=None;self.backups=None;self.global_help=None;self.teach=None;self.learning=None;self.group=None;self.pilot=None
+        self.today=None;self.opportunities=None;self.syllabus=None;self.backups=None;self.global_help=None;self.teach=None;self.learning=None;self.group=None;self.pilot=None
         self.home=None;self.quick=None;self.capture_strip=None;self.workspace_view=None;self.workspace_model=None;self.security=None;self.setup=None;self.focus_task=None;self.focus_context=None;self.setup_prompted=False
         self._restoring_profile=True
         self.ready = False
@@ -198,6 +198,7 @@ class CompanionWindow(QWidget):
     def save_all(self):
         if self.learning:self.learning.refresh_clock();self.learning.save_session()
         if self.brain:self.brain.save()
+        if self.opportunities:self.opportunities.commit(quiet=True)
         self.persist_preferences()
         self.save_workspace()
         if self.study:self.study.persist()
@@ -232,6 +233,7 @@ class CompanionWindow(QWidget):
         self.menu.addAction('Open chat',self.open_study)
         self.menu.addAction('Classes',self.open_courses)
         self.menu.addAction('Calendar',self.open_school)
+        self.menu.addAction('Opportunities',self.open_opportunities)
         self.menu.addAction('Ask Seneca',self.open_quick_chat)
         self.menu.addAction('Settings',self.open_preferences)
         self.menu.addSeparator()
@@ -289,6 +291,8 @@ class CompanionWindow(QWidget):
             self.open_study()
         elif section == 'Calendar':
             self.open_school()
+        elif section == 'Opportunities':
+            self.open_opportunities()
         else:
             self.open_today()
 
@@ -296,6 +300,12 @@ class CompanionWindow(QWidget):
         from .today_page import TodayPage
         if self.today is None:self.today=TodayPage(self)
         self.home_window().show_page('Today', self.today)
+
+    def open_opportunities(self):
+        from .opportunity_page import OpportunitiesPage
+        if self.opportunities is None:self.opportunities=OpportunitiesPage(self)
+        self.opportunities.refresh()
+        self.home_window().show_page('Opportunities', self.opportunities)
 
     def open_teach(self):
         from .teach_window import TeachWindow

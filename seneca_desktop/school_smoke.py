@@ -436,7 +436,7 @@ class SchoolSmoke(QObject):
                 assert w.course_view.tabs.tabText(w.course_view.tabs.currentIndex())=='Notes'
                 assert brain.title.text()==b['title']
                 assert home.grab().save(str(self.output.with_name(self.output.stem+'-home-notes.png')))
-                self.mark('all four destinations reuse one Home; linked notes are visible inside their class')
+                self.mark('all Home destinations reuse one Home; linked notes are visible inside their class')
                 assert all(not page.isWindow() for page in (w.today, w.course_view, w.study, school, brain))
                 w.open_quick_chat()
                 assert w.quick.isWindow()

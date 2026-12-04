@@ -22,6 +22,7 @@ REQUIRED.update({'docs/SECOND_BRAIN.md', 'THIRD_PARTY_LICENSES/Notebook-Web-LICE
                  'seneca_desktop/notebook_sync.py', 'seneca_desktop/constellation.py',
                  'seneca_desktop/web/notebook/index.html', 'seneca_desktop/web/notebook/notebook.js',
                  'seneca_desktop/web/notebook/notebook.css'})
+REQUIRED.update({'seneca_desktop/opportunity_core.py', 'seneca_desktop/opportunity_page.py'})
 SKIP={'.venv','node_modules','__pycache__','.git','build','dist'}
 MANIFEST='RELEASE_MANIFEST.json'
 
