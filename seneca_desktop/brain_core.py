@@ -1,23 +1,39 @@
 """Original local linked-note, graph and JSON Canvas domain. No network or AI."""
-import json,re,math
+import json,re,math,posixpath
+from functools import lru_cache
+from urllib.parse import unquote
 from copy import deepcopy
 from datetime import datetime,timezone
 from .workspace_core import key,text
 
-LINK=re.compile(r'\[\[([^\[\]\n]{1,120})\]\]')
+LINK=re.compile(r'(?<!!)(?<!\\)\[\[([^\[\]\n]{1,640})\]\]')
 ACCENTS={'Solar gold':0xcfa451,'Moon cyan':0x77d7cc,'Pearl':0xe9dfc2}
+
+
+@lru_cache(maxsize=512)
+def note_links(body):
+    # Obsidian also supports ordinary relative Markdown links. Neither format
+    # treats attachment embeds or code examples as relationships.
+    from .notebook_core import CODE_RANGES
+    visible = CODE_RANGES.sub('', body)
+    wiki = LINK.findall(visible)
+    relative = re.findall(r'(?<!!)\[[^\]\n]*\]\(<?([^<>\n)]+?\.md(?:#[^>\n)]*)?)>?\)', visible, re.I)
+    return tuple(dict.fromkeys(wiki + [unquote(value) for value in relative if ':' not in value]))
 
 
 def stamp():return datetime.now(timezone.utc).isoformat()
 
 
-def new_note(data,title,body='',subject=None,topic=None,tags=(),source_ids=(),origin='student'):
+def new_note(data,title,body='',subject=None,topic=None,tags=(),source_ids=(),origin='student',*,folder=''):
+    from .notebook_core import BODY_LIMIT,NOTE_LIMIT,folder_path
     title=text(title,120)
-    if len(data.get('brain_notes',[]))>=1000:raise ValueError('The notebook reached its 1,000-note limit.')
-    if any(has_title(n,title) and n.get('subject')==subject for n in data.get('brain_notes',[])):
-        raise ValueError('That title is already used by a note or link in this course.')
-    if not isinstance(body,str) or len(body)>40000:raise ValueError('Use a note up to 40,000 characters.')
+    folder=folder_path(folder)
+    if len(data.get('brain_notes',[]))>=NOTE_LIMIT:raise ValueError(f'The notebook reached its {NOTE_LIMIT:,}-note limit.')
+    if any(has_title(n,title) and n.get('subject')==subject and n.get('folder','')==folder for n in data.get('brain_notes',[])):
+        raise ValueError('That title is already used by a note or link in this folder and course.')
+    if not isinstance(body,str) or len(body)>BODY_LIMIT:raise ValueError('Use a note up to 40,000 characters.')
     now=stamp();note={'id':key(),'title':title,'body':body,'subject':subject,'topic':topic,'tags':clean_tags(tags),'source_ids':list(source_ids),'created_at':now,'updated_at':now,'origin':origin,'original':{'title':title,'body':body,'when':now},'revisions':[],'interpretations':[]}
+    if folder:note['folder']=folder
     data.setdefault('brain_notes',[]).append(note);return note
 
 
@@ -27,6 +43,8 @@ def clean_tags(values):
 
 
 def old_titles(note):
+    if note.get('conflict_of'):
+        return note.get('aliases',[])
     return list(dict.fromkeys([note.get('original',{}).get('title',note['title'])]
                               +[r['title'] for r in note.get('revisions',[])]
                               +note.get('aliases',[])))
@@ -37,62 +55,85 @@ def has_title(note,title):
     return any(value.casefold()==wanted for value in [note['title']]+old_titles(note))
 
 
-def update_note(data,note,title,body,tags):
+def update_note(data,note,title,body,tags,*,folder=None):
+    from .notebook_core import BODY_LIMIT,folder_path
+    before=note.get('folder','')
+    folder=before if folder is None else folder_path(folder)
     title=text(title,120)
     tags=clean_tags(tags)
-    if not isinstance(body,str) or len(body)>40000:
+    if not isinstance(body,str) or len(body)>BODY_LIMIT:
         raise ValueError('Use a note up to 40,000 characters.')
-    if (title,body,tags)==(note['title'],note['body'],note.get('tags',[])):
+    if (title,body,tags,folder)==(note['title'],note['body'],note.get('tags',[]),before):
         return False
-    if title!=note['title'] and any(n['id']!=note['id'] and has_title(n,title) and n.get('subject')==note.get('subject')
+    if (title!=note['title'] or folder!=before) and any(n['id']!=note['id'] and has_title(n,title) and n.get('subject')==note.get('subject') and n.get('folder','')==folder
                                    for n in data.get('brain_notes',[])):
         raise ValueError('That title is already used by a note or link in this course.')
+    if before and (folder != before or title.casefold() != note['title'].casefold()):
+        old_path = before + '/' + note['title']
+        note['link_paths'] = list(dict.fromkeys(note.get('link_paths', []) + [old_path]))[-80:]
     if title.casefold()!=note['title'].casefold():
         note['aliases']=list(dict.fromkeys(note.get('aliases',[])+[note['title']]))[-80:]
     note.setdefault('revisions',[]).append({'title':note['title'],'body':note['body'],'when':note['updated_at']})
     note['revisions']=note['revisions'][-19:]
     note.update(title=title,body=body,tags=tags,updated_at=stamp())
+    if folder:note['folder']=folder
+    else:note.pop('folder',None)
     return True
 
 
 def link_index(notes):
     from collections import defaultdict
+    from .notebook_core import note_path
     direct=defaultdict(list)
     historical=defaultdict(list)
     for note in notes:
         direct[note['title'].casefold()].append(note)
+        if note.get('folder'):
+            direct[note_path(note).casefold()].append(note)
+        for path in note.get('link_paths', []):
+            historical[path.casefold()].append(note)
         for title in old_titles(note):
             if title.casefold()!=note['title'].casefold():
                 historical[title.casefold()].append(note)
+                if note.get('folder'):
+                    historical[(note['folder']+'/'+title).casefold()].append(note)
     return direct,historical
 
 
-def resolve_link(notes,title,subject=None,*,index=None):
-    wanted=title.strip().casefold()
+def resolve_link(notes,title,subject=None,*,index=None,folder=None):
+    destination=title.split('|',1)[0].split('#',1)[0].strip().replace('\\','/').casefold()
+    if not destination:
+        return None
+    wanted=destination.removesuffix('.md').removesuffix('.markdown')
     direct,historical=link_index(notes) if index is None else index
+    if folder and (wanted.startswith(('./','../')) or destination.endswith(('.md','.markdown'))):
+        relative=posixpath.normpath(posixpath.join(folder.casefold(),wanted))
+        if relative in direct or relative in historical:wanted=relative
+    wanted=wanted.lstrip('/')
     current=direct.get(wanted,[])
     old=historical.get(wanted,[])
-    for matches in ([n for n in current if n.get('subject')==subject],
-                    [n for n in old if n.get('subject')==subject],current,old):
+    same_course=lambda matches:[n for n in matches if n.get('subject')==subject]
+    same_folder=lambda matches:[n for n in same_course(matches) if folder is not None and n.get('folder','')==folder]
+    for matches in (same_folder(current),same_folder(old),same_course(current),same_course(old),current,old):
         if matches:
             unique={n['id']:n for n in matches}
             return next(iter(unique.values())) if len(unique)==1 else None
     return None
 
 
-def backlinks(data,identity):
+def backlinks(data,identity,index=None):
     notes=data.get('brain_notes',[])
-    index=link_index(notes)
+    index=link_index(notes) if index is None else index
     return [n for n in notes if n['id']!=identity and
-            any((resolve_link(notes,t,n.get('subject'),index=index) or {}).get('id')==identity
-                for t in LINK.findall(n['body']))]
+            any((resolve_link(notes,t,n.get('subject'),index=index,folder=n.get('folder','')) or {}).get('id')==identity
+                for t in note_links(n['body']))]
 
 
 def drafts(data):
     values=data.setdefault('brain_note_drafts',{})
     legacy=data.pop('brain_editor_draft',{})
     if isinstance(legacy,dict) and legacy.get('note'):
-        values.setdefault(legacy['note'],{k:legacy[k] for k in ('title','body','tags') if k in legacy})
+        values.setdefault(legacy['note'],{k:legacy[k] for k in ('title','body','tags','folder') if k in legacy})
     return values
 
 
@@ -103,7 +144,7 @@ def graph_nodes(data,subject=None):
         rows.append({'id':s['id'],'label':s['name'],'kind':'course','subject':s['id'],'topic':None})
         rows.extend({'id':t['id'],'label':t['name'],'kind':'topic','subject':s['id'],'topic':t['id']} for t in s['topics'])
     for n in data.get('brain_notes',[]):
-        if not subject or n.get('subject')==subject:rows.append({'id':n['id'],'label':n['title'],'kind':'note','subject':n.get('subject'),'topic':n.get('topic')})
+        if not subject or n.get('subject')==subject:rows.append({'id':n['id'],'label':n['title'],'kind':'note','subject':n.get('subject'),'topic':n.get('topic'),'folder':n.get('folder','')})
     for d in data.get('documents',[]):
         if not subject or d.get('subject')==subject:rows.append({'id':d['id'],'label':d['name'],'kind':'source','subject':d.get('subject'),'topic':d.get('topic')})
     return rows
@@ -114,8 +155,8 @@ def graph_edges(data,subject=None):
     notes=data.get('brain_notes',[])
     index=link_index(notes)
     for n in notes:
-        for target in LINK.findall(n['body']):
-            resolved=resolve_link(notes,target,n.get('subject'),index=index)
+        for target in note_links(n['body']):
+            resolved=resolve_link(notes,target,n.get('subject'),index=index,folder=n.get('folder',''))
             if resolved and n['id'] in ids and resolved['id'] in ids and resolved['id']!=n['id']:edges.append({'from_id':n['id'],'to_id':resolved['id'],'kind':'note link'})
         for did in n.get('source_ids',[]):
             if n['id'] in ids and did in ids:edges.append({'from_id':did,'to_id':n['id'],'kind':'source'})
@@ -204,10 +245,15 @@ def timeline(data):
 
 def clean_extended(raw,unique,refs,known_nodes,known_docs):
     from .backup_core import items,ident,string,name,date,excerpt
+    from .notebook_core import NOTE_LIMIT,clean_assets,folder_path
     result={};notes=[]
-    for n in items(raw.get('brain_notes',[]),1000):
+    if 'brain_assets' in raw:result['brain_assets']=clean_assets(raw['brain_assets'])
+    for n in items(raw.get('brain_notes',[]),NOTE_LIMIT):
         r={'id':unique(n.get('id')),'title':name(n.get('title'),120),'body':string(n.get('body',''),40000),**refs(n),'tags':clean_tags(n.get('tags',[])),'source_ids':[ident(v) for v in items(n.get('source_ids',[]),20)],'created_at':date(n.get('created_at')),'updated_at':date(n.get('updated_at')),'origin':n.get('origin','student'),'revisions':[],'interpretations':[]}
         if r['origin'] not in {'student','capture','import'}:raise ValueError('Invalid note origin.')
+        if n.get('folder'):r['folder']=folder_path(n['folder'])
+        if n.get('conflict_of'):r['conflict_of']=ident(n['conflict_of'])
+        if 'link_paths' in n:r['link_paths']=[name(v,640) for v in items(n['link_paths'],80)]
         if 'capture_image' in n:
             from .capture_core import capture_image_bytes
             capture_image_bytes(n['capture_image'])
@@ -246,12 +292,13 @@ def clean_extended(raw,unique,refs,known_nodes,known_docs):
     if draft:
         if draft.get('note') not in {n['id'] for n in notes}:raise ValueError('Unknown note draft.')
         result['brain_editor_draft']={'note':ident(draft['note']),'title':string(draft.get('title',''),120),'body':string(draft.get('body',''),500000),'tags':string(draft.get('tags',''),1000)}
+        if 'folder' in draft:result['brain_editor_draft']['folder']=string(draft['folder'],480)
     if 'brain_note_drafts' in raw:
         checked=raw['brain_note_drafts']
         known={n['id'] for n in notes}
-        if not isinstance(checked,dict) or len(checked)>1000:raise ValueError('Invalid note drafts.')
+        if not isinstance(checked,dict) or len(checked)>NOTE_LIMIT:raise ValueError('Invalid note drafts.')
         result['brain_note_drafts']={ident(i):{'title':string(d.get('title',''),120),'body':string(d.get('body',''),500000),
-                                              'tags':string(d.get('tags',''),1000)}
+                                              'tags':string(d.get('tags',''),1000), **({'folder':string(d['folder'],480)} if 'folder' in d else {})}
                                     for i,d in checked.items() if i in known}
     result['brain_boards']=[]
     for b in items(raw.get('brain_boards',[]),100):result['brain_boards'].append({'id':unique(b.get('id')),'title':name(b.get('title'),120),**refs(b),**clean_canvas(b),'created_at':date(b.get('created_at')),'updated_at':date(b.get('updated_at'))})

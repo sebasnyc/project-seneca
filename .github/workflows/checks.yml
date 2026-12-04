@@ -36,4 +36,4 @@ jobs:
           npm run check
           npm run test:avatar
           npm run build
-          git diff --exit-code -- seneca_desktop/web/desktop.bundle.js
+          git diff --exit-code -- seneca_desktop/web/desktop.bundle.js seneca_desktop/web/notebook/ THIRD_PARTY_LICENSES/Notebook-Web-LICENSES.txt

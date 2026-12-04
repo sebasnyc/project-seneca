@@ -14,6 +14,7 @@ from .brain_core import new_note
 from .daily_core import instant
 from .exchange_files import read_selected
 from .learning_window import button,editor,row_item,selection
+from .profile import ProfileError
 from .pilot_core import (
     EMPTY_REVISION,apply_deadline,csl_references,deadline_changes,deadline_rows,
     exam_seed,fingerprint,grade_exam,publish_sync,sync_heads,
@@ -474,36 +475,38 @@ class PilotWindow(QDialog):
             password=backup.password(False)
             if password is None:
                 return
-            from .backup_core import clean_data,clean_workspace,read_backup
-            imported=read_backup(str(path),password)
-            profile=self.owner.profile
-            local=clean_data(profile.data)
-            saved_chat=any(r['state'].get('entries') or r['state'].get('messages') or r['state'].get('draft')
-                           or r['state'].get('source_ids') for r in local['chat_library']['records'])
-            empty=local['workspace']==clean_workspace({}) and not saved_chat and not local['note_draft']
-            can_replace=state.get('local_digest')==fingerprint(profile.data) or empty
-            if can_replace and len(heads)==1:
-                if not backup.review('Review synced workspace',imported):
-                    return
-                prepared={**profile.data,**imported}
-                prepared['study_sync']={'folder':folder,'revision':revision,'local_digest':fingerprint(prepared)}
-                profile.timer.stop()
-                profile.file.save(prepared)
-                backup.activate(prepared)
-                self.status_text('Synced study work. This device’s provider and system settings were kept.')
+            from .backup_core import read_backup
+            from .notebook_sync import common_revision, merge_notes
+            imported = read_backup(str(path), password)
+            profile = self.owner.profile
+            previous = state.get('revision', EMPTY_REVISION)
+            ancestor = common_revision(folder, previous, revision, password)
+            prepared, conflicts = merge_notes(profile.data, imported, ancestor)
+            if conflicts:
+                visible_names = '\n'.join(conflicts[:16])
+                if len(conflicts) > 16:
+                    visible_names += f'\n… and {len(conflicts)-16} more'
+                title = f'Review sync · {len(conflicts)} separate note copies'
+                review = {'note_conflicts':visible_names, **imported}
             else:
-                if not backup.review('Review concurrent work to import as copies',imported):
-                    return
-                backup.apply(imported)
-                reviewed=set(state.get('reviewed',[]))
-                reviewed.update({revision,state.get('revision',EMPTY_REVISION)})
-                visible={identity for identity,_ in heads}
-                self.owner.profile.put('study_sync',{'folder':folder,'revision':revision,'reviewed':sorted(reviewed&visible)})
-                self.owner.profile.flush()
-                self.status_text('Imported a separate copy of this revision. Your local edits are still present.')
+                title, review = 'Review synced workspace', imported
+            if not backup.review(title, review):
+                return
+            reviewed = set(state.get('reviewed', [])) | {previous, revision}
+            visible = {identity for identity, _ in heads}
+            marker = {'folder':folder, 'revision':revision, 'reviewed':sorted(reviewed & visible)}
+            if fingerprint(prepared) == fingerprint(imported):
+                marker['local_digest'] = fingerprint(prepared)
+            prepared['study_sync'] = marker
+            profile.timer.stop()
+            profile.file.save(prepared)
+            backup.activate(prepared)
+            summary = (f'Synced. Both versions are present for {len(conflicts):,} note conflicts.'
+                       if conflicts else 'Synced study work. This device’s provider and system settings were kept.')
+            self.status_text(summary)
             self.render_sync()
             self.refresh()
-        except (OSError,ValueError,RuntimeError) as error:
+        except (OSError,ValueError,RuntimeError,ProfileError) as error:
             self.status_text(error)
         finally:
             if backup:

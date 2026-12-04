@@ -90,7 +90,10 @@ class BackupWindow(QDialog):
         if self.owner.today:self.owner.today.refresh()
         if self.owner.brain:
             if self.owner.brain.board_window:self.owner.brain.board_window.close();self.owner.brain.board_window=None
-            self.owner.brain.refresh_scope();self.owner.brain.refresh_list();self.owner.brain.refresh_views()
+            selected = self.owner.brain.current
+            self.owner.brain.current = None
+            self.owner.brain.open_epochs.clear()
+            self.owner.brain.refresh_scope();self.owner.brain.refresh_list(select_id=selected,save_current=False);self.owner.brain.refresh_views()
         if self.owner.school:self.owner.school.refresh()
         if getattr(self.owner,'learning',None):self.owner.learning.load_session();self.owner.learning.refresh_courses()
         if self.owner.course_view:self.owner.course_view.refresh()

@@ -47,9 +47,8 @@ class SchoolSmoke(QObject):
                 from PySide6.QtWidgets import QGraphicsTextItem
                 labels=[item for item in bw.scene.items() if isinstance(item,QGraphicsTextItem)]
                 assert len(labels)==2 and all(item.defaultTextColor().name()=='#49391e' for item in labels)
-                brain.refresh_views();labels=[item for item in brain.scene.items() if isinstance(item,QGraphicsTextItem)]
-                assert labels and all(item.toPlainText() for item in labels)
-                assert any(item.defaultTextColor().name()=='#262822' for item in labels)
+                brain.tabs.setCurrentIndex(2)
+                assert a['id'] in brain.map.position and b['id'] in brain.map.adjacent[a['id']]
                 self.mark('native board card creation, directional connection and Undo work; actual JSON Canvas file roundtrips without opening links')
                 from .school_core import import_ics,catch_up_plan,apply_plan
                 ics='BEGIN:VCALENDAR\nBEGIN:VEVENT\nSUMMARY:DST FIXTURE\nDTSTART;TZID=America/New_York:20261026T090000\nDTEND;TZID=America/New_York:20261026T100000\nRRULE:FREQ=WEEKLY;COUNT=3\nEND:VEVENT\nEND:VCALENDAR'
@@ -93,22 +92,23 @@ class SchoolSmoke(QObject):
                 assert school.week_table.today is None
                 school.move_week(0)
                 assert school.week_title.text()==first_week
+                brain.tabs.setCurrentIndex(2)
                 brain.refresh_views()
                 brain.map_focus.setCurrentIndex(brain.map_focus.findData(a['id']))
                 brain.map_depth.setCurrentIndex(1)
-                assert any(label.toPlainText()==b['title'] for label in brain.map_labels)
+                assert b['id'] in brain.map.position
                 w.open_brain(s['id'])
                 brain.tabs.setCurrentIndex(0)
                 assert brain.current==b['id']
                 brain.map_focus.setCurrentIndex(brain.map_focus.findData(a['id']))
                 brain.tabs.setCurrentIndex(2)
-                assert brain.map_focus.currentData()==b['id']
+                assert brain.map_focus.currentData()==a['id']
                 from PySide6.QtTest import QTest
                 QTest.qWait(70)
-                visual=next(item for item in brain.map_items if item.record['id']==b['id'])
                 brain.map.fit_nodes()
-                assert brain.map.viewport().rect().contains(brain.map.mapFromScene(visual.scenePos()))
-                QTest.mouseClick(brain.map.viewport(),Qt.MouseButton.LeftButton,pos=brain.map.mapFromScene(visual.scenePos()))
+                point=brain.map.canvas_point(b['id']).toPoint()
+                assert brain.map.rect().contains(point)
+                QTest.mouseClick(brain.map,Qt.MouseButton.LeftButton,pos=point)
                 QTest.qWait(70)
                 assert brain.map_focus.currentData()==b['id']
                 brain.open_map_selection()
@@ -132,7 +132,7 @@ class SchoolSmoke(QObject):
                 brain.title.setText('Cell Foundations');brain.body.setPlainText(b['body']);assert brain.save()
                 with patch.object(QInputDialog,'getItem',side_effect=lambda parent,title,prompt,choices,**_: (next(c for c in choices if 'Division' in c),True)):
                     brain.link_note()
-                assert any({edge['from_id'],edge['to_id']}=={a['id'],b['id']} for edge in model.data['knowledge_links'])
+                assert '[[Division]]' in b['body'] and b in backlinks(model.data,a['id'])
                 self.mark('clicking the graph opens the actual note, renamed notes keep incoming links, and multiple unfinished drafts survive switching')
                 self.mark('weekly timetable shows dated classes and navigates weeks; focused note map shows the connected note')
 

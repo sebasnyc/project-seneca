@@ -304,7 +304,7 @@ def decode(raw):
     except (ValueError,UnicodeError,RecursionError):raise ValueError('This is not a supported Seneca study backup. Nothing was changed.') from None
 
 
-def merge(existing,imported):
+def merge(existing,imported,*,sync=False):
     from .chat_history import ChatLibrary
     result=deepcopy(existing);imported=clean_data(imported);source=imported['workspace'];target=Workspace(result.get('workspace',{}));remap={}
     def discover(v):
@@ -319,7 +319,7 @@ def merge(existing,imported):
         elif isinstance(v,list):
             for value in v:discover(value)
     from .brain_core import new_note
-    note_draft=source.get('brain_editor_draft',{})
+    note_draft={} if sync else source.get('brain_editor_draft',{})
     if note_draft:
         original=next(n for n in source['brain_notes'] if n['id']==note_draft['note'])
         body=note_draft.get('body','')
@@ -328,7 +328,7 @@ def merge(existing,imported):
         new_note(source,'Restored note draft '+uuid.uuid4().hex[:8],body,original.get('subject'),original.get('topic'),origin='import')
         if len(note_draft.get('body',''))>40000:
             for i in range(0,len(note_draft['body']),40000):new_note(source,'Restored draft part '+uuid.uuid4().hex[:8],note_draft['body'][i:i+40000],original.get('subject'),original.get('topic'),origin='import')
-    for identity,draft in source.get('brain_note_drafts',{}).items():
+    for identity,draft in ({} if sync else source.get('brain_note_drafts',{})).items():
         owner=next((row for row in source['brain_notes'] if row['id']==identity),None)
         if not owner:
             continue
@@ -350,11 +350,13 @@ def merge(existing,imported):
             return {(remap.get(k[:32],k[:32])+k[32:] if field=='reviews' else k):convert(v,k) for k,v in value.items()}
         if isinstance(value,list):return [convert(v,field) for v in value]
         if isinstance(value,str):
-            if field in {'id','document','deck','subject','topic','subject_id','topic_id','source_ids','active','exam','task','note','chat','from_id','to_id','fromNode','toNode','brain_note_id','learning_order','connection_dismissals'}:return remap.get(value,value)
+            if field in {'id','document','deck','subject','topic','subject_id','topic_id','source_ids','active','exam','task','note','chat','from_id','to_id','fromNode','toNode','brain_note_id','conflict_of','learning_order','connection_dismissals'}:return remap.get(value,value)
             if field=='earned':return re.sub(r'[0-9a-f]{32}',lambda m:remap.get(m[0],m[0]),value)
             return value
         return value
     source=convert(source);chats=convert(imported['chat_library'])
+    if source.get('brain_assets'):
+        target.data.setdefault('brain_assets',{}).update(source['brain_assets'])
     for task in source['tasks']:
         task.pop('deadline_source',None)
     if target.data.get('mock_exams') or source.get('mock_exams'):
@@ -392,6 +394,8 @@ def merge(existing,imported):
     old=ChatLibrary(result).active
     if any(r['id']==old for r in library.records):library.active=old
     result['chat_library']=library.export()
+    if sync:
+        return result, remap
     if len(json.dumps({'schema':2,'data':result},ensure_ascii=False).encode())>MAX_BYTES:raise ValueError('Merged data exceeds the protected profile limit. Nothing was changed.')
     return result
 

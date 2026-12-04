@@ -8,7 +8,8 @@ from .geometry import Rect, companion_bubble_position
 from .theme import role
 from .tutor_cards import TutorCards
 from .ui.components import Toast, panel_layout
-from .ui.tokens import BORDER, PAPER, SPACE
+from .ui import tokens
+from .ui.tokens import SPACE
 
 
 class QuickChat(QDialog):
@@ -69,6 +70,8 @@ class QuickChat(QDialog):
         layout.addLayout(row)
 
         self.view = ConversationView(dark=False)
+        if hasattr(owner, 'open_capture_note'):
+            self.view.noteSelected.connect(owner.open_capture_note)
         self.view.setMinimumHeight(72)
         self.view.setAccessibleName('Seneca response')
         layout.addWidget(self.view, 1)
@@ -322,8 +325,8 @@ class QuickChat(QDialog):
         tail.closeSubpath()
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setPen(QPen(QColor(BORDER), 1))
-        painter.setBrush(QColor(PAPER))
+        painter.setPen(QPen(QColor(tokens.BORDER), 1))
+        painter.setBrush(QColor(tokens.PAPER))
         painter.drawPath(path.united(tail))
         painter.end()
 

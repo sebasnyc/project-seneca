@@ -1,5 +1,9 @@
 # Seneca Student Prototype 0.7 — verification
 
+## Second Brain and Appearance integration
+
+188 Python tests ran with two platform skips. All 14 avatar tests and a clean JavaScript build passed. The notebook contrast checks cover all six palettes. Linux Xvfb fixtures exercised live Markdown math, wikilink completion, image paste and reload, and window theme changes during an open edit. The themed graph retained its selection and zoom with 1,249 nodes and 2,483 links. Two disposable profiles converged through native encrypted sync while preserving both versions of the independently edited note. This verification used source builds, disposable data and local fixtures. Windows and macOS package verification is tracked separately.
+
 ## 0.16.0-beta.1 research tutoring
 
 | Area | Checks |
@@ -14,6 +18,10 @@
 Local results include 177 Python tests with two platform skips, 14 avatar tests, Python and JavaScript syntax checks, a fresh renderer bundle, and Linux Xvfb native renderer, student, workspace, school, package, support, voice, local tools, diagnostics and short soak suites. Student and provider responses used labeled fixtures. Protected-profile fixtures do not stand in for Windows DPAPI or Mac Keychain acceptance.
 
 Live provider quality, real multilingual fidelity, learner outcomes, physical Windows 11/Mac acceptance and packaged builds for this version remain open. The help ladder constrains the request. A reply-side answer-leak check is a roadmap proposal. The scheduler comparison is a design and fixture comparison; Seneca has no calibration data for a retention comparison.
+
+## Cyberpunk interface and color themes
+
+Adds a theme system (`seneca_desktop/ui/themes.py`) with six presets, HUD card brackets, monospace labels and segmented progress bars. All 174 Python tests pass locally (two Windows-only skips), including five new theme tests that check every theme defines every token, resolves the full stylesheet and meets WCAG AA contrast for body text, primary buttons and dark insets. Avatar JS tests, syntax checks and the web build pass. School, support, workspace, package and student smoke fixtures pass on Linux offscreen/software rendering; school and support were also run under every theme. Settings › Appearance picks the window theme and Seneca's colors separately from preview tiles; the support smoke clicks both sets of tiles and checks they save to the protected profile. That check exposed and fixed a crash where a theme change stopped on list widgets before saving. Screenshots: `docs/design/qa/themes/`. Themes also recolor the avatar's shell, trim, outline, lenses and accents; the actual GLB and renderer were captured per theme in headless Chrome with software WebGL (`docs/design/qa/themes/avatar-themes.png`). Native Qt WebEngine rendering on Windows and Mac and JetBrains Mono rendering still need checks on those machines.
 
 ## Beta phase 2
 

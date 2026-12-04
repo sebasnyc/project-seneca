@@ -32,8 +32,8 @@ def register_scheme():
     QWebEngineUrlScheme.registerScheme(scheme)
 
 
-def asset_path(url: QUrl, root: Path = WEB_ROOT) -> Path | None:
-    if (url.scheme() != 'seneca' or url.host() != 'avatar' or url.path() not in ASSETS
+def asset_path(url: QUrl, root: Path = WEB_ROOT, *, host='avatar', assets=ASSETS) -> Path | None:
+    if (url.scheme() != 'seneca' or url.host() != host or url.path() not in assets
             or url.userInfo() or url.port() != -1 or url.hasQuery() or url.hasFragment()):
         return None
     # Exact allowlist plus a resolved root check; never serve arbitrary local files.
@@ -42,8 +42,12 @@ def asset_path(url: QUrl, root: Path = WEB_ROOT) -> Path | None:
 
 
 class LocalAssets(QWebEngineUrlSchemeHandler):
+    def __init__(self, parent=None, *, host='avatar', root=WEB_ROOT, assets=ASSETS):
+        super().__init__(parent)
+        self.host, self.root, self.assets = host, root, assets
+
     def requestStarted(self, job):
-        path = asset_path(job.requestUrl())
+        path = asset_path(job.requestUrl(), self.root, host=self.host, assets=self.assets)
         if path is None or job.requestMethod() not in [b'GET', b'HEAD']:
             job.fail(QWebEngineUrlRequestJob.Error.UrlNotFound)
             return
@@ -51,16 +55,22 @@ class LocalAssets(QWebEngineUrlSchemeHandler):
             buffer = QBuffer(job)
             buffer.setData(QByteArray(path.read_bytes()))
             buffer.open(QIODevice.OpenModeFlag.ReadOnly)
-            job.reply(ASSETS[job.requestUrl().path()].encode(), buffer)
+            job.reply(self.assets[job.requestUrl().path()].encode(), buffer)
         except OSError:
             job.fail(QWebEngineUrlRequestJob.Error.RequestFailed)
 
 
 class LocalOnly(QWebEngineUrlRequestInterceptor):
+    def __init__(self, parent=None, *, host='avatar', assets=ASSETS, embedded_data=False):
+        super().__init__(parent)
+        self.host, self.assets, self.embedded_data = host, assets, embedded_data
+
     def interceptRequest(self, info):
         url = info.requestUrl()
-        allowed = (url.scheme() == 'seneca' and url.host() == 'avatar' and url.path() in ASSETS)
+        allowed = (url.scheme() == 'seneca' and url.host() == self.host and url.path() in self.assets)
         allowed |= url.scheme() == 'qrc' and url.path() == '/qtwebchannel/qwebchannel.js'
+        if self.embedded_data and url.scheme() == 'data':
+            allowed = info.resourceType() in (info.ResourceType.ResourceTypeImage, info.ResourceType.ResourceTypeFont)
         # No remote URLs, file URLs, WebSockets or externally supplied documents.
         if not allowed:
             info.block(True)
@@ -69,8 +79,10 @@ class LocalOnly(QWebEngineUrlRequestInterceptor):
 class AvatarPage(QWebEnginePage):
     error = Signal(str)
 
+    origin = ORIGIN
+
     def acceptNavigationRequest(self, url, kind, main_frame):
-        return url == ORIGIN
+        return url == self.origin
 
     def createWindow(self, kind):
         return None
@@ -142,17 +154,18 @@ class AvatarBridge(QObject):
         self.command.emit(json.dumps({'type': kind, **values}, separators=(',', ':')))
 
 
-def configure_web(view, bridge):
+def configure_web(view, bridge, *, page_class=AvatarPage, bridge_name='nativeHost',
+                  host='avatar', root=WEB_ROOT, assets=ASSETS, embedded_data=False):
     # An unnamed profile is off-the-record; no saved history, cookies or cache files.
     profile = QWebEngineProfile(QCoreApplication.instance())
     profile.setHttpCacheType(QWebEngineProfile.HttpCacheType.MemoryHttpCache)
     profile.setPersistentCookiesPolicy(QWebEngineProfile.PersistentCookiesPolicy.NoPersistentCookies)
-    assets = LocalAssets(profile)
-    interceptor = LocalOnly(profile)
-    profile.installUrlSchemeHandler(b'seneca', assets)
+    handler = LocalAssets(profile, host=host, root=root, assets=assets)
+    interceptor = LocalOnly(profile, host=host, assets=assets, embedded_data=embedded_data)
+    profile.installUrlSchemeHandler(b'seneca', handler)
     profile.setUrlRequestInterceptor(interceptor)
     profile.downloadRequested.connect(lambda download: download.cancel())
-    page = AvatarPage(profile, view)
+    page = page_class(profile, view)
     page.setBackgroundColor(QColor(0, 0, 0, 0))
     settings = page.settings()
     settings.setAttribute(QWebEngineSettings.WebAttribute.LocalStorageEnabled, False)
@@ -168,9 +181,9 @@ def configure_web(view, bridge):
         lambda origin, feature: page.setFeaturePermission(
             origin, feature, QWebEnginePage.PermissionPolicy.PermissionDeniedByUser))
     channel = QWebChannel(page)
-    channel.registerObject('nativeHost', bridge)
+    channel.registerObject(bridge_name, bridge)
     page.setWebChannel(channel)
     view.setPage(page)
     # Keep wrappers alive for the complete page/profile lifetime.
-    view.runtime_objects = (profile, assets, interceptor, channel, page)
+    view.runtime_objects = (profile, handler, interceptor, channel, page)
     return page

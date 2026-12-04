@@ -172,7 +172,7 @@ class LearningWindow(QDialog):
         self.query.setPlaceholderText('What can your materials tell you?')
         self.query.returnPressed.connect(self.find_passages)
         layout.addWidget(self.query)
-        label = QLabel('Check the notes and documents you want to search locally.')
+        label = QLabel('Search your notes locally, or check specific notes and files to limit the search.')
         layout.addWidget(label)
         self.source_list = QListWidget()
         self.source_list.setAccessibleName('Sources to search')
@@ -188,6 +188,8 @@ class LearningWindow(QDialog):
         self.passage_text = editor('Exact matching passage', read_only=True)
         layout.addWidget(self.passage_text, 2)
         button(layout, 'Open note or full source page', self.open_passage)
+        from .notebook_core import NoteIndex
+        self.notebook_index = NoteIndex()
         self.matches = []
         self.searched = ''
 
@@ -206,6 +208,11 @@ class LearningWindow(QDialog):
         chosen = {self.source_list.item(i).data(USER) for i in range(self.source_list.count())
                   if self.source_list.item(i).checkState() == CHECKED}
         self.searched = self.query.text().strip()
+        if not chosen:
+            from .learning_core import terms
+            self.notebook_index.refresh(self.data)
+            chosen = {note['id'] for note in self.notebook_index.search(
+                ' '.join(terms(self.searched)), self.scope()[0], any_word=True, limit=40)}
         self.matches = PassageIndex(record for record in sources(self.data) if record['id'] in chosen).search(self.searched)
         self.passage_list.clear()
         self.passage_text.clear()
@@ -241,7 +248,9 @@ class LearningWindow(QDialog):
             return
         from .source_evidence import COVERAGE_INSTRUCTIONS
         from .study_request import StudyRequest
-        prompt = COVERAGE_INSTRUCTIONS + '\n\nQuestion: ' + self.searched
+        prompt = (COVERAGE_INSTRUCTIONS + 'When citing a student note, write "From your note [[Title]]" '
+                  'using its exact supplied note title, followed by the supplied citation ID. '
+                  'Use only notes that appear in the supplied excerpts.\n\nQuestion: ' + self.searched)
         def review(answer):
             known, unknown = citation_check(answer, dialog.submitted_excerpts)
             if unknown:
