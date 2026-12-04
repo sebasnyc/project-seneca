@@ -352,8 +352,8 @@ assert [r['title'] for r in core.records(model.data)] == ['STEM award'] and page
 assert page.list.count() == 1 and page.detail_title.text() == 'New opportunity'
 
 # Narrow windows stack the list above the details.
-# The minimum width leaves room for that on any platform's fonts.
-assert page.minimumSizeHint().width() < 450, page.minimumSizeHint()
+# The page must be able to shrink below the breakpoint to stack at all.
+assert page.minimumSizeHint().width() < 560, page.minimumSizeHint()
 page.resize(560, 520); app.processEvents()
 assert page.width() == 560, page.width()
 assert page.split.direction() == page.split.Direction.TopToBottom

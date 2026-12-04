@@ -3520,8 +3520,8 @@
       "sha256": "7b2c4526394b3c77e4857f6a3ac54c7bed13ee34d263ec3618268d10e2d23f9b"
     },
     "tests/test_opportunities.py": {
-      "bytes": 26837,
-      "sha256": "2d5a00041fd7be188d8d2750cf0ffb6d9ae483897e84766811aa6f4e90f6654f"
+      "bytes": 26843,
+      "sha256": "bcffb2a78d9eabd9f3869a786b121a1ce5b18bd09ede74dcf72c606176310b76"
     },
     "tests/test_perching.py": {
       "bytes": 1593,
