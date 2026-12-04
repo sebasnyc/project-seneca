@@ -69,6 +69,8 @@ class QuickChat(QDialog):
         layout.addLayout(row)
 
         self.view = ConversationView(dark=False)
+        if hasattr(owner, 'open_capture_note'):
+            self.view.noteSelected.connect(owner.open_capture_note)
         self.view.setMinimumHeight(72)
         self.view.setAccessibleName('Seneca response')
         layout.addWidget(self.view, 1)

@@ -17,6 +17,10 @@ The user selected Windows 11 and approved Seneca's illustrated 3D design and mov
 
 `focus_timer.py` owns a single monotonic clock. Calendar, Chat, Home, and guided sessions use the same service. Changing a conversation leaves a running timer and its original class context intact. Class context changes select or create a saved conversation locally and preserve other drafts. Existing provider transports and cloud review remain in the Study UI.
 
+## Offline Markdown notebook
+
+The encrypted workspace keeps the durable Markdown records and attachment content. `notebook_core.py` materializes rows and a SQLite FTS5 index in memory. A separate off-the-record WebEngine page runs packaged CodeMirror and KaTeX, with its own note-only WebChannel, asset origin and network policy. `constellation.py` draws cached Qt paths and uses a spatial grid for hit testing. `notebook_sync.py` merges note versions over the existing encrypted revision graph before atomically applying the result. See the [Second Brain guide](docs/SECOND_BRAIN.md) for the storage rationale and sync workflow.
+
 ## Request lifecycle
 
 Preparing a request produces a concrete text payload without adding it to completed conversation history or making a connection. For Cloud, the UI previews that exact payload and endpoint before the user authorizes submission. API keys remain outside the JSON body and web renderer.

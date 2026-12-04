@@ -38,6 +38,12 @@ class PackageSmoke(QObject):
             app=QApplication.instance();root=Path(__file__).resolve().parent
             assert (root/'web/models/seneca.glb').is_file(),'Packaged avatar missing.'
             assert self.window.snapshot['maxFootError']<1e-6 and self.window.snapshot['maxLinkError']<1e-6
+            from .notebook_core import NoteIndex
+            index = NoteIndex()
+            for asset in ('index.html', 'notebook.js', 'notebook.css'):
+                assert (root/'web'/'notebook'/asset).is_file(), f'Packaged notebook asset missing: {asset}'
+            assert index.search() == []
+            self.mark('packaged offline notebook assets and SQLite FTS5 available')
             self.mark('application-local GLB, renderer bridge and rigid-link metrics loaded')
             from PySide6.QtCore import Qt
             assert self.window.windowType()==Qt.WindowType.Window,'Taskbar requires a normal top-level window.'

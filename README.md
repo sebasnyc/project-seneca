@@ -102,7 +102,7 @@ I can open **Today** directly from the right-click menu. Quick chat keeps **Send
 - **Course actions → Research library** imports Zotero’s CSL JSON export. I can pick a saved source page, select the exact words and save the quote and reference as a Second Brain note.
 - **Course actions → Deadline inbox** compares an iCalendar export against previous deadlines from the same label. New, changed and explicitly cancelled events need individual review.
 - **Import a document → Use local OCR** reads selected scanned PDF pages and PNG/JPEG images embedded on PowerPoint slides. It uses my local Tesseract installation and labels text read from images.
-- **Settings → Privacy & Data → Encrypted sync** publishes a password-encrypted study revision to a folder I can access on both computers. I review each incoming revision. Local work is merged as a copy when both devices were edited, and provider keys stay in the protected profile for each device.
+- **Settings → Privacy & Data → Encrypted sync** publishes a password-encrypted study revision to a folder I can access on both computers. I review each incoming revision. Independent note edits merge, and competing note edits keep separate conflict copies. Provider keys stay in the protected profile for each device.
 
 ### Free cloud tutoring with OpenRouter
 
@@ -164,7 +164,7 @@ On Windows, **Ctrl+Alt+S** opens quick help from another app while Seneca is run
 
 ## Second brain and a school day that fits
 
-**My courses → Notes → Open my second brain** opens a local linked notebook. I can create or import individual UTF-8 Markdown/text notes, add tags, link ideas with `[[Note title]]`, see backlinks, attach selected source snapshots and browse a topic map. Links prefer the same course; ambiguous titles remain unresolved. Relationships and prerequisites are chosen by me, and prerequisite cycles are rejected. Maps show up to 200 saved items at once, with course filtering and zoom. They are not an AI assessment of mastery.
+**Classes → Notes** opens Second Brain. I can write Markdown with live math, paste images, link notes with `[[Title]]`, filter by folder or tag, and search my notebook offline. The constellation graph opens real note links. I can import an Obsidian vault and export a Markdown ZIP. Encrypted sync keeps separate conflict copies when two devices edit the same note. [Second Brain guide](docs/SECOND_BRAIN.md)
 
 My original note and up to 19 recent saved versions stay separate from explicitly attached tutor interpretations. AI interpretations display through Seneca's existing offline math formatting. **Ask tutor** opens/resumes a note-specific conversation with my chosen note excerpt and attached sources. Other chats and drafts stay saved. Sending to cloud AI still requires the existing exact privacy review; the entire notebook is never automatically supplied. Unfinished note drafts are retained locally, including temporarily empty/duplicate titles. Notes support 40,000 characters, with larger unfinished drafts supported up to 500,000 characters for splitting into notes.
 

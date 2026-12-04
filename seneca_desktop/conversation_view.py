@@ -3,14 +3,17 @@ from .ui import tokens
 from .ui.style import chat_styles
 
 from html import escape
+import re
 from PySide6.QtGui import QColor,QPalette,QTextCursor,QTextDocument,QTextBlockFormat,QTextCharFormat,QImage
-from PySide6.QtCore import QMimeData,QUrl
+from PySide6.QtCore import QMimeData,QUrl,Signal
 from PySide6.QtWidgets import QTextBrowser
 from .response_format import response_html
 from .math_render import MathImages
 
 
 class ConversationView(QTextBrowser):
+    noteSelected = Signal(str)
+
     def __init__(self,parent=None,*,dark=True):
         super().__init__(parent)
         self.math_images=MathImages() if dark else MathImages((97,66,26))
@@ -25,9 +28,14 @@ class ConversationView(QTextBrowser):
         self.setReadOnly(True)
         self.setOpenLinks(False)
         self.setOpenExternalLinks(False)
+        self.anchorClicked.connect(self.open_note_link)
         if dark:
             self.setObjectName('conversation')
         self.document().setDefaultStyleSheet(chat_styles(dark))
+
+    def open_note_link(self, url):
+        if url.scheme() == 'seneca-note' and re.fullmatch(r'[0-9a-f]{32}', url.path()):
+            self.noteSelected.emit(url.path())
 
     def loadResource(self,resource_type,url):
         store=getattr(self,'math_images',None)
@@ -73,12 +81,21 @@ class ConversationView(QTextBrowser):
             self.append_message(label, answer, formatted=True)
             return
         from .source_evidence import reply_evidence
+        from .document_core import is_note_excerpt
+        notes = {excerpt.citation:excerpt for excerpt in excerpts if is_note_excerpt(excerpt)
+                 and re.fullmatch(r'[0-9a-f]{32}', excerpt.document)}
         for index, (paragraph, checks) in enumerate(reply_evidence(answer, excerpts)):
             if paragraph:
                 self.append_message(label if index == 0 else 'Continued', paragraph, formatted=True)
             for check in checks:
                 title = f'[{check.citation}] {check.status}' if check.citation else check.status
                 self.append_message(title, check.passage)
+                referenced = notes.get(check.citation)
+                if referenced:
+                    cursor = self.textCursor()
+                    cursor.insertHtml(f'<a href="seneca-note:{referenced.document}">Open [[{escape(referenced.name)}]]</a>')
+                    cursor.insertBlock()
+                    self.setTextCursor(cursor)
 
 
 class _InertDocument(QTextDocument):

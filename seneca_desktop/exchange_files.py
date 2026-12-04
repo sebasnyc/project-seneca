@@ -16,7 +16,11 @@ def read_selected(value,extensions,limit=512*1024):
 
 
 def write_new(value,text,extensions,limit=512*1024):
-    raw=text.encode('utf-8');p=selected_path(value,extensions=frozenset(extensions))
+    write_new_bytes(value,text.encode('utf-8'),extensions,limit)
+
+
+def write_new_bytes(value,raw,extensions,limit):
+    p=selected_path(value,extensions=frozenset(extensions))
     if not raw or len(raw)>limit:raise ValueError('Export exceeds its size limit.')
     temp='.seneca-'+uuid.uuid4().hex+'.tmp';created=False
     with parent_guard(p) as parent:

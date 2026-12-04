@@ -266,6 +266,8 @@ class StudyWindow(QDialog):
         self.course_card.setMinimumWidth(220)
         columns.addWidget(self.course_card)
         self.transcript=ConversationView();self.transcript.setObjectName('conversation');self.transcript.setReadOnly(True);self.transcript.setAccessibleName('Study conversation');self.transcript.setPlaceholderText('Your conversation will appear here. Connect a model to ask your first question.')
+        if hasattr(parent, 'open_capture_note'):
+            self.transcript.noteSelected.connect(parent.open_capture_note)
         self.transcript.setMinimumSize(235,150 if embedded else 180)
         if not embedded:columns.addWidget(self.transcript)
         self.source_card,source_layout=workspace_card('Selected sources')

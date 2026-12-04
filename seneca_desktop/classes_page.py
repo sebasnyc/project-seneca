@@ -61,10 +61,21 @@ class ClassesPage(QWidget):
         section = {'Notes': 'Notes', 'Videos': 'Files', 'Practice': 'Practice',
                    'Plan': 'Practice', 'Scratchpad': 'Notes', 'Glossary': 'Notes'}[title]
         holder = self.section_pages[section]
-        if title in {'Notes', 'Glossary', 'Scratchpad', 'Plan'}:
-            label = {'Notes': 'Earlier class notes', 'Plan': 'Study plan'}.get(title, title)
+        if title in {'Notes', 'Glossary', 'Scratchpad'}:
+            if not hasattr(self, 'class_note_tools'):
+                toggle = QToolButton()
+                toggle.setText('Class note tools')
+                toggle.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+                self.class_note_tools = QMenu(toggle)
+                toggle.setMenu(self.class_note_tools)
+                holder.addWidget(toggle, alignment=Qt.AlignmentFlag.AlignLeft)
+            action = self.class_note_tools.addAction('Earlier class notes' if title == 'Notes' else title)
+            action.setCheckable(True)
+            action.toggled.connect(page.setVisible)
+            page.hide()
+        elif title == 'Plan':
             toggle = QToolButton()
-            toggle.setText(label)
+            toggle.setText('Study plan')
             toggle.setCheckable(True)
             toggle.toggled.connect(page.setVisible)
             holder.addWidget(toggle)

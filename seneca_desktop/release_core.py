@@ -16,6 +16,12 @@ REQUIRED.update({'seneca_desktop/'+name+'.py' for name in (
 REQUIRED.update({'RESEARCH_BASIS.md', 'seneca_desktop/tutor_guidance.py',
                  'seneca_desktop/tutor_cards.py', 'seneca_desktop/practice_learning.py',
                  'seneca_desktop/source_evidence.py'})
+REQUIRED.update({'docs/SECOND_BRAIN.md', 'THIRD_PARTY_LICENSES/Notebook-Web-LICENSES.txt',
+                 'THIRD_PARTY_LICENSES/KaTeX-Fonts-OFL.txt',
+                 'seneca_desktop/notebook_core.py', 'seneca_desktop/notebook_editor.py',
+                 'seneca_desktop/notebook_sync.py', 'seneca_desktop/constellation.py',
+                 'seneca_desktop/web/notebook/index.html', 'seneca_desktop/web/notebook/notebook.js',
+                 'seneca_desktop/web/notebook/notebook.css'})
 SKIP={'.venv','node_modules','__pycache__','.git','build','dist'}
 MANIFEST='RELEASE_MANIFEST.json'
 
