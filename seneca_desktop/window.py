@@ -307,7 +307,7 @@ class CompanionWindow(QWidget):
         if self.learning is None:
             self.learning=LearningWindow(self, embedded=True)
         self.learning.activate(page,subject,topic)
-        section = {'ask':'Chat','coach':'Chat','memory':'Chat','path':'Classes','lab':'Classes',
+        section = {'ask':'Chat','coach':'Chat','gaps':'Classes','memory':'Chat','path':'Classes','lab':'Classes',
                    'connections':'Classes','writing':'Classes'}.get(page,'Today')
         self.home_window().show_page(section, self.learning, detail='Study tools')
 
@@ -865,6 +865,11 @@ class CompanionWindow(QWidget):
 
     def set_focused(self, value):
         self.focused = bool(value)
+        panel = self.home
+        offset = (panel.frameGeometry().center().x() - self.frameGeometry().center().x()
+                  if self.focused and panel and panel.isVisible() else 0)
+        self.bridge.send('gaze', x=max(-0.38, min(0.38, offset / 700)), y=-0.07 if self.focused else 0)
+        self.last_cursor = None
         self.bridge.send('focused', value=self.focused)
 
     def set_paused(self, value):
@@ -883,7 +888,7 @@ class CompanionWindow(QWidget):
             self.bridge.send('gaze', x=0, y=0)
 
     def _cursor_attention(self):
-        if self.quiet or self.class_quiet or not self.ready or not self.follow_cursor or not self.isVisible() or self.user_paused:
+        if self.focused or self.quiet or self.class_quiet or not self.ready or not self.follow_cursor or not self.isVisible() or self.user_paused:
             return
         point = QCursor.pos()
         if point == self.last_cursor:

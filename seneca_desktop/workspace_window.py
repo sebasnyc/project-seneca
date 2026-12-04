@@ -9,14 +9,27 @@ from .strings import ADD_CLASS, CLASS_NAME, KEEP_TOPIC_DRAFT, progress_text
 from .ui.components import panel_layout
 from .theme import role
 from .workspace_core import MISSIONS,parse_practice
+from .document_core import Excerpt
 from .document_core import retrieve
+from .practice_learning import BLOOM_PROMPT, interleaved_items
 
 
 class PracticeSession(QDialog):
-    def __init__(self,model,deck,save,parent=None,indices=None):
-        super().__init__(parent);self.model=model;self.deck=deck;self.save=save;self.index=0;self.flipped=False;self.indices=indices if indices is not None else list(range(len(deck['items'])))
+    def __init__(self, model, deck, save, parent=None, indices=None, *, mix_limit=None):
+        super().__init__(parent)
+        self.model, self.save = model, save
+        self.index, self.flipped = 0, False
+        indices = range(len(deck['items'])) if indices is None else indices
+        self.original_items = [(deck, index) for index in indices]
+        self.mixed_items = interleaved_items(model.data['decks'], deck, mix_limit) if mix_limit else []
+        self.items = self.mixed_items or self.original_items
         self.setWindowModality(Qt.WindowModality.ApplicationModal);self.setWindowTitle('Seneca · Practice');self.resize(580,570)
         layout=QVBoxLayout(self);self.heading=QLabel();self.heading.setTextFormat(Qt.TextFormat.PlainText);self.heading.setWordWrap(True);layout.addWidget(self.heading)
+        self.mix = QCheckBox('Mix topics from this class')
+        self.mix.setChecked(bool(self.mixed_items))
+        self.mix.toggled.connect(self.set_mix)
+        layout.addWidget(self.mix)
+        self.mix.setVisible(bool(self.mixed_items))
         from .conversation_view import ConversationView
         self.card=ConversationView();self.card.setObjectName('conversation');layout.addWidget(self.card,1)
         self.choices=QWidget();self.choice_layout=QVBoxLayout(self.choices);layout.addWidget(self.choices)
@@ -24,12 +37,40 @@ class PracticeSession(QDialog):
         self.check=QPushButton('Check answer');self.check.clicked.connect(self.respond);layout.addWidget(self.check)
         row=QHBoxLayout();self.again=QPushButton('Again');self.again.clicked.connect(lambda:self.record(False));row.addWidget(self.again)
         self.recall=QPushButton('I recalled it');self.recall.clicked.connect(lambda:self.record(True));row.addWidget(self.recall);layout.addLayout(row)
+        self.feedback = QPushButton('Show explanation')
+        self.feedback.clicked.connect(self.show_explanation)
+        self.feedback.hide()
+        layout.addWidget(self.feedback)
         self.next=QPushButton('Next');self.next.clicked.connect(self.advance);layout.addWidget(self.next)
-        sources=QPushButton('View source excerpts');sources.clicked.connect(self.sources);sources.setEnabled(bool(deck.get('sources')));layout.addWidget(sources);self.render()
+        self.source_button = QPushButton('View source excerpts')
+        self.source_button.clicked.connect(self.sources)
+        layout.addWidget(self.source_button)
+        self.render()
+
+    def set_mix(self, enabled):
+        self.items = self.mixed_items if enabled and self.mixed_items else self.original_items
+        self.index = 0
+        self.render()
+
     def render(self):
         self.flipped=False;self.check.setEnabled(True);self.next.setEnabled(False)
-        item=self.deck['items'][self.indices[self.index]];kind=self.deck['kind']
-        self.heading.setText(self.deck['name']+f' · {self.index+1}/{len(self.indices)}\n'+('Answer key reviewed by you' if self.deck['key_reviewed'] else 'Generated/unreviewed answer key · verify against your material'))
+        self.feedback.hide()
+        self.deck, item_index = self.items[self.index]
+        item = self.deck['items'][item_index]
+        kind = self.deck['kind']
+        self.excerpts = []
+        for value in self.deck.get('sources', []):
+            try:
+                self.excerpts.append(Excerpt(**value))
+            except TypeError:
+                continue
+        self.source_button.setEnabled(bool(self.excerpts))
+        self.heading.setText(self.deck['name']+f' · {self.index+1}/{len(self.items)}\n'+('Answer key reviewed by you' if self.deck['key_reviewed'] else 'Generated/unreviewed answer key · verify against your material'))
+        if self.mix.isChecked() and self.deck.get('topic'):
+            name = self.model.topic(self.deck['subject'], self.deck['topic'])['name']
+            self.heading.setText(self.heading.text() + '\n' + name)
+        if item.get('bloom'):
+            self.heading.setText(self.heading.text() + '\nThinking skill · ' + item['bloom'])
         self.card.clear();self.card.append_message('QUESTION' if kind=='quiz' else 'FRONT',item['question'] if kind=='quiz' else item['front'],formatted=True);self.status.setText('Answer-key matches and self-reported recall are practice signals, not proof of mastery.')
         for button in self.group.buttons():self.group.removeButton(button);self.choice_layout.removeWidget(button);button.deleteLater()
         if kind=='quiz':
@@ -38,31 +79,40 @@ class PracticeSession(QDialog):
                 button=QRadioButton(spoken_response(choice).replace('&','&&'));button.setAccessibleName('Answer '+str(index+1));self.group.addButton(button,index);self.choice_layout.addWidget(button)
         self.check.setText('Check answer' if kind=='quiz' else 'Show answer');self.choices.setVisible(kind=='quiz');self.again.setVisible(False);self.recall.setVisible(False)
     def respond(self):
-        item=self.deck['items'][self.indices[self.index]]
+        if not self.check.isEnabled():
+            return
+        _, item_index = self.items[self.index]
+        item = self.deck['items'][item_index]
         if self.deck['kind']=='flashcards':
-            self.flipped=True;self.card.append_message('BACK',item['back'],formatted=True);self.check.setEnabled(False);self.again.show();self.recall.show();return
+            self.mix.setEnabled(False)
+            self.flipped=True;self.card.append_tutor_reply('BACK', item['back'], self.excerpts);self.check.setEnabled(False);self.again.show();self.recall.show();return
         index=self.group.checkedId()
         if index<0:self.status.setText('Choose an answer first.');return
-        event=self.model.attempt(self.deck['id'],self.indices[self.index],index);self.save()
+        self.mix.setEnabled(False)
+        event=self.model.attempt(self.deck['id'],item_index,index);self.save()
         self.status.setText('Matches the saved answer key.' if event['match'] else 'Does not match the saved answer key.')
-        self.card.append_message('EXPLANATION',item['explanation'],formatted=True)
+        if event['match']:
+            self.show_explanation()
+        else:
+            self.card.append_message('THINK IT THROUGH',
+                                     'Which detail in the question could help you check your choice?')
+            self.feedback.show()
         self.check.setEnabled(False);self.next.setEnabled(True)
+    def show_explanation(self):
+        item = self.deck['items'][self.items[self.index][1]]
+        self.card.append_tutor_reply('EXPLANATION', item['explanation'], self.excerpts)
+        self.feedback.hide()
     def record(self,value):
         if not self.flipped:return
         self.flipped=False
-        self.model.attempt(self.deck['id'],self.indices[self.index],value);self.save();self.again.hide();self.recall.hide();self.next.setEnabled(True)
+        self.model.attempt(self.deck['id'],self.items[self.index][1],value);self.save();self.again.hide();self.recall.hide();self.next.setEnabled(True)
         self.status.setText('Self-reported recall recorded.' if value else 'Marked for another review.')
     def sources(self):
-        from .document_core import Excerpt
         from .document_window import SourceWindow
-        excerpts=[]
-        for value in self.deck.get('sources',[]):
-            try:excerpts.append(Excerpt(**value))
-            except TypeError:pass
-        item=self.deck['items'][self.indices[self.index]];answer=item.get('explanation',item.get('back',''))
-        self.source_window=SourceWindow(excerpts,answer,self);self.source_window.show()
+        item=self.deck['items'][self.items[self.index][1]];answer=item.get('explanation',item.get('back',''))
+        self.source_window=SourceWindow(self.excerpts,answer,self);self.source_window.show()
     def advance(self):
-        if self.index+1>=len(self.indices):self.close();return
+        if self.index+1>=len(self.items):self.close();return
         self.index+=1;self.render()
 
 
@@ -393,14 +443,15 @@ class WorkspaceWindow(QWidget):
         if sources.exec()!=QDialog.DialogCode.Accepted:
             return
         kind=self.kind.currentData()
-        template='{"kind":"quiz","items":[{"question":"...","choices":["...","..."],"answer":0,"explanation":"..."}]}' if kind=='quiz' else '{"kind":"flashcards","items":[{"front":"...","back":"..."}]}'
+        template='{"kind":"quiz","items":[{"question":"...","choices":["...","..."],"answer":0,"explanation":"...","bloom":"Apply"}]}' if kind=='quiz' else '{"kind":"flashcards","items":[{"front":"...","back":"..."}]}'
         grounding='Use only claims supported by the supplied excerpts. Cite their bracketed source markers in the answers; use fewer items if the material is too short.' if sources.excerpts else 'No course excerpts were supplied. Use general subject knowledge and do not invent citations.'
-        prompt=(f'Create up to {self.count.value()} {kind} for {name}. {grounding} '
+        taxonomy = BLOOM_PROMPT if kind == 'quiz' else ''
+        prompt=(f'Create up to {self.count.value()} {kind} for {name}. {grounding} {taxonomy}'
                 'Write clear questions and plausible choices with exactly one best answer per question. '
                 'Use a zero-based quiz answer index. Return only JSON formatted as '+template)
         from .study_request import StudyRequest
         def review(raw):
-            if self.review_practice(raw,subject,topic,self.request.submitted_excerpts):
+            if self.review_practice(raw,subject,topic,self.request.submitted_excerpts, require_bloom=True):
                 self.request.accept()
         self.request=StudyRequest(self.owner.ensure_study(),prompt,sources.excerpts,review,self)
         self.request.show()
@@ -412,14 +463,14 @@ class WorkspaceWindow(QWidget):
         if ok:
             try:self.review_practice(raw,*self.selected())
             except ValueError as error:self.message(error)
-    def review_practice(self,raw,subject=None,topic=None,excerpts=None):
+    def review_practice(self,raw,subject=None,topic=None,excerpts=None,*,require_bloom=False):
         kind,items=parse_practice(raw)
-        return self.save_practice(kind,items,subject,topic,excerpts)
+        return self.save_practice(kind,items,subject,topic,excerpts,require_bloom=require_bloom)
 
-    def save_practice(self,kind,items,subject=None,topic=None,excerpts=None):
+    def save_practice(self,kind,items,subject=None,topic=None,excerpts=None,*,require_bloom=False):
         from dataclasses import asdict
         from .practice_review import PracticeReview
-        dialog=PracticeReview(kind,items,excerpts or [],self)
+        dialog=PracticeReview(kind,items,excerpts or [],self, require_bloom=require_bloom)
         if dialog.exec()!=QDialog.DialogCode.Accepted:
             return False
         name,questions,reviewed=dialog.validated
@@ -439,7 +490,7 @@ class WorkspaceWindow(QWidget):
     def start_practice(self):
         item=self.decks.currentItem()
         if item is None:self.message('Choose a saved practice deck.');return
-        deck=next(d for d in self.model.data['decks'] if d['id']==item.data(Qt.ItemDataRole.UserRole));self.practice=PracticeSession(self.model,deck,self.save,self);self.practice.show()
+        deck=next(d for d in self.model.data['decks'] if d['id']==item.data(Qt.ItemDataRole.UserRole));self.practice=PracticeSession(self.model,deck,self.save,self,mix_limit=30);self.practice.show()
     def review_missed(self):
         item=self.decks.currentItem()
         if item is None:self.message('Choose a saved deck first.');return

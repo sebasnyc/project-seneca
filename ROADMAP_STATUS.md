@@ -90,3 +90,23 @@ Adds a user-opened Updates panel in Settings and the companion menu, showing the
 ## Saved Windows profile and public automatic updates — 0.7.2
 
 The owner authorized saved keys/connections/chat/drafts/preferences, normal taskbar presence and automatic newest-release updates, and selected a public downloads-only repo with private source. Implemented a current-user DPAPI profile outside the install directory, fixed process/shortcut taskbar identity, and fixed-channel public release scanning/hash-verified idle installation. Both private and public v0.7.2 downloads are published with identical assets. Automated Windows build, real DPAPI, separate-process restore, installer replacement/uninstall and the actual frozen public metadata/download path passed. Full interactive Windows 11 auto-install/restart and the existing hardware/model/perching gates remain pending. The owner is credited as Seneca’s artist and art rights holder, with required project credit and the unchanged standard PolyForm Noncommercial terms.
+
+## Research tutoring proposals
+
+These proposals are outside the current implementation and need the owner's approval. [Research and baseline audit](RESEARCH_BASIS.md)
+
+| Proposal | Student benefit | Scope and privacy |
+| --- | --- | --- |
+| Answer-leak checker · [Pisan](https://arxiv.org/abs/2608.12292) | Earlier rungs can avoid prematurely revealing work the student wants to do. | Compare conservative local rules against a second model call on scripted examples. Score both misses and false positives. A second call needs a separately visible request preview that lists its text, destination and purpose, with explicit approval before it is sent. |
+| Tutor-quality fixtures · [MathDial](https://arxiv.org/abs/2305.14536) and [Jurenka](https://arxiv.org/abs/2407.12687) | Check correctness, scaffolding, source use and respectful bilingual explanations consistently. | Write original scripted personas and label every result as fixture or live model. Use synthetic topics and no real accounts or work. |
+| Peer tutor and learning-center mode · [Tutor CoPilot](https://arxiv.org/abs/2410.03017) and [Eedi](https://arxiv.org/abs/2512.23633) | Hand off one question, one attempted step and a chosen excerpt to a human tutor. | Start with a local student-reviewed export and links to official campus support. Design consent and retention before any shared service. |
+| Wider voice-requested local shortcuts · [UFO](https://arxiv.org/abs/2402.07939) | Help students who prefer voice reach built-in study tools. | Consider a small native allowlist and confirmation for consequential actions. No screen or clipboard observation, shell execution, model-driven actions or background listening. |
+
+### Ideas for a later approval
+
+| Idea and paper | Student benefit | Effort | Privacy impact |
+| --- | --- | --- | --- |
+| One-sentence teach-back after a hint · [Asher et al.](https://www.semanticscholar.org/paper/eeff9f26a5c269ba103b7aa17cfc5a43fce55e80) | Recall why a step works and keep a short checkpoint for the next review. | Small | Save only the student's deliberate entry on-device. |
+| Bilingual concept glossary · [Villegas Molina et al.](https://arxiv.org/abs/2411.02725) | Keep course vocabulary in the language used in class and the language the student prefers. | Small | Let the student select and edit each term locally. |
+| Compare conflicting note passages · [Yu et al.](https://dl.acm.org/doi/10.1145/3641554.3701844) | See two explanations side by side before taking a tutor answer as authoritative. | Medium | Use only selected local excerpts. Any cloud comparison would require its own preview and Send. |
+| Retry a transfer question after a delay · [Ruitenburg et al.](https://link.springer.com/article/10.1007/s10648-026-10225-5) | Check the same idea in a different problem after returning to it later. | Medium | Reuse local reviewed decks and topic IDs. |

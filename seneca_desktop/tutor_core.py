@@ -6,6 +6,9 @@ import re
 from urllib.parse import urlsplit, urlunsplit
 import uuid
 
+from .tutor_guidance import INSTRUCTIONS, LADDER, language_instruction, preferences
+from .source_evidence import COVERAGE_INSTRUCTIONS
+
 OPENROUTER_URL = 'https://openrouter.ai/api/v1'
 OPENROUTER_FREE_MODEL = 'openrouter/free'
 
@@ -96,6 +99,7 @@ class PreparedTurn:
     messages: tuple
     history_pairs: int
     source_count: int = 0
+    help_action: str | None = None
 
     def payload(self, config):
         if config.free_only:
@@ -110,7 +114,7 @@ class Conversation:
         self.messages=[]
         self.pending=None
 
-    def prepare(self, text, mode, source_context='', source_count=0):
+    def prepare(self, text, mode, source_context='', source_count=0, *, help_action='guide', reply_preferences=None):
         if self.pending is not None:
             raise ValueError('Wait for or stop the current request.')
         text=text.strip()
@@ -119,7 +123,14 @@ class Conversation:
         if mode not in MODES:
             raise ValueError('Unknown tutoring mode.')
         if not isinstance(source_context,str) or len(source_context)>14000:raise ValueError('Choose fewer source excerpts.')
-        selected=[];size=len(text)+len(PERSONA)+len(MODES[mode])+len(source_context)
+        instructions = PERSONA + MODES[mode]
+        if help_action is not None:
+            if help_action not in INSTRUCTIONS:
+                raise ValueError('Choose a tutoring action.')
+            instructions += '\n' + LADDER + INSTRUCTIONS[help_action] + ' ' + language_instruction(preferences(reply_preferences))
+            if source_count:
+                instructions += '\n' + COVERAGE_INSTRUCTIONS
+        selected=[];size=len(text)+len(instructions)+len(source_context)
         # Preserve whole, recent exchanges; never silently slice a problem mid-step.
         for index in range(len(self.messages)-2,max(-1,len(self.messages)-14),-2):
             pair=self.messages[index:index+2]
@@ -127,10 +138,10 @@ class Conversation:
             if size+extra>24000:
                 break
             selected=pair+selected;size+=extra
-        messages=[{'role':'system','content':PERSONA+MODES[mode]}]+selected
+        messages=[{'role':'system','content':instructions}]+selected
         if source_context:messages.append({'role':'user','content':source_context})
         messages.append({'role':'user','content':text})
-        turn=PreparedTurn(uuid.uuid4().hex,text,mode,tuple(dict(m) for m in messages),len(selected)//2,source_count)
+        turn=PreparedTurn(uuid.uuid4().hex,text,mode,tuple(dict(m) for m in messages),len(selected)//2,source_count,help_action)
         return turn
 
     def begin(self, turn):

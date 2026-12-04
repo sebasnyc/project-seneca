@@ -154,9 +154,10 @@ class PracticeSources(QDialog):
 
 
 class PracticeReview(QDialog):
-    def __init__(self,kind,items,excerpts,parent):
+    def __init__(self,kind,items,excerpts,parent,*,require_bloom=False):
         super().__init__(parent)
         self.kind=kind
+        self.require_bloom = require_bloom and kind == 'quiz'
         self.excerpts=excerpts
         self.entries=[]
         self.validated=None
@@ -182,6 +183,7 @@ class PracticeReview(QDialog):
             form.addRow('Question' if kind=='quiz' else 'Front',question)
             choices=[]
             correct=None
+            bloom = None
             if kind=='quiz':
                 for index,choice in enumerate(item['choices']):
                     edit=QLineEdit(choice)
@@ -192,6 +194,13 @@ class PracticeReview(QDialog):
                 correct.addItems([f'Choice {index+1}' for index in range(len(choices))])
                 correct.setCurrentIndex(item['answer'])
                 form.addRow('Correct answer',correct)
+                from .practice_learning import BLOOM_LEVELS
+                bloom = QComboBox()
+                bloom.addItem('Choose a level' if self.require_bloom else 'Unlabeled', '')
+                for level in BLOOM_LEVELS:
+                    bloom.addItem(level, level)
+                bloom.setCurrentIndex(max(0, bloom.findData(item.get('bloom'))))
+                form.addRow('Bloom level', bloom)
             answer=QPlainTextEdit(item.get('explanation',item.get('back','')))
             answer.setAccessibleName('Answer explanation' if kind=='quiz' else 'Card back')
             answer.setMinimumHeight(100)
@@ -201,7 +210,7 @@ class PracticeReview(QDialog):
             scroll.setWidget(page)
             self.pages.addWidget(scroll)
             self.navigation.addItem(f'{"Question" if kind=="quiz" else "Card"} {i+1}')
-            self.entries.append((question,choices,correct,answer))
+            self.entries.append((question,choices,correct,answer,bloom))
         self.navigation.currentRowChanged.connect(self.pages.setCurrentIndex)
         self.navigation.setCurrentRow(0)
         panels.addWidget(self.pages)
@@ -227,10 +236,15 @@ class PracticeReview(QDialog):
 
     def confirm(self):
         items=[]
-        for question,choices,correct,answer in self.entries:
+        for index,(question,choices,correct,answer,bloom) in enumerate(self.entries):
             if self.kind=='quiz':
+                if self.require_bloom and not bloom.currentData():
+                    self.navigation.setCurrentRow(index)
+                    self.status.setText('Choose a Bloom level for each generated question.')
+                    bloom.setFocus()
+                    return
                 items.append({'question':question.toPlainText(),'choices':[edit.text() for edit in choices],
-                    'answer':correct.currentIndex(),'explanation':answer.toPlainText()})
+                    'answer':correct.currentIndex(),'explanation':answer.toPlainText(),'bloom':bloom.currentData()})
             else:
                 items.append({'front':question.toPlainText(),'back':answer.toPlainText()})
         try:

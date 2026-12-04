@@ -1,14 +1,19 @@
-# Seneca 0.15.1-beta.1
+# Seneca 0.16.0-beta.1
 
-- Setup has five full-page steps. Enter continues from your name and adds class names on the next step.
-- Schedule a class from setup or Calendar. Choose all its meeting days, enter times as hours and minutes, and adjust the suggested term end.
-- Captured today shows your words or an image thumbnail. Saving closes the capture editor and shows a receipt with Undo, Move and Open note.
-- Seneca’s speech bubble points toward the companion. Morning suggestions stay in the morning, and new profiles keep Seneca quiet during scheduled classes.
-- Add topics without losing your place. Topic actions require a selection, and Calendar keeps scheduling and study-block suggestions beside the timetable.
-- Local study tools, device checks, the document workspace, study rooms, appearance, quick actions and the weekly summary use pages inside Home.
+## Guided Tutor
 
-## Beta status
+- Chat starts with a guiding question. The reply cards in Chat and the companion prepare a hint, step check, worked step or requested full solution. Review the draft and press Send.
+- Choose a reply language and optionally keep English technical terms. Completed full-solution requests increment a private local count.
+- A missed practice answer gives you a guiding question before you reveal the saved explanation.
+- Study with me provides a quiet companion pose and start/end check-ins. Motion pause still applies.
 
-- Windows 11 hands-on testing remains pending. The Windows installer is unsigned. Mac builds are ad hoc signed and not notarized.
-- Usage counts are opt-in. The beta fixture endpoint is private, so distributed builds without an intake URL only store opted-in counts locally.
-- The build produces a compact 7z portable archive as well as the standard ZIP. Windows 11 24H2 or 7-Zip can extract the compact archive.
+## Evidence-based Practice
+
+- Course practice mixes saved topics when available. Switch to a single deck at the beginning of a session.
+- Review and edit Bloom-level tags and answer keys before saving AI-generated practice.
+- View a local topic mastery estimate and the reviewed quiz attempts it used. The existing spaced-review scheduler preserves your due dates.
+- Read material-backed claims with supplied passages and exact-quote checks. Claims without citations and quotations that cannot be found are flagged individually.
+
+## Validation
+
+This is a source candidate. Research guided the design. Live-model teaching quality, learning outcomes, and physical Windows 11 and Mac acceptance remain open. See [the test record](TEST_STATUS.md).

@@ -134,6 +134,7 @@ class ClassesPage(QWidget):
         menu.addAction('Delete…', self.delete_inline_topic)
         self.move_topic = menu.addAction('Move up', self.reorder_topic)
         menu.addAction('Needs work', self.mark_topic_for_review)
+        menu.addAction('View mastery evidence', self.open_mastery)
         self.topic_menu.setMenu(menu)
         row.addWidget(self.topic_menu)
         layout.addLayout(row)
@@ -332,6 +333,11 @@ class ClassesPage(QWidget):
     def active_topic(self):
         item = self.topic_list.currentItem()
         return (self.courses.currentData(), item.data(Qt.ItemDataRole.UserRole)) if item else (None, None)
+
+    def open_mastery(self):
+        subject, topic = self.active_topic()
+        if topic:
+            self.owner.open_learning('gaps', subject, topic)
 
     def add_inline_topic(self):
         subject = self.courses.currentData()
@@ -555,11 +561,15 @@ class ClassesPage(QWidget):
         if item is None:self.status.setText('Choose a saved deck, or generate reviewed practice.');return
         deck=next(d for d in self.owner.workspace().data['decks'] if d['id']==item.data(Qt.ItemDataRole.UserRole))
         from .workspace_window import PracticeSession
-        self.practice=PracticeSession(self.owner.workspace(),deck,self.owner.save_workspace,self,list(range(min(5,len(deck['items'])))) if short else None);self.practice.show()
+        indices = range(min(5, len(deck['items']))) if short else None
+        self.practice = PracticeSession(self.owner.workspace(), deck, self.owner.save_workspace,
+                                        self, indices, mix_limit=5 if short else 30)
+        self.practice.show()
         if short:self.status.setText('A short set of up to five items. Five minutes is a suggested budget, not a forced timer.')
     def generate_practice(self):
         from dataclasses import asdict
         from .practice_review import PracticeSources, PracticeReview
+        from .practice_learning import BLOOM_PROMPT
         from .study_request import StudyRequest
         from .workspace_core import parse_practice
         subject, topic = self.selection()
@@ -576,12 +586,12 @@ class ClassesPage(QWidget):
             return
         prompt = (f'Write up to five quiz questions for {name}. Use supplied passages when present. '
                   'Return only JSON with kind "quiz" and items. Each item needs question, choices, '
-                  'zero-based answer index, and an explanation. If passages were supplied, cite them.')
+                  'zero-based answer index, and an explanation. If passages were supplied, cite them. ' + BLOOM_PROMPT)
 
         def review(raw):
             kind, items = parse_practice(raw)
             excerpts = self.request.submitted_excerpts
-            dialog = PracticeReview(kind, items, excerpts, self)
+            dialog = PracticeReview(kind, items, excerpts, self, require_bloom=True)
             if dialog.exec() != QDialog.DialogCode.Accepted:
                 return
             title, questions, checked = dialog.validated

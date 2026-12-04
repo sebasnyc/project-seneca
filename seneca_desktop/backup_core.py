@@ -131,6 +131,9 @@ def clean_workspace(raw):
          **refs(card)}
         for card in items(raw.get('topic_reviews', []), 1000)
     ]
+    if 'tutor_preferences' in raw:
+        from .tutor_guidance import preferences
+        w.data['tutor_preferences'] = preferences(raw['tutor_preferences'])
     if 'night_review_size' in raw:
         w.data['night_review_size'] = number(raw['night_review_size'], 5, 30)
     if 'review_days' in raw:
@@ -362,6 +365,12 @@ def merge(existing,imported):
                     'key_matches':sum(q['choice']==q['snapshot']['answer'] for q in record['questions']),
                     'items':len(record['questions'])}
         target.data['mock_exams']=(source.get('mock_exams',[])+target.data.get('mock_exams',[]))[-40:]
+    if 'tutor_preferences' in source:
+        from .tutor_guidance import preferences
+        imported = source['tutor_preferences']
+        saved = preferences(target.data.get('tutor_preferences', imported))
+        saved['solution_reveals'] = max(saved['solution_reveals'], imported['solution_reveals'])
+        target.data['tutor_preferences'] = saved
     if 'school_preferences' not in target.data:target.data['school_preferences']=source.get('school_preferences',{})
     for field in ('subjects','tasks','documents','decks','attempts','earned','sessions','resources','brain_notes','brain_boards','knowledge_links','school_classes','school_blocks','school_captures','student_memory','connection_dismissals','research_references','chat_reviews','topic_reviews'):
         target.data.setdefault(field,[]);target.data[field].extend(source.get(field,[]))
@@ -378,7 +387,7 @@ def merge(existing,imported):
     from .daily_core import seed_reviews
     seed_reviews(target.data);target.data['reviews'].update(source['reviews']);result['workspace']=target.data
     library=ChatLibrary(result);library.records.extend(chats['records'])
-    if imported['note_draft']:library.create('Restored note draft',{'draft':imported['note_draft']})
+    if imported.get('note_draft'):library.create('Restored note draft',{'draft':imported['note_draft']})
     # Keep the user's current conversation active after merging.
     old=ChatLibrary(result).active
     if any(r['id']==old for r in library.records):library.active=old

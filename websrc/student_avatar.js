@@ -19,7 +19,9 @@ export class StudentAvatar extends SenecaAvatar {
   const state=e.sample(this.time);
   if(this.action==='idle'&&!e.focus&&state!=='resting'){pose.bodyY-=Math.sin(this.time*2.2)*.018;pose.roll=Math.sin(this.time*1.1)*.014}
   if(!['idle','sit'].includes(this.action))return pose; // Explicit previews win.
-  if(state==='thinking'){
+  if(state==='focused'){
+   pose.headPitch=.025;pose.headYaw=this.gaze.x*.20;pose.gazeX=this.gaze.x;pose.gazeY=-.07;
+  }else if(state==='thinking'){
    pose.glow=.13+Math.sin(this.time*1.8)*.035;pose.headYaw=Math.sin(this.time*.7)*.055;
    pose.headPitch=.025;pose.gazeX=Math.sin(this.time*.7)*.18;pose.gazeY=.10;
   }else if(state==='listening'){pose.headPitch=-.025;pose.headYaw=this.gaze.x*.1;pose.glow=.24;pose.gazeY=.12}

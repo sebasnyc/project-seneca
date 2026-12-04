@@ -130,3 +130,23 @@ test('reduced-motion startup stays paused until an explicit resume',async()=>{
   a.setPaused(false);advance(a,1);assert.equal(a.snapshot().expression,'focused');
  }finally{globalThis.matchMedia=original;a?.dispose()}
 });
+
+test('focus companion holds a quiet gaze and reduced motion freezes the pose', async () => {
+ const a = await avatar();
+ a.setGaze(.32, -.07);
+ a.setFocused(true);
+ advance(a, 3);
+ const before = a.snapshot();
+ assert.equal(before.expression, 'focused');
+ assert.ok(before.pose.gazeX > .30);
+ advance(a, 2);
+ const after = a.snapshot();
+ for (const field of ['bodyY', 'headPitch', 'headYaw', 'gazeX', 'gazeY']) {
+  assert.ok(Math.abs(before.pose[field] - after.pose[field]) < .001);
+ }
+ a.setPaused(true);
+ const paused = a.snapshot();
+ advance(a, 2);
+ assert.deepEqual(a.snapshot(), paused);
+ a.dispose();
+});

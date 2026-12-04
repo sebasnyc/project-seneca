@@ -26,7 +26,7 @@ class StudyRequest(QDialog):
         if self.study.config is None:self.study.configure()
         if self.study.config is None:return
         from .study_window import RequestPreview
-        try:turn=Conversation().prepare(self.prompt.toPlainText(),self.mode,context(self.excerpts),len(self.excerpts))
+        try:turn=Conversation().prepare(self.prompt.toPlainText(),self.mode,context(self.excerpts),len(self.excerpts),help_action=None)
         except ValueError as error:self.status.setText(str(error));return
         config=self.study.config
         from .privacy import protect_turn
