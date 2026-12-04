@@ -4,6 +4,8 @@ Open **Classes → Notes**. Create a note, give it a folder path such as `Calcul
 
 The live editor formats headings, emphasis, links and KaTeX math as you write. Use `$x^2$` inline and delimit a display equation with lines containing `$$`. Fenced Python and JavaScript blocks highlight in place. Paste a supported image from your clipboard. **Live preview** switches to the raw Markdown when you want to edit markup directly.
 
+Change the window colors under **Settings → Appearance**. The notebook's reading surface stays dark and picks up the active theme. The graph keeps distinct colors for clusters while the backdrop and selected links follow the window theme. Seneca's avatar colors can be set separately.
+
 ## Storage and privacy
 
 Seneca uses SQLite rows and FTS5 for the active search index. The database lives in memory and is rebuilt from the Markdown records in the encrypted profile. Keeping the protected profile as the durable copy preserves existing notes, course references, backups and cross-device sync. A persistent plaintext SQLite database or live Markdown vault would leave a second readable copy to protect and synchronize. The editor and graph run offline. The Markdown ZIP is an ordinary readable archive when you choose to export it.

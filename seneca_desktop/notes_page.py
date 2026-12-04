@@ -1,10 +1,12 @@
 """Local second-brain notebook, native graph and student-owned chronology."""
 from datetime import datetime
 from pathlib import Path
+from string import Template
 from PySide6.QtCore import Qt,QTimer
 from PySide6.QtGui import QShortcut, QKeySequence
 from PySide6.QtWidgets import (QCheckBox,QDialog,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,QComboBox,QLineEdit,QPlainTextEdit,QListWidget,QListWidgetItem,QSplitter,QWidget,QTabWidget,QInputDialog,QMessageBox,QFormLayout,QDialogButtonBox,QFileDialog,QToolButton,QMenu)
 from .theme import PanelHeader, role, WORK_WINDOW
+from .ui import themes
 from .workspace_core import key
 from .brain_core import new_note,update_note,note_links,resolve_link,backlinks,graph_nodes,graph_edges,add_relationship,timeline,stamp,drafts,link_index
 from .constellation import Constellation
@@ -12,49 +14,50 @@ from .notebook_core import NoteIndex, add_vault, insert_asset, markdown_archive,
 from .notebook_editor import NotebookEditor
 from .profile import MAX_BYTES, ProfileError
 
-WORKSPACE_STYLE = """
-QWidget#notebookPane { background: #111925; color: #ede8dc; }
-QWidget#notebookPane QLabel { color: #c1cadd; }
-QWidget#notebookPane QLabel#notebookHeader {
-    color: #f3ddb0; font-size: 19px; font-weight: 680;
-}
-QWidget#notebookPane QLabel#notebookCount { color: #a5bad0; }
-QWidget#notebookPane QCheckBox { color: #c1cadd; }
+WORKSPACE_STYLE = Template("""
+QWidget#notebookPane { background: $surface; color: $ink; }
+QWidget#notebookPane QLabel, QWidget#notebookPane QCheckBox { color: $muted; }
+QWidget#notebookPane QLabel#notebookHeader { color: $accent; font-size: 19px; font-weight: 680; }
 QWidget#notebookPane QLineEdit, QWidget#notebookPane QComboBox,
-QWidget#notebookPane QListWidget, QWidget#notebookPane QPlainTextEdit {
-    background: #121d2b; color: #eee8dc; border: 1px solid #324659;
-    selection-background-color: #2a4d64; selection-color: #fff6de;
+QWidget#notebookPane QListWidget, QWidget#notebookPane QPlainTextEdit,
+QWidget#notebookPane QTextBrowser#conversation {
+    background: $paper; color: $ink; border: 1px solid $border;
+    selection-background-color: $selection; selection-color: $ink;
 }
+QWidget#notebookPane QComboBox QAbstractItemView {
+    background: $raised; color: $ink; selection-background-color: $selection;
+    selection-color: $ink; border: 1px solid $border;
+}
+QWidget#notebookPane QLineEdit, QWidget#notebookPane QPlainTextEdit { placeholder-text-color: $muted; }
 QWidget#notebookPane QLineEdit#notebookTitle {
-    border: 0; border-bottom: 1px solid #364a5c; border-radius: 0;
-    font-size: 22px; font-weight: 630; color: #f1d8a3;
+    border: 0; border-bottom: 1px solid $border; border-radius: 0;
+    font-size: 22px; font-weight: 630; color: $accent;
 }
-QWidget#notebookPane QListWidget::item { padding: 6px 5px; color: #e4e5e9; }
-QWidget#notebookPane QListWidget::item:hover { background: #203448; color: #fff; }
-QWidget#notebookPane QListWidget::item:selected { background: #29445d; color: #fff0d0; }
+QWidget#notebookPane QListWidget::item { padding: 6px 5px; color: $ink; }
+QWidget#notebookPane QListWidget::item:hover, QWidget#notebookPane QListWidget::item:selected {
+    background: $selection; color: $ink;
+}
 QWidget#notebookPane QLabel[role="status"] {
-    color: #c1cfdf; background: #142232; border-left: 2px solid #92764a; padding: 5px 8px;
+    color: $muted; background: $raised; border-left: 2px solid $accent; padding: 5px 8px;
 }
 QWidget#notebookPane QTabBar::base { border: 0; background: transparent; }
-QWidget#notebookPane QTabWidget::pane { border: 0; }
+QWidget#notebookPane QTabWidget::pane { border: 0; background: $surface; }
 QWidget#notebookPane QTabBar::tab {
-    color: #aebed0; background: #172334; border-bottom: 2px solid transparent;
-    padding: 7px 13px;
+    color: $muted; background: $surface; border-bottom: 2px solid transparent; padding: 7px 13px;
 }
 QWidget#notebookPane QTabBar::tab:selected {
-    background: #213143; color: #f6dda7; border-bottom: 2px solid #d5b878;
+    background: $raised; color: $accent; border-bottom: 2px solid $accent;
 }
 QWidget#notebookPane QPushButton, QWidget#notebookPane QToolButton {
-    background: #1b2a3b; color: #e4ebf3; border: 1px solid #3d5570;
-    border-radius: 5px; padding: 5px 9px;
+    background: $raised; color: $ink; border: 1px solid $border; border-radius: 3px; padding: 5px 9px;
 }
-QWidget#notebookPane QPushButton:hover, QWidget#notebookPane QToolButton:hover {
-    background: #293e53;
-}
-QWidget#notebookPane QPushButton:disabled { color: #8797a8; border-color: #2e3f51; }
+QWidget#notebookPane QPushButton[role="primary"] { border-color: $accent; color: $accent; }
+QWidget#notebookPane QPushButton:hover, QWidget#notebookPane QToolButton:hover { background: $selection; }
+QWidget#notebookPane QPushButton:disabled { color: $muted; border-color: $border; background: $surface; }
 QWidget#notebookPane QPushButton:focus, QWidget#notebookPane QLineEdit:focus,
-QWidget#notebookPane QComboBox:focus { border-color: #e1c78b; }
-"""
+QWidget#notebookPane QComboBox:focus, QWidget#notebookPane QListWidget:focus { border-color: $link; }
+""")
+
 
 
 class NotesPane(QWidget):
@@ -62,7 +65,6 @@ class NotesPane(QWidget):
         super().__init__();self.owner=owner;self.embedded=embedded;self.loading=False;self.current=None;self.resume_note=(owner.profile.data.get('last_brain_note') if owner.profile else None) or owner.workspace().data.get('brain_editor_draft',{}).get('note');self.trash=None;self.board_window=None
         self.setObjectName('notebookPane')
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
-        self.setStyleSheet(WORKSPACE_STYLE)
         self.index = NoteIndex()
         self.open_epochs = {}
         layout = QVBoxLayout(self)
@@ -89,6 +91,7 @@ class NotesPane(QWidget):
         self.build_boards()
         self.build_map()
         self.build_timeline()
+        self.apply_theme()
         self.status = role(QLabel('Create a note or import a Markdown vault.'), 'status')
         self.status.setTextFormat(Qt.TextFormat.PlainText)
         layout.addWidget(self.status)
@@ -108,6 +111,12 @@ class NotesPane(QWidget):
         self.refresh_list(select_id=self.resume_note, save_current=False)
         for label in self.findChildren(QLabel):
             label.setWordWrap(True)
+
+    def apply_theme(self, name=None):
+        colors = themes.notebook_colors(name)
+        self.setStyleSheet(WORKSPACE_STYLE.substitute(colors))
+        self.body.apply_theme(colors)
+        self.map.apply_theme(colors)
 
     def tab_changed(self, index):
         self.save()

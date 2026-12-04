@@ -73,6 +73,8 @@ def main(*, add_checks=None, controller_for=None):
     profile=None if smoke else SavedState(app)
     if profile:
         from .daily_extras import apply_scale
+        from .ui.typography import apply_theme
+        apply_theme(app,profile.data.get('theme'),rescale=False)
         apply_scale(profile.data.get('interface_scale',100))
     window=CompanionWindow(started_at=launch_started,profile=profile,crash_recorder=recorder);window.software_rendering=software
     instance.restore.connect(lambda:(window.show_companion(),window.open_controls()))

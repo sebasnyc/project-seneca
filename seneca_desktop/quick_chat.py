@@ -8,7 +8,8 @@ from .geometry import Rect, companion_bubble_position
 from .theme import role
 from .tutor_cards import TutorCards
 from .ui.components import Toast, panel_layout
-from .ui.tokens import BORDER, PAPER, SPACE
+from .ui import tokens
+from .ui.tokens import SPACE
 
 
 class QuickChat(QDialog):
@@ -324,8 +325,8 @@ class QuickChat(QDialog):
         tail.closeSubpath()
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setPen(QPen(QColor(BORDER), 1))
-        painter.setBrush(QColor(PAPER))
+        painter.setPen(QPen(QColor(tokens.BORDER), 1))
+        painter.setBrush(QColor(tokens.PAPER))
         painter.drawPath(path.united(tail))
         painter.end()
 

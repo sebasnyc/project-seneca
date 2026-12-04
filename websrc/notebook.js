@@ -26,11 +26,11 @@ const colors = HighlightStyle.define([
   {tag: tags.strong, fontWeight: "bold"},
   {tag: tags.emphasis, fontStyle: "italic"},
   {tag: tags.strikethrough, textDecoration: "line-through"},
-  {tag: tags.comment, color: "#94a3ba"},
+  {tag: tags.comment, color: "var(--muted)"},
   {tag: [tags.keyword, tags.operatorKeyword, tags.bool], color: "#d4acff"},
   {tag: [tags.string, tags.special(tags.string)], color: "#a0dfb6"},
   {tag: [tags.number, tags.atom], color: "#f0be8e"},
-  {tag: [tags.monospace, tags.processingInstruction], color: "#e7cb92", fontFamily: "monospace"},
+  {tag: [tags.monospace, tags.processingInstruction], color: "var(--accent)", fontFamily: "monospace"},
 ]);
 
 class NoteWidget extends WidgetType {
@@ -207,8 +207,8 @@ function stateFor(body) {
     syntaxHighlighting(colors), autocompletion({override: [wikiCompletion], maxRenderedOptions: 12}),
     EditorView.lineWrapping, placeholder("Write in Markdown. Type [[ to link a note."),
     EditorView.contentAttributes.of({"aria-label": "Note text", spellcheck: "true"}),
-    EditorView.theme({"&": {color: "#ece7dd"}, ".cm-cursor": {borderLeftColor: "#e5cb91"},
-                      ".cm-selectionBackground": {backgroundColor: "#294356 !important"}}, {dark: true}),
+    EditorView.theme({"&": {color: "var(--ink)"}, ".cm-cursor": {borderLeftColor: "var(--accent)"},
+                      ".cm-selectionBackground": {backgroundColor: "var(--selection) !important"}}, {dark: true}),
     display, previews,
     EditorView.editable.of(editable),
     EditorView.domEventHandlers({paste: onPaste, drop: event => { event.preventDefault(); return true; }}),
@@ -240,6 +240,12 @@ if (window.qt && window.QWebChannel) {
     host = channel.objects.notebook;
     host.load.connect(raw => load(JSON.parse(raw)));
     host.catalog.connect(raw => { catalog = JSON.parse(raw); });
+    host.palette.connect(raw => {
+      const colors = JSON.parse(raw);
+      for (const key of ["ink", "paper", "muted", "accent", "border", "raised", "selection", "link"]) {
+        if (/^#[a-f0-9]{6}$/i.test(colors[key])) document.documentElement.style.setProperty(`--${key}`, colors[key]);
+      }
+    });
     host.preview.connect(enabled => { live = enabled; view.dispatch({effects: refreshView.of(null)}); });
     host.insert.connect((epoch, from, to, text, assetID, asset) => {
       if (epoch !== generation || from < 0 || to > view.state.doc.length || from > to) return;

@@ -8,6 +8,8 @@ from PySide6.QtCore import QLineF, QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen, QPixmap, QRadialGradient
 from PySide6.QtWidgets import QWidget
 
+from .ui.themes import notebook_colors
+
 COLORS = ('#e8c67e', '#72d9e0', '#bca6fb', '#e7a7c0', '#87cdb6', '#88b3fa', '#eaa887')
 TURN = math.pi * (3 - math.sqrt(5))
 CELL = 60
@@ -58,6 +60,9 @@ class Constellation(QWidget):
         self.adjacent = defaultdict(set)
         self.raster = QPixmap()
         self.backdrop = QPixmap()
+        self.colors = notebook_colors()
+        self.lines = []
+        self.stars = []
         self.raster_bounds = QRectF()
         self.chosen = ''
         self.hover = ''
@@ -92,10 +97,11 @@ class Constellation(QWidget):
             size = min(7.6, 2.4 + math.sqrt(len(self.adjacent[ident])) * .88)
             color = palette_index(group_of(self.records[ident]))
             stars[color].addEllipse(at, size, size)
+        self.lines, self.stars = edges, stars
         self.raster = QPixmap()
         if self.position:
             self.raster_bounds = self.bounds().adjusted(-12, -12, 12, 12)
-            self.rasterize(edges, stars)
+            self.rasterize()
         if refit:
             self.fit_nodes()
         self.update()
@@ -115,7 +121,15 @@ class Constellation(QWidget):
         return QRectF(QPointF(min(p.x() for p in points), min(p.y() for p in points)),
                       QPointF(max(p.x() for p in points), max(p.y() for p in points)))
 
-    def rasterize(self, edges, stars):
+    def apply_theme(self, colors):
+        if colors != self.colors:
+            self.colors = colors
+            self.backdrop = QPixmap()
+            if self.position:
+                self.rasterize()
+            self.update()
+
+    def rasterize(self):
         # Draw stable geometry at a bounded resolution once per layout. Camera
         # motion then composites a single raster and draws only selected edges.
         area = self.raster_bounds
@@ -126,12 +140,13 @@ class Constellation(QWidget):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.scale(self.raster.width()/area.width(), self.raster.height()/area.height())
         painter.translate(-area.topLeft())
-        edge_pen = QPen(QColor(155, 188, 230, 85), 1)
+        edge = self.color('link', 85)
+        edge_pen = QPen(edge, 1)
         edge_pen.setCosmetic(True)
         painter.setPen(edge_pen)
-        painter.drawLines(edges)
+        painter.drawLines(self.lines)
         painter.setPen(Qt.PenStyle.NoPen)
-        for color, path in zip(COLORS, stars):
+        for color, path in zip(COLORS, self.stars):
             painter.setBrush(QColor(color))
             painter.drawPath(path)
         painter.end()
@@ -167,21 +182,26 @@ class Constellation(QWidget):
         nearest = min(candidates, key=lambda ident: (self.position[ident] - world).manhattanLength(), default='')
         return nearest if nearest and (self.position[nearest] - world).manhattanLength() <= radius else ''
 
+    def color(self, name, alpha=255):
+        color = QColor(self.colors[name])
+        color.setAlpha(alpha)
+        return color
+
     def paint_backdrop(self):
         size = self.size()
         width, height = size.width(), size.height()
         self.backdrop = QPixmap(size)
-        self.backdrop.fill(QColor('#0b111e'))
+        self.backdrop.fill(self.color('sky'))
         painter = QPainter(self.backdrop)
-        for x, y, radius, hue in ((.31, .48, .65, '#12334d'), (.73, .73, .44, '#33203f'),
-                                  (.74, .21, .31, '#1a2841')):
+        for x, y, radius, hue in ((.31, .48, .65, 'cloud'), (.73, .73, .44, 'violet'),
+                                  (.74, .21, .31, 'surface')):
             glow = QRadialGradient(QPointF(width*x, height*y), max(width, height)*radius)
-            glow.setColorAt(0, QColor(hue))
+            glow.setColorAt(0, self.color(hue))
             glow.setColorAt(1, QColor(0, 0, 0, 0))
             painter.fillRect(self.rect(), glow)
         painter.setPen(Qt.PenStyle.NoPen)
         for x, y, size, alpha in self.sky:
-            painter.setBrush(QColor(168, 198, 229, alpha))
+            painter.setBrush(self.color('muted', alpha))
             painter.drawEllipse(QPointF(x*width, y*height), size, size)
         painter.end()
 
@@ -192,7 +212,7 @@ class Constellation(QWidget):
         painter.drawPixmap(0, 0, self.backdrop)
         width, height = self.width(), self.height()
         if not self.position:
-            painter.setPen(QColor('#b6c9e0'))
+            painter.setPen(self.color('muted'))
             painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, 'Create a note to start your knowledge graph')
             return
 
@@ -206,13 +226,13 @@ class Constellation(QWidget):
         painter.setOpacity(1.)
         if self.chosen in self.position:
             center = self.position[self.chosen]
-            highlight = QPen(QColor('#f6d799'), 1.15)
+            highlight = QPen(self.color('accent'), 1.15)
             highlight.setCosmetic(True)
             painter.setPen(highlight)
             for other in self.adjacent[self.chosen]:
                 painter.drawLine(center, self.position[other])
             painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(QColor('#f9db9f'))
+            painter.setBrush(self.color('accent'))
             for other in self.adjacent[self.chosen]:
                 painter.drawEllipse(self.position[other], 4., 4.)
         painter.restore()
@@ -225,20 +245,20 @@ class Constellation(QWidget):
             if not QRectF(self.rect()).contains(p):
                 continue
             halo = QRadialGradient(p, 25)
-            halo.setColorAt(0, QColor(255, 211, 137, 245))
-            halo.setColorAt(.25, QColor(247, 198, 120, 182))
-            halo.setColorAt(1, QColor(247, 198, 120, 0))
+            halo.setColorAt(0, self.color('accent', 245))
+            halo.setColorAt(.25, self.color('accent', 182))
+            halo.setColorAt(1, self.color('accent', 0))
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(halo)
             painter.drawEllipse(p, 25, 25)
-            painter.setBrush(QColor('#fff2c5'))
+            painter.setBrush(self.color('ink'))
             painter.drawEllipse(p, 4, 4)
             title = painter.fontMetrics().elidedText(self.records[ident]['label'], Qt.TextElideMode.ElideRight, width-45)
             label_width = painter.fontMetrics().horizontalAdvance(title) + 15
             label = QRectF(min(p.x()+14, width-label_width-6), min(max(4., p.y()-12), height-28), label_width, 24)
-            painter.setBrush(QColor('#152235'))
+            painter.setBrush(self.color('raised'))
             painter.drawRoundedRect(label, 5, 5)
-            painter.setPen(QColor('#fff1d3'))
+            painter.setPen(self.color('ink'))
             painter.drawText(label, Qt.AlignmentFlag.AlignCenter, title)
 
     def wheelEvent(self, event):

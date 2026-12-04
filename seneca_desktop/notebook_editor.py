@@ -24,6 +24,7 @@ class NotebookBridge(QObject):
     load = Signal(str)
     catalog = Signal(str)
     preview = Signal(bool)
+    palette = Signal(str)
     insert = Signal(int, int, int, str, str, str)
 
     def __init__(self, editor):
@@ -89,6 +90,7 @@ class NotebookEditor(QStackedWidget):
         self.epoch = 0
         self.assets = {}
         self.rows = []
+        self.colors = {}
         self.plain = QPlainTextEdit()
         self.plain.setAccessibleName('Plain Markdown editor')
         self.plain.setPlaceholderText('Write in Markdown')
@@ -104,7 +106,7 @@ class NotebookEditor(QStackedWidget):
         self.addWidget(self.web)
         page = configure_web(self.web, self.bridge, page_class=NotebookPage, bridge_name='notebook',
                              host='notebook', root=WEB_ROOT / 'notebook', assets=ASSETS, embedded_data=True)
-        page.setBackgroundColor(QColor('#101722'))
+        page.setBackgroundColor(QColor(self.colors.get('paper', '#101722')))
         self.web.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu)
         self.web.loadFinished.connect(lambda ok: None if ok else self.web_failed())
         self.web.page().renderProcessTerminated.connect(lambda *_: self.web_failed())
@@ -122,8 +124,16 @@ class NotebookEditor(QStackedWidget):
 
     def connect_web(self):
         self.ready = True
+        self.bridge.palette.emit(json.dumps(self.colors))
         self.send_body()
         self.setCurrentWidget(self.web)
+
+    def apply_theme(self, colors):
+        self.colors = colors
+        if self.web is not None:
+            self.web.page().setBackgroundColor(QColor(colors['paper']))
+        if self.ready:
+            self.bridge.palette.emit(json.dumps(colors))
 
     def load_note(self, body, assets, enabled):
         self.epoch += 1
