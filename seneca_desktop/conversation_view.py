@@ -68,6 +68,19 @@ class ConversationView(QTextBrowser):
         self.setTextCursor(cursor);self.ensureCursorVisible()
 
 
+    def append_tutor_reply(self, label, answer, excerpts):
+        if not excerpts:
+            self.append_message(label, answer, formatted=True)
+            return
+        from .source_evidence import reply_evidence
+        for index, (paragraph, checks) in enumerate(reply_evidence(answer, excerpts)):
+            if paragraph:
+                self.append_message(label if index == 0 else 'Continued', paragraph, formatted=True)
+            for check in checks:
+                title = f'[{check.citation}] {check.status}' if check.citation else check.status
+                self.append_message(title, check.passage)
+
+
 class _InertDocument(QTextDocument):
     def loadResource(self,resource_type,url):return None
 

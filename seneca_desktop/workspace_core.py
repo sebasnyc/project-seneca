@@ -5,6 +5,8 @@ import json
 import re
 import uuid
 
+from .practice_learning import BLOOM_LEVELS
+
 MISSIONS=('Review material','Practice questions','Explain it in my own words')
 
 
@@ -139,7 +141,11 @@ def validate_practice(kind,items):
             if not isinstance(choices,list) or not 2<=len(choices)<=6:raise ValueError('Each quiz needs 2–6 choices.')
             choices=[text(c,1000) for c in choices]
             if type(answer) is not int or not 0<=answer<len(choices):raise ValueError('Answer must be a zero-based choice index.')
-            clean.append({'question':question,'choices':choices,'answer':answer,'explanation':text(item.get('explanation','Review this answer against your material.'),3000)})
+            checked = {'question': question, 'choices': choices, 'answer': answer,
+                       'explanation': text(item.get('explanation', 'Review this answer against your material.'), 3000)}
+            if item.get('bloom') in BLOOM_LEVELS:
+                checked['bloom'] = item['bloom']
+            clean.append(checked)
         else:clean.append({'front':text(item.get('front'),2000),'back':text(item.get('back'),4000)})
     return clean
 

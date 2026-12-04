@@ -8,7 +8,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QComboBox, QDialog, QFileDialog, QFormLayout, QHBoxLayout, QInputDialog,
     QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPlainTextEdit,
-    QPushButton, QVBoxLayout, QWidget,
+    QPushButton, QProgressBar, QVBoxLayout, QWidget,
 )
 
 from .brain_core import add_relationship, new_note, update_note
@@ -16,6 +16,7 @@ from .document_core import citation_check
 from .learning_core import LABS, PassageIndex, course_path, learning_gaps, simulate, sources
 from .theme import WORK_WINDOW, PanelHeader, role
 from .workspace_core import key, text
+from .practice_learning import GUESS, INITIAL, LEARN, SLIP, topic_mastery
 
 USER = Qt.ItemDataRole.UserRole
 CHECKED = Qt.CheckState.Checked
@@ -98,6 +99,7 @@ class LearningWindow(QDialog):
         self.focus_timer = owner.ensure_study().focus.service
         self.load_session()
         self.focus_timer.changed.connect(self.refresh_clock)
+        self.focus_timer.completed.connect(self.session_complete)
 
     @property
     def data(self):
@@ -237,9 +239,9 @@ class LearningWindow(QDialog):
         self.find_passages()
         if not self.matches:
             return
+        from .source_evidence import COVERAGE_INSTRUCTIONS
         from .study_request import StudyRequest
-        prompt = ('Use the supplied excerpts to answer the question. Cite a supplied ID for each factual claim. '
-                  'If the evidence is insufficient, name what is missing.\n\n' + self.searched)
+        prompt = COVERAGE_INSTRUCTIONS + '\n\nQuestion: ' + self.searched
         def review(answer):
             known, unknown = citation_check(answer, dialog.submitted_excerpts)
             if unknown:
@@ -263,6 +265,16 @@ class LearningWindow(QDialog):
 
     def build_coach(self):
         layout = self.page('gaps', 'Learning gaps')
+        self.mastery_label = role(QLabel(), 'reading')
+        self.mastery_label.setWordWrap(True)
+        layout.addWidget(self.mastery_label)
+        row = QHBoxLayout()
+        self.mastery_meter = QProgressBar()
+        self.mastery_meter.setRange(0, 100)
+        self.mastery_meter.setAccessibleName('Topic mastery estimate based on reviewed quiz keys')
+        row.addWidget(self.mastery_meter, 1)
+        self.mastery_button = button(row, 'View evidence', self.show_mastery_evidence)
+        layout.addLayout(row)
         layout.addWidget(QLabel('Recent misses against reviewed quiz keys. Recall ratings and activity points stay separate.'))
         self.gap_list = QListWidget()
         self.gap_list.setAccessibleName('Practice gaps and attempt evidence')
@@ -277,6 +289,18 @@ class LearningWindow(QDialog):
         button(layout, 'Open explanation revisions', self.open_explanation)
 
     def refresh_gaps(self):
+        subject, topic = self.scope()
+        estimate, attempts = topic_mastery(self.data, subject, topic)
+        self.mastery_meter.setVisible(estimate is not None)
+        self.mastery_button.setEnabled(bool(attempts))
+        if estimate is None:
+            self.mastery_label.setText('Choose a topic to see its mastery estimate.' if topic is None
+                                       else 'No reviewed quiz attempts for this topic yet.')
+        else:
+            self.mastery_meter.setValue(round(estimate * 100))
+            distinct = len({(row['deck'], row['item']) for row in attempts})
+            self.mastery_label.setText(f'Mastery estimate · {len(attempts)} reviewed attempts across '
+                                       f'{distinct} distinct questions. This is a provisional estimate.')
         self.gap_list.clear()
         for evidence in learning_gaps(self.data, *self.scope())[:100]:
             row_item(self.gap_list, f"{evidence['misses']}/{evidence['attempts']} recent misses · {evidence['question'][:126]}", evidence)
@@ -286,6 +310,36 @@ class LearningWindow(QDialog):
         for note in self.data.get('brain_notes', []):
             if 'Teach Seneca' in note.get('tags', []) and (not self.scope()[0] or note.get('subject')==self.scope()[0]):
                 row_item(self.teach_history, f"{note['title']} · {len(note['revisions'])} earlier revisions", note['id'])
+
+    def show_mastery_evidence(self):
+        _, attempts = topic_mastery(self.data, *self.scope())
+        if not attempts:
+            return
+        dialog = QDialog(self)
+        dialog.setWindowTitle('Topic mastery evidence')
+        dialog.resize(600, 450)
+        layout = QVBoxLayout(dialog)
+        note = QLabel(f'Bayesian knowledge tracing uses fixed assumptions of {INITIAL:.0%} initial knowledge, '
+                      f'{LEARN:.0%} learning per attempt, {GUESS:.0%} guessing, and {SLIP:.0%} slips. '
+                      'Reviewed quiz matches and misses contribute. XP, confidence and recall ratings stay separate.')
+        note.setWordWrap(True)
+        layout.addWidget(note)
+        decks = {deck['id']: deck for deck in self.data['decks']}
+        lines = []
+        for row in reversed(attempts[-100:]):
+            deck = decks.get(row['deck'])
+            title = deck['name'] if deck else 'Removed practice deck'
+            result = 'Matched' if row['match'] else 'Missed'
+            lines.append(f"{row['when'][:10]} · {result} · {title}, question {row['item'] + 1}")
+        if len(attempts) > 100:
+            lines.append(f'{len(attempts) - 100} earlier attempts also contribute to the estimate.')
+        listing = QPlainTextEdit('\n'.join(lines))
+        listing.setReadOnly(True)
+        listing.setAccessibleName('Reviewed quiz attempts used in estimate')
+        layout.addWidget(listing, 1)
+        button(layout, 'Done', dialog.accept)
+        dialog.exec()
+        dialog.deleteLater()
 
     def retry_gap(self):
         item = selection(self.gap_list)
@@ -336,6 +390,9 @@ class LearningWindow(QDialog):
         layout.addWidget(self.session_activity, 1)
         self.session_left = role(QLabel(), 'reading')
         layout.addWidget(self.session_left)
+        self.session_company = role(QLabel(), 'reading')
+        self.session_company.setWordWrap(True)
+        layout.addWidget(self.session_company)
         row = QHBoxLayout()
         self.pause_button=button(row, 'Pause', self.pause_session)
         self.pause_button.setEnabled(False)
@@ -422,15 +479,24 @@ class LearningWindow(QDialog):
             return
         self.focus_timer.configure(self.session['minutes'], self.session['left'], origin='guided')
         self.focus_timer.toggle()
+        self.session_company.setText('I’m here while you work. Start with the goal you set.')
+
+    def session_complete(self, origin):
+        if origin == 'guided':
+            self.session_company.setText('Time’s up. What clicked, and what would you like to revisit?')
+            if self.session_next.isVisible():
+                self.session_next.setFocus()
 
     def pause_session(self):
         if self.running_session:
             self.focus_timer.pause()
+            self.session_company.setText('Paused. Resume when you’re ready.')
             self.save_session()
 
     def refresh_clock(self):
         self.pause_button.setEnabled(self.running_session)
         if not self.session:
+            self.session_company.clear()
             self.session_left.setText('')
             return
         if self.focus_timer.origin == 'guided':

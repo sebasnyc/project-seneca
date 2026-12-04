@@ -87,7 +87,13 @@ class SourceWindow(QDialog):
         self.choices=history or [('Current reply',excerpts,answer)]
         self.selector=QComboBox();self.selector.addItems([item[0] for item in self.choices]);self.selector.setCurrentIndex(len(self.choices)-1);layout.addWidget(self.selector)
         self.summary=QLabel();self.summary.setWordWrap(True);self.summary.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.summary)
-        self.preview=QPlainTextEdit();self.preview.setReadOnly(True);layout.addWidget(self.preview,1)
+        from .conversation_view import ConversationView
+        self.evidence = ConversationView(dark=False)
+        self.evidence.setAccessibleName('Reply with source claims and checked quotes')
+        layout.addWidget(self.evidence, 2)
+        self.preview=QPlainTextEdit();self.preview.setReadOnly(True)
+        self.preview.setAccessibleName('Exact source excerpts supplied to the tutor')
+        layout.addWidget(self.preview,1)
         close=QPushButton('Back');close.clicked.connect(self.close);layout.addWidget(close)
         self.selector.currentIndexChanged.connect(self.render);self.render()
     def render(self,*_):
@@ -99,4 +105,8 @@ class SourceWindow(QDialog):
         if unknown:summary+=' Unavailable citations in the answer: '+', '.join(unknown)+'.'
         elif excerpts and not cited:summary+=' The reply did not include a supported citation.'
         self.summary.setText(summary)
+        self.evidence.clear()
+        self.evidence.setVisible(bool(answer))
+        self.evidence.append_tutor_reply('Reply', answer, excerpts)
+        self.evidence.verticalScrollBar().setValue(0)
         self.preview.setPlainText('\n\n'.join('['+e.citation+'] '+e.name+' · '+e.label+'\n'+e.text for e in excerpts))

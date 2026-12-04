@@ -185,6 +185,29 @@ class PreferencesWindow(QDialog):
         self.study.addStretch()
         ai = self.page('AI')
         button(ai, 'AI tutor connection', lambda: owner.ensure_study().open_connections())
+        from .tutor_guidance import LANGUAGES, preferences
+        reply_preferences = preferences(owner.workspace().data.get('tutor_preferences'))
+        self.reply_language = QComboBox()
+        self.reply_language.setAccessibleName('Tutor reply language')
+        self.reply_language.addItems(LANGUAGES)
+        self.reply_language.setCurrentText(reply_preferences['reply_language'])
+        self.english_terms = QCheckBox('Include English technical terms')
+        self.english_terms.setChecked(reply_preferences['english_terms'])
+
+        def save_reply_preferences(*_):
+            data = owner.workspace().data
+            saved = preferences(data.get('tutor_preferences'))
+            saved.update(reply_language=self.reply_language.currentText(),
+                         english_terms=self.english_terms.isChecked())
+            data['tutor_preferences'] = saved
+            owner.save_workspace()
+
+        self.reply_language.currentTextChanged.connect(save_reply_preferences)
+        self.english_terms.toggled.connect(save_reply_preferences)
+        tutor_form = QFormLayout()
+        tutor_form.addRow('Tutor reply language', self.reply_language)
+        tutor_form.addRow(self.english_terms)
+        ai.addLayout(tutor_form)
         ai.addStretch()
         voice = self.page('Voice')
         button(voice, 'Microphone, transcription and speakers', lambda: owner.ensure_study().open_voice())

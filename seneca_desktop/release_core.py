@@ -13,6 +13,9 @@ REQUIRED.update({'THIRD_PARTY_LICENSES/JSON-Canvas-FORMAT-NOTICE.txt','THIRD_PAR
 REQUIRED.update({'seneca_desktop/'+name+'.py' for name in (
     'app_commands','graph_layout','group_core','group_window','learning_core','learning_window',
     'open_practice','practice_review','screen_context','teach_window','document_ocr','pilot_core','pilot_window','map_view')})
+REQUIRED.update({'RESEARCH_BASIS.md', 'seneca_desktop/tutor_guidance.py',
+                 'seneca_desktop/tutor_cards.py', 'seneca_desktop/practice_learning.py',
+                 'seneca_desktop/source_evidence.py'})
 SKIP={'.venv','node_modules','__pycache__','.git','build','dist'}
 MANIFEST='RELEASE_MANIFEST.json'
 

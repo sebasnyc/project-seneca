@@ -31842,7 +31842,12 @@ void main() {
         pose.roll = Math.sin(this.time * 1.1) * 0.014;
       }
       if (!["idle", "sit"].includes(this.action)) return pose;
-      if (state === "thinking") {
+      if (state === "focused") {
+        pose.headPitch = 0.025;
+        pose.headYaw = this.gaze.x * 0.2;
+        pose.gazeX = this.gaze.x;
+        pose.gazeY = -0.07;
+      } else if (state === "thinking") {
         pose.glow = 0.13 + Math.sin(this.time * 1.8) * 0.035;
         pose.headYaw = Math.sin(this.time * 0.7) * 0.055;
         pose.headPitch = 0.025;

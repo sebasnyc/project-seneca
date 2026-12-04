@@ -1,4 +1,4 @@
-# Project Seneca — Student Prototype 0.15.1-beta.1
+# Project Seneca — Student Prototype 0.16.0-beta.1
 
 An original student-first desktop companion.
 
@@ -72,7 +72,13 @@ If the renderer fails, a native recovery window offers Retry, Safe mode/Settings
 
 Seneca starts **disconnected**. The avatar and focus timer work without an AI service. Optional voice transcription uses a separate, explicitly configured service. Tutoring uses the provider you configure; Seneca does not generate placeholder answers or connect automatically.
 
-### Studying in 0.12
+### Guided tutoring and practice
+
+I start with a guiding question. In Chat or the companion reply, I can prepare a hint, step check, worked step, or full solution, then press **Send**. Cloud requests still show the exact text for approval. The local reveal count records completed full-solution requests. **Settings → AI** lets me choose a reply language and keep English technical terms alongside it.
+
+In **Study with me**, Seneca keeps a quiet pose and shows a short check-in when I start and when the timer ends. The companion’s motion-pause setting still works. In **Classes → Practice**, I can mix topics or practice a single deck, think through a guiding question after a miss, and edit generated Bloom levels and answer keys before saving. **Topic actions → View mastery evidence** opens a local estimate based on reviewed quiz attempts. When a reply cites my materials, Seneca shows the passage alongside the claim and flags quotes it cannot match.
+
+The [research basis](RESEARCH_BASIS.md) explains the design and the scheduler decision. The [test status](TEST_STATUS.md) records what this candidate has been checked against.
 
 Seneca keeps his original character design with subtle ink contours and shaded ivory panels. Drag him around the desktop, left-click for quick chat, and right-click for the menu. Automatic teleporting is available in Companion settings.
 

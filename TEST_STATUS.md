@@ -1,5 +1,20 @@
 # Seneca Student Prototype 0.7 — verification
 
+## 0.16.0-beta.1 research tutoring
+
+| Area | Checks |
+| --- | --- |
+| Default guidance and reply cards | Python checks for the four help levels, one-turn solution permission, exact cloud preview text and cancellation. Native Qt fixtures exercise cards in Chat and the companion without provider calls. Approved solution replies count once. |
+| Language and profile data | Prompt checks for the selected reply language and English terms. Password-encrypted backup and restored counts are checked, including importing the same count twice. Existing 0.12 and 0.14.1 profile fixtures still load. |
+| Error-first feedback and study presence | A reviewed miss shows a guiding question before the saved explanation and records one attempt. The native school smoke uses a synthetic timer to check start, pause and completion. Avatar checks cover the quiet pose, original rig and frozen reduced-motion pose. |
+| Mixed practice and Bloom levels | Course and kind boundaries, alternating topics, short-session limits and the per-session toggle pass. Native review requires a level for generated quizzes and verifies editing, save and restore. |
+| Scheduling and mastery | The existing scheduler passes due-date regression checks. Mastery excludes unreviewed answers, recall, XP and confidence. Known hits and misses update the estimate. Restored attempts reconstruct it. The native evidence panel shows the reviewed rows. |
+| Source coverage | Exact verified and mismatched quotes, unknown labels, unsupported paragraphs, fenced code and selected note text are exercised. Native replies show the source quote beside the claim and preserve the original saved reply. |
+
+Local results include 177 Python tests with two platform skips, 14 avatar tests, Python and JavaScript syntax checks, a fresh renderer bundle, and Linux Xvfb native renderer, student, workspace, school, package, support, voice, local tools, diagnostics and short soak suites. Student and provider responses used labeled fixtures. Protected-profile fixtures do not stand in for Windows DPAPI or Mac Keychain acceptance.
+
+Live provider quality, real multilingual fidelity, learner outcomes, physical Windows 11/Mac acceptance and packaged builds for this version remain open. The help ladder constrains the request. A reply-side answer-leak check is a roadmap proposal. The scheduler comparison is a design and fixture comparison; Seneca has no calibration data for a retention comparison.
+
 ## Beta phase 2
 
 The source loads and resaves a fixture generated with 0.12.0. It retains three classes with their topics and class notes, ten linked notebook notes with revision history, two assignments, and an unsent chat draft. Desktop fixtures verify the four Home routes reuse one window, linked notes stay inside their class, and guided and regular study use the same clock. Hands-on Windows 11 and macOS checks are tracked separately.

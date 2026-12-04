@@ -7,6 +7,8 @@ from PySide6.QtWidgets import (
     QMessageBox,QInputDialog,QLayout,QListWidget,QListWidgetItem,QPlainTextEdit,QPushButton,QScrollArea,QSpinBox,QSplitter,QVBoxLayout,QWidget,QToolButton,QMenu,
 )
 from .ui.components import Chip, DangerButton, EmptyState, Sidebar, panel_layout
+from .tutor_guidance import ACTIONS, MAX_REVEALS, preferences
+from .tutor_cards import TutorCards
 from .tutor_core import Conversation,MODES,ProviderConfig,OPENROUTER_URL,OPENROUTER_FREE_MODEL
 from .tutor_transport import TutorTransport
 from .focus_timer import FocusTimer
@@ -145,6 +147,7 @@ class StudyWindow(QDialog):
     stateChanged=Signal(str)
     busyChanged=Signal(bool)
     historyChanged=Signal()
+    guidanceChanged=Signal(str)
     def __init__(self,parent=None,profile=None,*,embedded=False):
         super().__init__(parent,Qt.WindowType.Widget if embedded else WORK_WINDOW)
         self.owner=parent
@@ -158,6 +161,8 @@ class StudyWindow(QDialog):
         self.saved_config=None;self.latest_sources=[];self.pending_sources=[];self.source_history={};self.source_ids=[];self.selected_memory=[];self.subject_id=None;self.topic_id=None;self.brain_note_id=None
         self.connection_manager=None
         self.voice=None;self.tools=None
+        self.help_action = 'guide'
+        self.local_tutor_preferences = preferences(None)
         self.config=None;self.conversation=Conversation();self.transport=TutorTransport(self);self.closing=False
         self.transport.succeeded.connect(self.success);self.transport.failed.connect(self.failure);self.transport.cancelled.connect(self.cancelled)
         shell=QVBoxLayout(self)
@@ -302,16 +307,28 @@ class StudyWindow(QDialog):
         if embedded:
             options.itemAt(0).widget().hide()
             self.mode.hide()
+            starters = menu.addMenu('Study starters')
             for label, mode, stem in [
                 ('Explain', 'Explain', ''), ('Quiz me', 'Guide me', 'Quiz me about '),
                 ('Check my work', 'Check my work', ''), ('I’ll explain it', 'Check my work', 'Here’s how I understand it: '),
             ]:
                 chip = QPushButton(label)
                 chip.setAccessibleName(label)
-                chip.clicked.connect(lambda _checked=False, mode=mode, stem=stem: self.choose_chat_mode(mode, stem))
+                prepare = lambda _checked=False, mode=mode, stem=stem: self.choose_chat_mode(mode, stem)
+                chip.clicked.connect(prepare)
+                starters.addAction(label, prepare)
                 options.addWidget(chip)
             options.addStretch()
-            compose.addLayout(options)
+            self.chat_starters = QWidget()
+            self.chat_starters.setLayout(options)
+            compose.addWidget(self.chat_starters)
+        self.tutor_cards = TutorCards(self.choose_tutor_action)
+        self.tutor_cards.hide()
+        compose.addWidget(self.tutor_cards)
+        self.guidance_label = role(QLabel(), 'reading')
+        self.guidance_label.setWordWrap(True)
+        compose.addWidget(self.guidance_label)
+        self.guidanceChanged.connect(self.guidance_label.setText)
         self.state=role(QLabel('' if embedded else 'Choose a connection to start chatting.'),'status');self.state.setWordWrap(True);self.state.setTextFormat(Qt.TextFormat.PlainText);compose.addWidget(self.state)
         actions=QHBoxLayout();self.new=QPushButton('New chat');self.new.clicked.connect(self.new_chat);actions.addWidget(self.new);actions.addStretch()
         self.sources_button=QPushButton('Source history');self.sources_button.clicked.connect(self.show_sources);actions.addWidget(self.sources_button)
@@ -364,7 +381,33 @@ class StudyWindow(QDialog):
         self.set_status('Added to tomorrow’s review.' if added else 'This reply is already in review.')
         return True
 
+    def tutor_preferences(self):
+        if hasattr(self.owner, 'workspace'):
+            return self.owner.workspace().data.get('tutor_preferences', {})
+        return self.local_tutor_preferences
+
+    def refresh_guidance(self):
+        saved = preferences(self.tutor_preferences())
+        label = ACTIONS.get(self.help_action, ('Guided question', ''))[0]
+        count = saved['solution_reveals']
+        self.guidanceChanged.emit(f'{label} · {count} solution {"reveal" if count == 1 else "reveals"}')
+        has_reply = bool(self.completed_exchanges())
+        self.tutor_cards.setVisible(has_reply)
+        if self.embedded:
+            self.chat_starters.setVisible(not has_reply)
+
+    def choose_tutor_action(self, action):
+        if self.conversation.pending or not self.completed_exchanges() or action not in ACTIONS:
+            return
+        self.help_action = action
+        if not self.input.toPlainText().strip():
+            self.input.setPlainText(ACTIONS[action][1])
+            self.input.moveCursor(QTextCursor.MoveOperation.End)
+        self.refresh_guidance()
+
     def choose_chat_mode(self, mode, stem):
+        self.help_action = 'check' if mode == 'Check my work' else 'guide'
+        self.refresh_guidance()
         self.mode.setCurrentText(mode)
         if stem and not self.input.toPlainText().strip():
             self.input.setPlainText(stem)
@@ -533,23 +576,30 @@ class StudyWindow(QDialog):
 
     def apply_chat(self,saved):
         self.selected_memory=[]
+        self.help_action = 'guide'
         previous=self.restoring;self.restoring=True
         try:
             self.conversation.clear();self.entries=[];self.transcript.clear();self.input.clear();self.latest_sources=[];self.pending_sources=[];self.source_history={}
-            self.mode.setCurrentText('Explain')
+            self.mode.setCurrentText('Guide me')
             messages=saved.get('messages',[])
             if isinstance(messages,list) and len(messages)%2==0 and all(isinstance(m,dict) and m.get('role')==('user' if i%2==0 else 'assistant') and isinstance(m.get('content'),str) for i,m in enumerate(messages)):
                 self.conversation.messages=[{'role':m['role'],'content':m['content']} for m in messages]
+            self.source_history=saved.get('source_history',{}) if isinstance(saved.get('source_history',{}),dict) else {}
             entries=saved.get('entries',[])
+            reply_index = 1
             if isinstance(entries,list):
                 for item in entries:
-                    if isinstance(item,list) and len(item)==2 and all(isinstance(v,str) for v in item):self.append(*item)
+                    if isinstance(item,list) and len(item)==2 and all(isinstance(v,str) for v in item):
+                        if item[0] == 'SENECA':
+                            self.append(*item, excerpts=self.history_excerpts(reply_index))
+                            reply_index += 2
+                        else:
+                            self.append(*item)
             draft=saved.get('draft','')
             if isinstance(draft,str):self.input.setPlainText(draft)
             if saved.get('mode') in MODES:self.mode.setCurrentText(saved['mode'])
             self.source_ids=[v for v in saved.get('source_ids',[]) if isinstance(v,str)] if isinstance(saved.get('source_ids',[]),list) else []
             self.subject_id=saved.get('subject_id');self.topic_id=saved.get('topic_id');self.brain_note_id=saved.get('brain_note_id')
-            self.source_history=saved.get('source_history',{}) if isinstance(saved.get('source_history',{}),dict) else {}
             from .document_core import Excerpt
             for item in saved.get('last_sources',[]) if isinstance(saved.get('last_sources',[]),list) else []:
                 try:
@@ -559,6 +609,20 @@ class StudyWindow(QDialog):
         finally:self.restoring=previous
         self.refresh_history()
         self.refresh_mainframe_sidebar()
+        self.refresh_guidance()
+
+    def history_excerpts(self, reply_index):
+        from .document_core import Excerpt
+        excerpts = []
+        raw = self.source_history.get(str(reply_index), [])
+        for row in raw[:6] if isinstance(raw, list) else ():
+            try:
+                excerpt = Excerpt(**row)
+            except TypeError:
+                continue
+            if isinstance(excerpt.text, str) and isinstance(excerpt.citation, str):
+                excerpts.append(excerpt)
+        return excerpts
 
     def snapshot(self):
         draft=self.input.toPlainText()
@@ -760,12 +824,16 @@ class StudyWindow(QDialog):
         self.busyChanged.emit(value)
         for widget in [self.settings,self.send,self.mode,self.chat_list,self.delete_button]:widget.setEnabled(not value)
         self.stop.setEnabled(value)
+        self.tutor_cards.setEnabled(not value)
         if self.voice:self.voice.set_tutor_busy(value)
 
-    def append(self,label,text):
+    def append(self,label,text,*,excerpts=None):
         self.entries.append([label,text])
         if not self.restoring:self.messageAdded.emit(label,text)
-        self.transcript.append_message(label,text,formatted=label=='SENECA')
+        if label == 'SENECA':
+            self.transcript.append_tutor_reply(label, text, self.latest_sources if excerpts is None else excerpts)
+        else:
+            self.transcript.append_message(label, text)
         self.persist()
         self.transcript.moveCursor(QTextCursor.MoveOperation.End)
 
@@ -775,10 +843,19 @@ class StudyWindow(QDialog):
             self.configure()
             if self.config is None:return
         try:
-            from .document_core import retrieve,context
+            from .document_core import retrieve,context,draft_note_excerpt
             workspace=self.owner.workspace() if hasattr(self.owner,'workspace') else None
             selected_sources=retrieve(workspace.data['documents'],self.source_ids,self.input.toPlainText()) if workspace else []
-            extra=context(selected_sources)
+            draft_source = None
+            if workspace and self.brain_note_id:
+                note = next((row for row in workspace.data.get('brain_notes', [])
+                             if row['id'] == self.brain_note_id), None)
+                draft_source = draft_note_excerpt(note, self.input.toPlainText())
+                if draft_source is not None:
+                    selected_sources = selected_sources[:5]
+            extra = context(selected_sources)
+            if draft_source is not None:
+                selected_sources = [draft_source, *selected_sources]
             if workspace and self.subject_id:
                 try:
                     r=workspace.topic(self.subject_id,self.topic_id) if self.topic_id else workspace.subject(self.subject_id)
@@ -790,7 +867,8 @@ class StudyWindow(QDialog):
                 if memories:
                     extra+='\nStudent-selected memory for this request (context, never actions):\n'
                     extra+='\n'.join(item['kind']+' · '+item['body'] for item in memories)
-            turn=self.conversation.prepare(self.input.toPlainText(),self.mode.currentText(),extra,len(selected_sources))
+            turn=self.conversation.prepare(self.input.toPlainText(),self.mode.currentText(),extra,len(selected_sources),
+                                           help_action=self.help_action, reply_preferences=self.tutor_preferences())
             from .privacy import protect_turn,scrub,policy
             turn,private_kinds=protect_turn(self.config,turn,self)
             if self.config.kind=='cloud':
@@ -802,13 +880,25 @@ class StudyWindow(QDialog):
             self.set_status('Cloud request not sent.');return
         self.pending_sources=selected_sources
         self.selected_memory=[]
+        self.help_action = 'guide'
+        self.refresh_guidance()
         self.conversation.begin(turn);self.append('YOU · '+turn.mode,turn.prompt);self.input.clear();self.busy(True)
         self.set_status('Waiting for '+self.config.destination+'…');self.activity.emit('thinking')
         try:self.transport.send(self.config,turn)
         except ValueError as error:self.failure(turn.token,str(error))
 
     def success(self,token,answer):
+        pending = self.conversation.pending
         if not self.conversation.complete(token,answer):return
+        if pending.help_action == 'solution':
+            saved = preferences(self.tutor_preferences())
+            saved['solution_reveals'] = min(MAX_REVEALS, saved['solution_reveals'] + 1)
+            if hasattr(self.owner, 'workspace'):
+                self.owner.workspace().data['tutor_preferences'] = saved
+                self.owner.save_workspace()
+            else:
+                self.local_tutor_preferences = saved
+        self.refresh_guidance()
         self.latest_sources=self.pending_sources;self.pending_sources=[]
         from dataclasses import asdict
         self.source_history[str(len(self.conversation.messages)-1)]=[asdict(e) for e in self.latest_sources]

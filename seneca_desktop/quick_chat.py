@@ -6,6 +6,7 @@ from PySide6.QtWidgets import QPlainTextEdit, QPushButton, QToolButton, QWidget
 from .conversation_view import ConversationView
 from .geometry import Rect, companion_bubble_position
 from .theme import role
+from .tutor_cards import TutorCards
 from .ui.components import Toast, panel_layout
 from .ui.tokens import BORDER, PAPER, SPACE
 
@@ -23,7 +24,7 @@ class QuickChat(QDialog):
         self.setObjectName('companionSpeechBubble')
         self.setStyleSheet('QDialog#companionSpeechBubble { background: transparent; border: none; }')
         self.tail_size = 11
-        self.setMaximumSize(420, 360)
+        self.setMaximumSize(420, 435)
         layout = panel_layout(self, compact=True)
         self.layout_box = layout
         padding = SPACE * 2 + self.tail_size
@@ -72,6 +73,14 @@ class QuickChat(QDialog):
         self.view.setAccessibleName('Seneca response')
         layout.addWidget(self.view, 1)
         self.view.hide()
+        self.guidance = role(QLabel(), 'reading')
+        layout.addWidget(self.guidance)
+        self.guidance.hide()
+        self.tutor_cards = TutorCards(self.choose_tutor_action, compact=True)
+        layout.addWidget(self.tutor_cards)
+        self.tutor_cards.hide()
+        study.guidanceChanged.connect(self.guidance.setText)
+        study.refresh_guidance()
 
         self.reply_actions = QWidget()
         row = QHBoxLayout(self.reply_actions)
@@ -145,6 +154,11 @@ class QuickChat(QDialog):
         if text != destination.toPlainText():
             destination.setPlainText(text)
 
+    def choose_tutor_action(self, action):
+        self.study.choose_tutor_action(action)
+        self.input.setFocus()
+        self.reposition()
+
     def acknowledge(self):
         self.show_suggestion()
         self.hide()
@@ -167,6 +181,8 @@ class QuickChat(QDialog):
         self.primary.show()
         self.view.hide()
         self.reply_actions.hide()
+        self.tutor_cards.hide()
+        self.guidance.hide()
         self.status.hide()
         self.refresh_context()
 
@@ -226,10 +242,12 @@ class QuickChat(QDialog):
 
     def display(self, text):
         self.view.clear()
-        self.view.append_message('Seneca', text, formatted=True)
+        self.view.append_tutor_reply('Seneca', text, self.study.latest_sources)
         self.view.verticalScrollBar().setValue(0)
         self.view.show()
         self.reply_actions.show()
+        self.tutor_cards.setVisible(bool(self.study.completed_exchanges()))
+        self.guidance.setVisible(self.tutor_cards.isVisibleTo(self))
         self.context.hide()
         self.primary.hide()
         self.dismiss.hide()
@@ -237,6 +255,7 @@ class QuickChat(QDialog):
 
     def set_busy(self, busy):
         self.send.setEnabled(not busy)
+        self.tutor_cards.setEnabled(not busy)
         self.mic.setEnabled(not busy)
         self.stop.setVisible(bool(busy or self.study.voice and self.study.voice.busy))
         self.reposition()
@@ -268,7 +287,7 @@ class QuickChat(QDialog):
     def reposition(self):
         work = self.owner._work_area()
         width = min(420, work.width - 12)
-        height = min(360, work.height - 12, 360 if not self.view.isHidden() else self.layout_box.sizeHint().height())
+        height = min(435, work.height - 12, 435 if not self.view.isHidden() else self.layout_box.sizeHint().height())
         self.resize(width, height)
         anchor = Rect(self.owner.x(), self.owner.y(), self.owner.width(), self.owner.height())
         self.move(*companion_bubble_position(anchor, work, self.width(), self.height()))

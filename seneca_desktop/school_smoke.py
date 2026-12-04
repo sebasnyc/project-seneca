@@ -4,7 +4,7 @@ from pathlib import Path
 from datetime import datetime,timedelta,timezone
 from unittest.mock import patch
 from PySide6.QtCore import QObject,QTimer,Qt
-from PySide6.QtWidgets import QApplication,QDialog,QDialogButtonBox,QInputDialog,QLineEdit
+from PySide6.QtWidgets import QApplication,QDialog,QDialogButtonBox,QInputDialog,QLineEdit,QPlainTextEdit
 from . import __version__
 from .saved_state import SavedState
 from .profile import WindowsProtection
@@ -222,6 +222,21 @@ class SchoolSmoke(QObject):
                 model.attempt(deck['id'],0,0)
                 learning.activate('gaps',s['id'],t['id'])
                 assert '2/2 recent misses' in learning.gap_list.item(0).text()
+                assert learning.mastery_button.isEnabled() and learning.mastery_meter.value() > 0
+                assert 'reviewed attempts' in learning.mastery_label.text()
+                inspected = {}
+                def inspect_mastery_evidence():
+                    panel = QApplication.activeModalWidget()
+                    if panel is None:
+                        return
+                    evidence = panel.findChild(QPlainTextEdit)
+                    inspected.update(title=panel.windowTitle(), read_only=evidence and evidence.isReadOnly(),
+                                     attempts=evidence.toPlainText() if evidence else '')
+                    panel.accept()
+                QTimer.singleShot(30, inspect_mastery_evidence)
+                learning.mastery_button.click()
+                assert inspected['title'] == 'Topic mastery evidence'
+                assert inspected['read_only'] and inspected['attempts'].count('Missed') == 2
                 self.mark('selected passages open locally, unmatched queries report insufficient evidence and two reviewed-key errors surface as a gap')
 
                 learning.activate('inbox',s['id'],t['id'])
@@ -260,9 +275,14 @@ class SchoolSmoke(QObject):
                 assert learning.session['deck']==deck['id'] and learning.session['left']==900
                 learning.start_session()
                 assert learning.running_session and learning.pause_button.isEnabled() and w.updater.busy()
+                assert w.focused and 'while you work' in learning.session_company.text()
                 assert w.home.focus.service is learning.focus_timer and w.home.focus.service is study.focus.service
                 learning.pause_session()
-                assert not learning.pause_button.isEnabled()
+                assert not learning.pause_button.isEnabled() and not w.focused
+                learning.start_session()
+                learning.focus_timer.clock.started -= 901
+                learning.focus_timer.refresh()
+                assert 'What clicked' in learning.session_company.text() and not w.focused
                 learning.session_next.setPlainText('Practice the next stage.')
                 learning.finish_session()
                 assert model.topic(s['id'],t['id'])['checkpoint']=='Practice the next stage.' and not learning.session

@@ -50,7 +50,7 @@ class ConnectionWindow(QDialog):
         if self.study.conversation.pending:
             self.status.setText('Finish or stop the current response first.');return
         from .study_window import RequestPreview
-        config=self.study.config;turn=Conversation().prepare('Connection test only: reply with READY.','Explain')
+        config=self.study.config;turn=Conversation().prepare('Connection test only: reply with READY.','Explain',help_action=None)
         from .privacy import protect_turn
         try:turn,_=protect_turn(config,turn,self)
         except ValueError as error:self.status.setText(str(error));return

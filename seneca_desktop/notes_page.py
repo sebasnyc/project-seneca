@@ -388,9 +388,10 @@ class NotesPane(QWidget):
         if not self.current or not self.save():return
         value=self.body.textCursor().selectedText().replace('\u2029','\n') or self.body.toPlainText();study=self.owner.ensure_study()
         if study.conversation.pending or study.focus.clock.started is not None:self.status.setText('Pause focus or stop the response before changing note context.');return
-        addition='Help me understand this note: '+self.title.text()+'\n\n'+value
         if len(value)>7000:self.status.setText('Select up to 7,000 characters for a question. Nothing was sent.');return
         note=next(n for n in self.data['brain_notes'] if n['id']==self.current)
+        from .document_core import note_source_draft
+        addition = note_source_draft(note, value)
         if getattr(study,'brain_note_id',None)!=note['id']:
             previous=next((r for r in study.library.records if r['state'].get('brain_note_id')==note['id']),None)
             if previous:study.switch_chat(previous['id'])
