@@ -379,8 +379,19 @@ class CompanionWindow(QWidget):
             self.personal = PersonalWindow(self)
         self.home_window().show_page('Today', self.personal, detail='Companion appearance')
 
+    def set_theme(self,name):
+        from PySide6.QtWidgets import QApplication
+        from .ui.typography import apply_theme
+        name=apply_theme(QApplication.instance(),name)
+        if self.profile:self.profile.put('theme',name)
+        self.apply_personal_touches(self.profile.data.get('personal_touches',{}) if self.profile else {})
+        return name
+
     def apply_personal_touches(self,value):
         from .brain_core import ACCENTS
+        from .ui import themes
+        accent,circuit=themes.avatar_colors(self.profile.data.get('theme') if self.profile else None)
+        self.bridge.send('theme',accent=accent,circuit=circuit)
         if value.get('accent') in ACCENTS:self.bridge.send('accent',value=value['accent'])
         if value.get('pose') in {'idle','sit','left','right'} and not self.perch and not self.perch_pending and self.teleport_target is None:self.bridge.send('pose',value=value['pose'])
 

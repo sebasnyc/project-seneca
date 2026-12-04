@@ -1,10 +1,29 @@
 """Shared widgets and window placement for the native interface."""
 from PySide6.QtCore import Qt, QRectF
-from PySide6.QtGui import QColor, QGuiApplication, QPainter, QPen
+from PySide6.QtGui import QColor, QFont, QGuiApplication, QPainter, QPen
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout
 
 from ..geometry import Rect, clamp_position
-from .tokens import BORDER, GOLD, SPACE, WINDOW_PADDING
+from . import tokens
+from .tokens import SPACE, WINDOW_PADDING
+
+
+def draw_brackets(widget, color, length=None, inset=0):
+    length = length or tokens.BRACKET
+    p = QPainter(widget)
+    p.setPen(QPen(QColor(color), 2))
+    w, h, i = widget.width() - 1, widget.height() - 1, inset
+    for x, y, dx, dy in ((i, i, 1, 1), (w - i, i, -1, 1), (i, h - i, 1, -1), (w - i, h - i, -1, -1)):
+        p.drawLine(x, y, x + dx * length, y)
+        p.drawLine(x, y, x, y + dy * length)
+    p.end()
+
+
+def hud_label(label):
+    font = label.font()
+    font.setLetterSpacing(QFont.SpacingType.PercentageSpacing, 112)
+    label.setFont(font)
+    return label
 
 WORK_WINDOW = Qt.WindowType.Window | Qt.WindowType.WindowMinimizeButtonHint | Qt.WindowType.WindowCloseButtonHint
 
@@ -63,7 +82,7 @@ class Sigil(QFrame):
         import math
         p=QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        p.setPen(QPen(QColor(GOLD),1.5))
+        p.setPen(QPen(QColor(tokens.GOLD),1.5))
         p.drawEllipse(QRectF(11,13,18,18))
         p.drawEllipse(QRectF(16,18,8,8))
         for i in range(12):
@@ -96,10 +115,15 @@ class PanelHeader(QFrame):
     def paintEvent(self,event):
         super().paintEvent(event)
         p=QPainter(self)
-        p.setPen(QPen(QColor(BORDER),1))
-        p.drawLine(0,self.height()-1,self.width(),self.height()-1)
-        p.setPen(QPen(QColor(GOLD),2))
-        p.drawLine(0,self.height()-1,40,self.height()-1)
+        y=self.height()-1
+        p.setPen(QPen(QColor(tokens.BORDER),1))
+        p.drawLine(0,y,self.width(),y)
+        p.setPen(QPen(QColor(tokens.GOLD),2))
+        p.drawLine(0,y,40,y)
+        p.setPen(QPen(QColor(tokens.GOLD_LINE),1))
+        for k in range(3):
+            x=self.width()-6-k*7
+            p.drawLine(x,y-4,x,y)
         p.end()
 
 
@@ -136,9 +160,16 @@ class Card(QFrame):
         self.content = QVBoxLayout(self)
         self.content.setContentsMargins(SPACE * 2, SPACE * 2, SPACE * 2, SPACE * 2)
         self.content.setSpacing(SPACE)
-        heading = SectionHeader(title)
+        heading = SectionHeader(title.upper())
+        heading.setAccessibleName(title)
         role(heading, 'cardTitle')
+        hud_label(heading)
+        self.heading = heading
         self.content.addWidget(heading)
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        draw_brackets(self, tokens.GOLD if self.property('role') == 'resume' else tokens.GOLD_LINE)
 
 
 class EmptyState(QFrame):

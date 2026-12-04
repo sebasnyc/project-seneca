@@ -53,7 +53,14 @@ class PreferencesWindow(QDialog):
                 owner.profile.put('interface_scale', value)
 
         self.scale.valueChanged.connect(scale_changed)
+        from .ui import themes
+        self.theme = QComboBox()
+        self.theme.setAccessibleName('Color theme')
+        self.theme.addItems(themes.names())
+        self.theme.setCurrentText(themes.resolve(profile_data.get('theme')))
+        self.theme.currentTextChanged.connect(owner.set_theme)
         form = QFormLayout()
+        form.addRow('Theme', self.theme)
         form.addRow('Text size', self.scale)
         general.addLayout(form)
         from .global_help import KEYS, label

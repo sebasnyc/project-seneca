@@ -1,5 +1,9 @@
 # Seneca Student Prototype 0.7 — verification
 
+## Cyberpunk interface and color themes
+
+Adds a theme system (`seneca_desktop/ui/themes.py`) with six presets, HUD card brackets, monospace labels and segmented progress bars. All 174 Python tests pass locally (two Windows-only skips), including five new theme tests that check every theme defines every token, resolves the full stylesheet and meets WCAG AA contrast for body text, primary buttons and dark insets. Avatar JS tests, syntax checks and the web build pass. School, support, workspace, package and student smoke fixtures pass on Linux offscreen/software rendering; school and support were also run under every theme. Screenshots: `docs/design/qa/themes/`. The avatar's theme recoloring was not visible in offscreen captures and still needs a check on a real Windows or Mac desktop, as does JetBrains Mono rendering.
+
 ## Beta phase 2
 
 The source loads and resaves a fixture generated with 0.12.0. It retains three classes with their topics and class notes, ten linked notebook notes with revision history, two assignments, and an unsent chat draft. Desktop fixtures verify the four Home routes reuse one window, linked notes stay inside their class, and guided and regular study use the same clock. Hands-on Windows 11 and macOS checks are tracked separately.

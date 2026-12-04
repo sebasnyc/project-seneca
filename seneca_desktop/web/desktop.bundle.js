@@ -32066,7 +32066,10 @@ void main() {
       else if (c.type === "perched" && typeof c.value === "boolean") perched = c.value;
       else if (c.type === "pause" && typeof c.value === "boolean") avatar.setPaused(c.value);
       else if (c.type === "accent" && ["Solar gold", "Moon cyan", "Pearl"].includes(c.value)) avatar.cyberDetails.materials.cyan.color.setHex({ "Solar gold": 13608017, "Moon cyan": 7854028, "Pearl": 15327170 }[c.value]);
-      else if (c.type === "sound" && typeof c.value === "boolean") avatar.setSoundEnabled(c.value);
+      else if (c.type === "theme" && /^#[0-9a-fA-F]{6}$/.test(c.accent) && /^#[0-9a-fA-F]{6}$/.test(c.circuit)) {
+        avatar.cyberDetails.materials.cyan.color.set(c.accent);
+        avatar.cyberDetails.materials.gold.color.set(c.circuit);
+      } else if (c.type === "sound" && typeof c.value === "boolean") avatar.setSoundEnabled(c.value);
       else if (c.type === "gaze" && Number.isFinite(c.x) && Number.isFinite(c.y)) avatar.setGaze(c.x, c.y);
       else if (c.type === "student_activity" && ["idle", "thinking", "success", "error", "listening", "speaking"].includes(c.value)) avatar.setActivity(c.value);
       else if (c.type === "ambient_expression" && ["idle", "sleepy", "nudge"].includes(c.value)) avatar.expressions.ambient = c.value;
