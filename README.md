@@ -1,4 +1,4 @@
-# Project Seneca — Student Prototype 0.16.2
+# Project Seneca — Student Prototype 0.16.4
 
 An original student-first desktop companion.
 
@@ -115,6 +115,8 @@ I can open **Today** directly from the right-click menu. Quick chat keeps **Send
 The default router chooses an available free model. You can instead enter a currently listed `provider/model:free` ID. This preset rejects paid model IDs and requests zero prompt/completion/request prices without a paid fallback. Free capacity and usage quotas are controlled by OpenRouter; requests can be limited or unavailable. The generic Custom Cloud option remains separate and may use paid models.
 
 Your questions go to OpenRouter and its selected provider after approval. Seneca saves your connection and key in your Windows-protected profile. OpenRouter does not configure voice transcription. See [OPENROUTER_GUIDE.md](OPENROUTER_GUIDE.md) for setup, limits, privacy and troubleshooting.
+
+**Settings → AI → Local tutor training** lets you review saved tutor exchanges and export an encrypted training set. The optional trainer fits a local model adapter using examples you approve. [Local tutor guide](docs/LOCAL_TUTOR.md)
 
 ### Local Ollama or compatible server
 

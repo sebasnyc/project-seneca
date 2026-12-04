@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "0.16.2",
+  "version": "0.16.4",
   "purpose": "Unsigned local integrity inventory, not proof of publisher authenticity",
   "files": {
     ".gitattributes": {
@@ -92,8 +92,8 @@
       "sha256": "2c8ef1b68e9b6a12c138738bcff5b47de12d8b3a9d545999d5ced34f73fd4db0"
     },
     "README.md": {
-      "bytes": 40141,
-      "sha256": "6f19b72c01d7390a4d631414de36864f92db85caeccdb023dfc8b8db2438b17c"
+      "bytes": 40380,
+      "sha256": "09a2807a6a65dd4900d73becc119f0035f51e9ffe5ab0b2bcce2590287d937bd"
     },
     "REFERENCE_REVIEW.md": {
       "bytes": 1418,
@@ -113,7 +113,7 @@
     },
     "Seneca.spec": {
       "bytes": 4254,
-      "sha256": "cb328eabcb3ae5836541e050282e0e66c7a726fc1205c8fc18eab8861f609c37"
+      "sha256": "d38cd08ad20ffcfd199617cc533f223e83244c5cd76ae61d1b124a21ecc258b0"
     },
     "TEST_STATUS.md": {
       "bytes": 55237,
@@ -246,6 +246,10 @@
     "diagnose-windows.cmd": {
       "bytes": 263,
       "sha256": "e204c45ebec8e616d733ff1cfdb9701866670884f205dda01f7556c17babc4e9"
+    },
+    "docs/LOCAL_TUTOR.md": {
+      "bytes": 3186,
+      "sha256": "ed18c0d93d93273de01b51f9195fff87ad8d91b0acdfe99aeeca39a7d29e52c7"
     },
     "docs/SECOND_BRAIN.md": {
       "bytes": 5412,
@@ -913,11 +917,11 @@
     },
     "installer/Seneca.iss": {
       "bytes": 1988,
-      "sha256": "826cb6e52eff25fcd4b83a58425c4c030264a19fcaa6aa855708eecb2108268c"
+      "sha256": "b962f2f9e1372de46f9ebaee1697da8992aab16c23371e1b69ef61735043281b"
     },
     "installer/version_info.txt": {
       "bytes": 739,
-      "sha256": "ec2d2c233b1087c2b3beca026909ba7c299b288841f46bf596ad415cc27f2208"
+      "sha256": "b5e91ef34e9ee8b268b1b28c7cb96532296dddb4a66732e491cb45e04023c83c"
     },
     "launch-macos.command": {
       "bytes": 102,
@@ -2775,6 +2779,10 @@
       "bytes": 40,
       "sha256": "3170943aed74e3a39ef5f646e1224161f89e9b6f9c6550ddcb07b886ac8d6b7b"
     },
+    "requirements-local-tutor.txt": {
+      "bytes": 130,
+      "sha256": "02424af80ca8d216ce292115f72d0574ec0d77faf282ec9e87c8bd9bf3b13dc9"
+    },
     "requirements.txt": {
       "bytes": 161,
       "sha256": "ea1cd4b28ebdfdda410a510789be8bd1c09d9fb0acea93f92874878a5d1a3a1d"
@@ -2785,7 +2793,7 @@
     },
     "seneca_desktop/__init__.py": {
       "bytes": 89,
-      "sha256": "5e2ff5478320458416ae7e495d02252802261cf805254a74fdcb260d823046e2"
+      "sha256": "2c49a18379734cac524de8f625e2ea6a8fd2c2d827f6758d378d158be61ca743"
     },
     "seneca_desktop/__main__.py": {
       "bytes": 5213,
@@ -2900,8 +2908,8 @@
       "sha256": "5d77c0e1b9db1f690c04112479dd90315c795c165cede6c8ea3afcb0834a9d9c"
     },
     "seneca_desktop/controls.py": {
-      "bytes": 16820,
-      "sha256": "def436289bf53a46f5117e7a7ffc6185abcf443565f73cedb771f75c5c983962"
+      "bytes": 16920,
+      "sha256": "94853799a9d4a46833c5598534444e57d22949964721a24e17f24a3907d27bb5"
     },
     "seneca_desktop/conversation_view.py": {
       "bytes": 5792,
@@ -3006,6 +3014,10 @@
     "seneca_desktop/learning_window.py": {
       "bytes": 50957,
       "sha256": "a2920da463a17d7eb15188b38cabf6ef8fa0d271a62eeb01a7c1376eff2ca352"
+    },
+    "seneca_desktop/local_training.py": {
+      "bytes": 3798,
+      "sha256": "3d63d70c7e8bf51c10881d65f4de5c404701ae71d4d59944feae4236f179ac1e"
     },
     "seneca_desktop/mac_hotkey.py": {
       "bytes": 2475,
@@ -3188,8 +3200,8 @@
       "sha256": "23a50d6e6a3b1a8380fa0aca9c08139afe6ab6ee61b53e3d279c2d787ad8b50a"
     },
     "seneca_desktop/study_window.py": {
-      "bytes": 53842,
-      "sha256": "667db911d77b9de39657213c5902db0d145e4b2b95874f853c146776c2aca73f"
+      "bytes": 54024,
+      "sha256": "6f915af3b4f73dbc07c8c6f93292ceb22b5d59a3923b144597cddd1b45f8bfd2"
     },
     "seneca_desktop/support_smoke.py": {
       "bytes": 10060,
@@ -3242,6 +3254,10 @@
     "seneca_desktop/topic_status.py": {
       "bytes": 660,
       "sha256": "5948e90e3cb0931e0a26acc5826c0483a61aa70837b0cb6a7ad8192506dc142b"
+    },
+    "seneca_desktop/training_window.py": {
+      "bytes": 8217,
+      "sha256": "fde3be3853d8913e278cc357fdd20eb3dde1238f2130d8c99ea77b806304c39d"
     },
     "seneca_desktop/tutor_cards.py": {
       "bytes": 847,
@@ -3483,6 +3499,10 @@
       "bytes": 5819,
       "sha256": "a30a24ddde2c410d74240f6b6aab7e0718742e3dd6d5e6c1bbaca3b928d8756a"
     },
+    "tests/test_local_training.py": {
+      "bytes": 1963,
+      "sha256": "5848d88d79cd86f07442c03c81e6f333237c477f8ea399a9dd8b3eeda5fa5de6"
+    },
     "tests/test_mac_support.py": {
       "bytes": 4347,
       "sha256": "d1684c4b3a0c295add022e9f4d29166bc5273ee35410ffc065c3be058f8fe041"
@@ -3642,6 +3662,10 @@
     "tools/collect_dependency_notices.py": {
       "bytes": 2462,
       "sha256": "3beec78cf67ba57ff4eb90aa6433888cec9fbc1c1cb57d2c26ae29dda3e380cb"
+    },
+    "tools/local_tutor.py": {
+      "bytes": 10169,
+      "sha256": "c860bfecf7891d11ef5cc09a402bd23e20012e2a0d69460af939f8a0ea034a53"
     },
     "tools/package_macos.py": {
       "bytes": 1422,
