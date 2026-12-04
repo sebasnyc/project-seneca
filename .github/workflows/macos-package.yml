@@ -61,7 +61,7 @@ jobs:
           npm run check
           npm run test:avatar
           npm run build
-          git diff --exit-code -- seneca_desktop/web/desktop.bundle.js
+          git diff --exit-code -- seneca_desktop/web/desktop.bundle.js seneca_desktop/web/notebook/ THIRD_PARTY_LICENSES/Notebook-Web-LICENSES.txt
           python -c "import platform,os; assert platform.machine()==os.environ['SENECA_ARCH']"
       - name: Build Mac app with offline assets and notices
         shell: bash

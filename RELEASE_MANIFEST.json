@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "0.16.0-beta.1",
+  "version": "0.16.0",
   "purpose": "Unsigned local integrity inventory, not proof of publisher authenticity",
   "files": {
     ".gitattributes": {
@@ -12,8 +12,8 @@
       "sha256": "38370019616e9fb99c6fd2b6aa8447749621038cfd602e3734739893dbf3200b"
     },
     ".github/workflows/macos-package.yml": {
-      "bytes": 4540,
-      "sha256": "84077a420fab856b914c9b5cf7ac7a9e2e06bc9c1a6b8ecfbdd908f7c6e020f6"
+      "bytes": 4616,
+      "sha256": "3587f25eee8f9c8446091bb2ff3aa15f075e981cea856c15bf0d58b586717a08"
     },
     ".github/workflows/publish-private-release.yml": {
       "bytes": 879,
@@ -36,8 +36,8 @@
       "sha256": "4c527f42516d97eb9d13566e9dc1284bedcd8a0cab16fe73f2d89c059d964118"
     },
     ".github/workflows/windows-package.yml": {
-      "bytes": 8557,
-      "sha256": "c9c7c6cbeb4b2db9445e18446838700e991b17fa312bc7653e97c8acca175c92"
+      "bytes": 8668,
+      "sha256": "438836cd30991a243ec78d408202afde55d67eea19b311ff33d7336ff5bc8776"
     },
     ".gitignore": {
       "bytes": 236,
@@ -80,8 +80,8 @@
       "sha256": "e0c1b5e85baf8455aac30cc25db8aca0fd04c9407f869e44989141e070caee7a"
     },
     "PACKAGED_RELEASE_NOTES.md": {
-      "bytes": 1303,
-      "sha256": "d0520f7812f10877894309aeac3ad51c6095bf6cf008699a0c35bc7e95ec64cf"
+      "bytes": 2200,
+      "sha256": "8a077dcf752942019de6f79748d3494fd42a88bcc4ad47dceb1ce654feb21141"
     },
     "PRODUCT_REVIEW.md": {
       "bytes": 7185,
@@ -92,8 +92,8 @@
       "sha256": "2c8ef1b68e9b6a12c138738bcff5b47de12d8b3a9d545999d5ced34f73fd4db0"
     },
     "README.md": {
-      "bytes": 40012,
-      "sha256": "56d64bdd2df67f084dcd753435e4b58a413c96d99209ab4324eaca0481f9ed10"
+      "bytes": 40005,
+      "sha256": "c18b19cfbb6943e22f9a709b6795af810f911a7c5dbcc5d9ce3e3643a909fb81"
     },
     "REFERENCE_REVIEW.md": {
       "bytes": 1418,
@@ -113,7 +113,7 @@
     },
     "Seneca.spec": {
       "bytes": 4254,
-      "sha256": "914dd9dcaf623c8ab1ed81cf2935cd63714b749a70341822f06e2115e41666f3"
+      "sha256": "f9ded9313f1b2bdc8593b42572d8a426f4ed2d355eb9a32e1ba53ed942d9c023"
     },
     "TEST_STATUS.md": {
       "bytes": 55237,
@@ -912,12 +912,12 @@
       "sha256": "6d028b3a6f483c15aae722c81168ff938941a3e0a85a63547878243b5ed075ec"
     },
     "installer/Seneca.iss": {
-      "bytes": 1995,
-      "sha256": "00d545b0073a8be0248910aa90cffe87a836958e09683752ca0d4045354bd8e2"
+      "bytes": 1988,
+      "sha256": "acd098293646839c8ee2ab9012a25ed73ec0a4b23b8a88bf48c3def8eaeba813"
     },
     "installer/version_info.txt": {
-      "bytes": 753,
-      "sha256": "7a48ac35e996e5f61c57ae54666b8faa5e09efae42137d0ff714255f968f6e70"
+      "bytes": 739,
+      "sha256": "9118186d975c5fe6429e1aff24746612912f78977414b938b0c8717cd47fce66"
     },
     "launch-macos.command": {
       "bytes": 102,
@@ -932,12 +932,12 @@
       "sha256": "b443664b56851ffaa3c7ff3351f4b7b5d828a380ee9901a9d7b34d430b9feebc"
     },
     "package-lock.json": {
-      "bytes": 26813,
-      "sha256": "6cf98a5ce55be67e6228225adb823e2d6a21ffa6ac855025c84c0c096057f48b"
+      "bytes": 26799,
+      "sha256": "0b710036da3a118a8198868da0f0f752873815c45947e9a51b12ceee81110603"
     },
     "package.json": {
-      "bytes": 1267,
-      "sha256": "b35529b6a1ba529ddab1fae928d9a2b7376cfddce1a3123808a08c787e0ca594"
+      "bytes": 1260,
+      "sha256": "069f22f04fa2ef3aae39aaff9edc86d87b9bfc215df67cb001823ef0fd1b49d8"
     },
     "qa/linux-cyber-avatar-native.json": {
       "bytes": 1353,
@@ -2784,8 +2784,8 @@
       "sha256": "71314da99ebb5d9ee8e646d67ffb98594e36f501e1c30005b729375ca9f65514"
     },
     "seneca_desktop/__init__.py": {
-      "bytes": 96,
-      "sha256": "5cbe4208da6fb1d330d563655830c2b049494a2f25410c788c355149371354f5"
+      "bytes": 89,
+      "sha256": "ba5119c2dece1a3827fde5c24e05d38259dace81cd61eda0553ea58728fb0e3e"
     },
     "seneca_desktop/__main__.py": {
       "bytes": 5213,

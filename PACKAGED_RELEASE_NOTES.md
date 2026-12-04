@@ -1,19 +1,30 @@
-# Seneca 0.16.0-beta.1
+# Seneca 0.16.0
 
-## Guided Tutor
+## Second Brain
 
-- Chat starts with a guiding question. The reply cards in Chat and the companion prepare a hint, step check, worked step or requested full solution. Review the draft and press Send.
-- Choose a reply language and optionally keep English technical terms. Completed full-solution requests increment a private local count.
-- A missed practice answer gives you a guiding question before you reveal the saved explanation.
-- Study with me provides a quiet companion pose and start/end check-ins. Motion pause still applies.
+- Write Markdown offline in **Classes → Notes** with live math, code highlighting, image paste, folders, tags and searchable text.
+- Type `[[` to link a note. Follow backlinks or explore the constellation graph. The graph keeps its selection and zoom when you switch themes.
+- Import Obsidian vaults and Markdown files. Export notes, drafts and images together in a Markdown ZIP.
+- Use **Ask your notes** to find passages locally. You can review the excerpts before asking Seneca to cite them.
+- Encrypted shared-folder sync merges edits to different notes. When two devices edit the same note, you get both versions, including a copy labeled **Title (conflict)**.
 
-## Evidence-based Practice
+## Guided Tutor and practice
 
-- Course practice mixes saved topics when available. Switch to a single deck at the beginning of a session.
-- Review and edit Bloom-level tags and answer keys before saving AI-generated practice.
-- View a local topic mastery estimate and the reviewed quiz attempts it used. The existing spaced-review scheduler preserves your due dates.
-- Read material-backed claims with supplied passages and exact-quote checks. Claims without citations and quotations that cannot be found are flagged individually.
+- Prepare a hint, step check, explanation or full solution in Chat or through the companion. You review the draft before sending.
+- Select the reply language and choose whether to retain English technical terms.
+- Course practice can mix topics. Review generated questions, answer keys and Bloom tags before saving. After a missed answer, Seneca asks a guiding question before showing the explanation.
+- See the reviewed quiz attempts behind a topic mastery estimate. Existing review dates carry forward.
+- Follow source citations and compare quoted text against the selected passages. Study with me adds quiet focus presence and check-ins.
 
-## Validation
+## Appearance and everyday study
 
-This is a source candidate. Research guided the design. Live-model teaching quality, learning outcomes, and physical Windows 11 and Mac acceptance remain open. See [the test record](TEST_STATUS.md).
+- **Settings → Appearance** has six themes. The editor and graph follow your window colors. Seneca can match or use a separate theme, and Seneca Ivory keeps his original look.
+- Setup has five full-page steps. Add classes from setup or Calendar and select all meeting days.
+- Captured today shows text or image previews, with actions to undo, move or open a saved note.
+- Seneca’s reply bubble points toward him. Morning suggestions stay in the morning, and new profiles keep him quiet during classes.
+
+## Downloads
+
+- Windows x64 can use the installer or a portable archive. The installer is unsigned.
+- On Mac, choose Apple Silicon or Intel. The app is ad hoc signed and requires manual replacement.
+- Usage counts are opt-in and stay on your device unless an intake URL is configured.
