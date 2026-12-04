@@ -1,6 +1,6 @@
 """Shared widgets and window placement for the native interface."""
-from PySide6.QtCore import Qt, QRectF
-from PySide6.QtGui import QColor, QFont, QGuiApplication, QPainter, QPen
+from PySide6.QtCore import Qt, QPointF, QRectF
+from PySide6.QtGui import QBrush, QColor, QFont, QGuiApplication, QLinearGradient, QPainter, QPainterPath, QPen, QPolygonF
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout
 
 from ..geometry import Rect, clamp_position
@@ -16,6 +16,66 @@ def draw_brackets(widget, color, length=None, inset=0):
     for x, y, dx, dy in ((i, i, 1, 1), (w - i, i, -1, 1), (i, h - i, 1, -1), (w - i, h - i, -1, -1)):
         p.drawLine(x, y, x + dx * length, y)
         p.drawLine(x, y, x, y + dy * length)
+    p.end()
+
+
+def alpha(color, a):
+    c = QColor(color)
+    c.setAlphaF(a)
+    return c
+
+
+def paint_frame(widget, *, dark=False, cut=14, band=36):
+    w, h = widget.width() - 1, widget.height() - 1
+    if w < 4 * cut or h < 3 * cut:
+        cut = 6
+    base, line, accent = (tokens.NIGHT, tokens.NIGHT_LINE, tokens.GOLD) if dark else (tokens.PAPER, tokens.BORDER, tokens.GOLD)
+    shape = QPolygonF([QPointF(0, 0), QPointF(w - cut, 0), QPointF(w, cut), QPointF(w, h),
+                       QPointF(cut, h), QPointF(0, h - cut)])
+    p = QPainter(widget)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    fill = QLinearGradient(0, 0, 0, h)
+    fill.setColorAt(0, QColor(base).lighter(104) if dark else QColor(base))
+    fill.setColorAt(1, QColor(tokens.WASH) if not dark else QColor(base))
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(QBrush(fill))
+    p.drawPolygon(shape)
+    path = QPainterPath()
+    path.addPolygon(shape)
+    p.setClipPath(path)
+    head = QLinearGradient(0, 0, w, 0)
+    head.setColorAt(0, alpha(accent, 0.20 if dark else 0.13))
+    head.setColorAt(0.7, alpha(accent, 0.0))
+    p.fillRect(QRectF(0, 0, w, band), QBrush(head))
+    p.setPen(QPen(alpha(accent, 0.35), 1))
+    p.drawLine(QPointF(16, band), QPointF(w * 0.6, band))
+    x0 = w - cut - 74
+    p.setPen(QPen(alpha(accent, 0.55), 3))
+    for k in range(7):
+        x = x0 + k * 9
+        p.drawLine(QPointF(x, 14), QPointF(x + 6, 6))
+    p.setClipping(False)
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    p.setPen(QPen(alpha(accent, 0.18), 4))
+    p.drawPolygon(shape)
+    p.setPen(QPen(QColor(line), 1))
+    p.drawPolygon(shape)
+    p.setPen(QPen(QColor(accent), 2))
+    p.drawLine(QPointF(w - cut - 22, 0), QPointF(w - cut, 0))
+    p.drawLine(QPointF(w - cut, 0), QPointF(w, cut))
+    p.drawLine(QPointF(w, cut), QPointF(w, cut + 22))
+    p.drawLine(QPointF(0, h - cut - 22), QPointF(0, h - cut))
+    p.drawLine(QPointF(0, h - cut), QPointF(cut, h))
+    p.drawLine(QPointF(cut, h), QPointF(cut + 22, h))
+    p.drawLine(QPointF(0, 0), QPointF(tokens.BRACKET, 0))
+    p.drawLine(QPointF(0, 0), QPointF(0, tokens.BRACKET))
+    p.drawLine(QPointF(w, h), QPointF(w - tokens.BRACKET, h))
+    p.drawLine(QPointF(w, h), QPointF(w, h - tokens.BRACKET))
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(alpha(accent, 0.7))
+    for k in range(4):
+        p.drawRect(QRectF(w - 16 - k * 8, h - 7, 5, 3))
+    p.drawPolygon(QPolygonF([QPointF(w - 50, h - 8), QPointF(w - 44, h - 8), QPointF(w - 47, h - 4)]))
     p.end()
 
 
@@ -124,6 +184,11 @@ class PanelHeader(QFrame):
         for k in range(3):
             x=self.width()-6-k*7
             p.drawLine(x,y-4,x,y)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.setPen(QPen(alpha(tokens.GOLD,0.5),3))
+        for k in range(6):
+            x=self.width()-40-k*8
+            p.drawLine(QPointF(x-5,y-2),QPointF(x,y-9))
         p.end()
 
 
@@ -168,8 +233,7 @@ class Card(QFrame):
         self.content.addWidget(heading)
 
     def paintEvent(self, event):
-        super().paintEvent(event)
-        draw_brackets(self, tokens.GOLD if self.property('role') == 'resume' else tokens.GOLD_LINE)
+        paint_frame(self, dark=self.property('role') == 'resume')
 
 
 class EmptyState(QFrame):
