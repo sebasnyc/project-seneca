@@ -1,4 +1,4 @@
-"""The four student destinations share a single native window."""
+"""The student destinations share a single native window."""
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (
@@ -12,7 +12,7 @@ from .ui.tokens import SPACE
 
 
 class HomeWindow(QDialog):
-    destinations = ('Today', 'Classes', 'Chat', 'Calendar')
+    destinations = ('Today', 'Classes', 'Chat', 'Calendar', 'Opportunities')
 
     def __init__(self, owner):
         super().__init__(owner, WORK_WINDOW)
