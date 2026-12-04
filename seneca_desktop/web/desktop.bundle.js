@@ -31641,7 +31641,7 @@ void main() {
         const lens = this.nodes["Optic_" + side + "_Amber_Lens"];
         const mats = [lens.material].flat();
         for (const m of mats) {
-          m.emissive?.setHex(14721077);
+          m.emissive?.set(this.lensGlow ?? 14721077);
           m.emissiveIntensity = 0.04 + p.glow * 0.35;
         }
       }
@@ -31930,15 +31930,22 @@ void main() {
       };
     }
     palette(name) {
-      if (/ivory|ceramic/i.test(name)) return 16380642;
-      if (/gold/i.test(name)) return 13939051;
-      if (/graphite/i.test(name)) return 3423804;
-      if (/barrel/i.test(name)) return 2370604;
+      const c = this.colors;
+      if (/ivory|ceramic/i.test(name)) return c?.shell ?? 16380642;
+      if (/gold/i.test(name)) return c?.trim ?? 13939051;
+      if (/graphite/i.test(name)) return c?.dark ?? 3423804;
+      if (/barrel/i.test(name)) return c?.barrel ?? 2370604;
       if (/centres/i.test(name)) return 4206368;
-      if (/amber.*glass/i.test(name)) return 14131785;
+      if (/amber.*glass/i.test(name)) return c?.lens ?? 14131785;
       if (/reflection/i.test(name)) return 16773585;
-      if (/seams/i.test(name)) return 6910312;
-      return 13943966;
+      if (/seams/i.test(name)) return c?.seams ?? 6910312;
+      return c?.trim ?? 13943966;
+    }
+    // Theme recolor: same meshes, shaders and silhouette; only material colors change.
+    setPalette(colors) {
+      this.colors = colors;
+      this.ink.color.set(colors?.ink ?? 3684656);
+      for (const x of this.meshes) for (const m of [x.illustrated].flat()) m.color.set(this.palette(m.name.replace(" \u2014 illustrated", "")));
     }
     material(source) {
       const m = new MeshToonMaterial({ color: this.palette(source.name), gradientMap: this.gradient });
@@ -32066,9 +32073,12 @@ void main() {
       else if (c.type === "perched" && typeof c.value === "boolean") perched = c.value;
       else if (c.type === "pause" && typeof c.value === "boolean") avatar.setPaused(c.value);
       else if (c.type === "accent" && ["Solar gold", "Moon cyan", "Pearl"].includes(c.value)) avatar.cyberDetails.materials.cyan.color.setHex({ "Solar gold": 13608017, "Moon cyan": 7854028, "Pearl": 15327170 }[c.value]);
-      else if (c.type === "theme" && /^#[0-9a-fA-F]{6}$/.test(c.accent) && /^#[0-9a-fA-F]{6}$/.test(c.circuit)) {
-        avatar.cyberDetails.materials.cyan.color.set(c.accent);
-        avatar.cyberDetails.materials.gold.color.set(c.circuit);
+      else if (c.type === "theme" && c.colors && ["accent", "circuit", "shell", "trim", "dark", "barrel", "seams", "lens", "glow", "ink"].every((k) => /^#[0-9a-fA-F]{6}$/.test(c.colors[k]))) {
+        const t = c.colors;
+        avatar.cyberDetails.materials.cyan.color.set(t.accent);
+        avatar.cyberDetails.materials.gold.color.set(t.circuit);
+        avatar.style.setPalette(t);
+        avatar.lensGlow = t.glow;
       } else if (c.type === "sound" && typeof c.value === "boolean") avatar.setSoundEnabled(c.value);
       else if (c.type === "gaze" && Number.isFinite(c.x) && Number.isFinite(c.y)) avatar.setGaze(c.x, c.y);
       else if (c.type === "student_activity" && ["idle", "thinking", "success", "error", "listening", "speaking"].includes(c.value)) avatar.setActivity(c.value);

@@ -390,8 +390,7 @@ class CompanionWindow(QWidget):
     def apply_personal_touches(self,value):
         from .brain_core import ACCENTS
         from .ui import themes
-        accent,circuit=themes.avatar_colors(self.profile.data.get('theme') if self.profile else None)
-        self.bridge.send('theme',accent=accent,circuit=circuit)
+        self.bridge.send('theme',colors=themes.avatar_colors(self.profile.data.get('theme') if self.profile else None))
         if value.get('accent') in ACCENTS:self.bridge.send('accent',value=value['accent'])
         if value.get('pose') in {'idle','sit','left','right'} and not self.perch and not self.perch_pending and self.teleport_target is None:self.bridge.send('pose',value=value['pose'])
 

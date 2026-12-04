@@ -21,7 +21,9 @@ class ThemeTests(unittest.TestCase):
     def test_every_theme_defines_every_key(self):
         for name, theme in themes.THEMES.items():
             self.assertEqual(set(themes.KEYS) - set(theme), set(), name)
-            self.assertEqual(len(theme['avatar']), 2, name)
+            self.assertEqual(set(theme['avatar']), {'accent', 'circuit', 'shell', 'trim', 'dark', 'barrel', 'seams', 'lens', 'glow', 'ink'}, name)
+            for value in theme['avatar'].values():
+                self.assertRegex(value, r'^#[0-9A-F]{6}$', name)
 
     def test_readable_contrast(self):
         pairs = [('INK', 'PAPER', 4.5), ('INK', 'IVORY', 4.5), ('MUTED', 'PAPER', 4.5),
@@ -41,6 +43,10 @@ class ThemeTests(unittest.TestCase):
     def test_unknown_theme_falls_back(self):
         self.assertEqual(themes.use('Nope') and themes.current, themes.DEFAULT)
         self.assertEqual(themes.avatar_colors('Nope'), themes.THEMES[themes.DEFAULT]['avatar'])
+
+    def test_ivory_avatar_keeps_original_colors(self):
+        colors = themes.avatar_colors(themes.DEFAULT)
+        self.assertEqual((colors['shell'], colors['trim'], colors['ink']), ('#F9F2E2', '#D4B16B', '#383930'))
 
     def test_default_matches_original_ivory_palette(self):
         themes.use(themes.DEFAULT)

@@ -134,7 +134,7 @@ export class SenecaAvatar extends EventTarget {
   for(const side of ['L','R']){
    const pupil=this.nodes['Optic_'+side+'_Pupil'],light=this.nodes['Optic_'+side+'_Catchlight'];
    pupil.position.copy(this.base[pupil.name].position).add(vec(p.gazeX*.045,p.gazeY*.028,0));light.position.copy(this.base[light.name].position).add(vec(p.gazeX*.02,p.gazeY*.014,0));
-   const lens=this.nodes['Optic_'+side+'_Amber_Lens'];const mats=[lens.material].flat();for(const m of mats){m.emissive?.setHex(0xe0a035);m.emissiveIntensity=.04+p.glow*.35}
+   const lens=this.nodes['Optic_'+side+'_Amber_Lens'];const mats=[lens.material].flat();for(const m of mats){m.emissive?.set(this.lensGlow??0xe0a035);m.emissiveIntensity=.04+p.glow*.35}
   }
   for(const lid of this.lids){lid.visible=this.blink>.002;if(lid.visible)shapeLid(lid.geometry,this.blink)}
  }

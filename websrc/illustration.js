@@ -22,15 +22,21 @@ export class IllustrationStyle {
   };
  }
  palette(name){
-  if(/ivory|ceramic/i.test(name))return 0xf9f2e2;
-  if(/gold/i.test(name))return 0xd4b16b;
-  if(/graphite/i.test(name))return 0x343e3c;
-  if(/barrel/i.test(name))return 0x242c2c;
+  const c=this.colors;
+  if(/ivory|ceramic/i.test(name))return c?.shell??0xf9f2e2;
+  if(/gold/i.test(name))return c?.trim??0xd4b16b;
+  if(/graphite/i.test(name))return c?.dark??0x343e3c;
+  if(/barrel/i.test(name))return c?.barrel??0x242c2c;
   if(/centres/i.test(name))return 0x402f20;
-  if(/amber.*glass/i.test(name))return 0xd7a249;
+  if(/amber.*glass/i.test(name))return c?.lens??0xd7a249;
   if(/reflection/i.test(name))return 0xfff1d1;
-  if(/seams/i.test(name))return 0x697168;
-  return 0xd4c49e;
+  if(/seams/i.test(name))return c?.seams??0x697168;
+  return c?.trim??0xd4c49e;
+ }
+ // Theme recolor: same meshes, shaders and silhouette; only material colors change.
+ setPalette(colors){
+  this.colors=colors;this.ink.color.set(colors?.ink??0x383930);
+  for(const x of this.meshes)for(const m of [x.illustrated].flat())m.color.set(this.palette(m.name.replace(' — illustrated','')));
  }
  material(source){
   const m=new THREE.MeshToonMaterial({color:this.palette(source.name),gradientMap:this.gradient});m.name=source.name+' — illustrated';
