@@ -18,6 +18,7 @@ function command(raw){
   else if(c.type==='perched'&&typeof c.value==='boolean')perched=c.value;
   else if(c.type==='pause'&&typeof c.value==='boolean')avatar.setPaused(c.value);
   else if(c.type==='accent'&&['Solar gold','Moon cyan','Pearl'].includes(c.value))avatar.cyberDetails.materials.cyan.color.setHex({'Solar gold':0xcfa451,'Moon cyan':0x77d7cc,'Pearl':0xe9dfc2}[c.value]);
+  else if(c.type==='theme'&&c.colors&&['accent','circuit','shell','trim','dark','barrel','seams','lens','glow','ink'].every(k=>/^#[0-9a-fA-F]{6}$/.test(c.colors[k]))){const t=c.colors;avatar.cyberDetails.materials.cyan.color.set(t.accent);avatar.cyberDetails.materials.gold.color.set(t.circuit);avatar.style.setPalette(t);avatar.lensGlow=t.glow}
   else if(c.type==='sound'&&typeof c.value==='boolean')avatar.setSoundEnabled(c.value);
   else if(c.type==='gaze'&&Number.isFinite(c.x)&&Number.isFinite(c.y))avatar.setGaze(c.x,c.y);
   else if(c.type==='student_activity'&&['idle','thinking','success','error','listening','speaking'].includes(c.value))avatar.setActivity(c.value);

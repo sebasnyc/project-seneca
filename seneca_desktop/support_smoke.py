@@ -28,7 +28,13 @@ class SupportSmoke(QObject):
             assert w.today and w.today.isVisible() and not w.controls.isVisible()
             w.home.close()
             w.open_preferences();prefs=w.preferences
-            assert [prefs.tabs.tabText(i).replace('&&','&') for i in range(prefs.tabs.count())]==['General','Companion','Notifications','Study','AI','Voice','Privacy & backup','Updates','About & help']
+            assert [prefs.tabs.tabText(i).replace('&&','&') for i in range(prefs.tabs.count())]==['General','Appearance','Companion','Notifications','Study','AI','Voice','Privacy & backup','Updates','About & help']
+            prefs.go_to('Appearance');prefs.resize(760,640);QApplication.processEvents()
+            start=QApplication.instance().property('senecaTheme')
+            prefs.appearance.ui['Night City'].click();QApplication.processEvents()
+            assert QApplication.instance().property('senecaTheme')=='Night City'
+            prefs.grab().save(str(self.output.with_name(self.output.stem+'-appearance.png')))
+            prefs.appearance.ui[start].click();assert QApplication.instance().property('senecaTheme')==start
             prefs.go_to('Companion')
             assert not prefs.movement.isChecked() and prefs.movement_body.isHidden()
             prefs.movement.setChecked(True);assert not prefs.movement_body.isHidden();prefs.movement.setChecked(False)
@@ -54,6 +60,12 @@ class SupportSmoke(QObject):
                 w.open_search();w.local_search.query.setText('metaphase');assert w.local_search.list.count()>=1
                 w.set_quiet(True);assert w.profile.data['quiet_study'];w.set_quiet(False)
                 w.open_comfort();w.comfort.scale.setValue(120);w.comfort.save();assert w.profile.data['interface_scale']==120
+                start=QApplication.instance().property('senecaTheme');tiles=w.preferences.appearance
+                tiles.avatar['Neon Noir'].click();assert w.profile.data['avatar_theme']=='Neon Noir'
+                tiles.ui['Terminal Green'].click();assert w.profile.data['theme']=='Terminal Green'
+                tiles.avatar['Match windows'].click();assert 'avatar_theme' not in w.profile.data
+                tiles.ui[start].click();assert w.profile.data['theme']==start
+                self.report['checks'].append('Appearance tiles switch the window theme and Seneca colors separately and save both to the protected profile')
                 self.report['checks'].append('completed focus logs feed real weekly summary; local search, action palette, quiet mode and text sizing are connected')
                 from .backup_core import encode,decode,write_backup,read_backup
                 from .backup_crypto import encrypt
