@@ -103,6 +103,7 @@ QPushButton[role="homeNavigation"]:checked {background:qlineargradient(x1:0,y1:0
 QPushButton[role="homeNavigation"]:focus {border-left:3px solid $TEAL;}
 QWebEngineView[role="avatarRenderer"] {background:transparent;}
 QPushButton,QToolButton {font-size:$BODYpx;font-weight:600;}
+QPushButton[role="themeTile"] {min-width:156px;max-width:156px;min-height:96px;max-height:96px;padding:0;border:0;background:transparent;}
 '''
 
 ICONS = {

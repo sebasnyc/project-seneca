@@ -53,14 +53,7 @@ class PreferencesWindow(QDialog):
                 owner.profile.put('interface_scale', value)
 
         self.scale.valueChanged.connect(scale_changed)
-        from .ui import themes
-        self.theme = QComboBox()
-        self.theme.setAccessibleName('Color theme')
-        self.theme.addItems(themes.names())
-        self.theme.setCurrentText(themes.resolve(profile_data.get('theme')))
-        self.theme.currentTextChanged.connect(owner.set_theme)
         form = QFormLayout()
-        form.addRow('Theme', self.theme)
         form.addRow('Text size', self.scale)
         general.addLayout(form)
         from .global_help import KEYS, label
@@ -87,6 +80,8 @@ class PreferencesWindow(QDialog):
         general.addLayout(form)
         general.addWidget(capture_status)
         general.addStretch()
+        from .appearance_page import AppearancePage
+        self.appearance = AppearancePage(self.page('Appearance'), owner)
         companion=self.page('Companion')
         self.quiet_box=QCheckBox('Quiet Study');self.quiet_box.setToolTip('Temporarily mute companion sounds and reminders, and pause roaming and pointer tracking.');self.quiet_box.setChecked(owner.manual_quiet);self.quiet_box.toggled.connect(owner.set_quiet);companion.addWidget(self.quiet_box)
         for name,action in [('Gentle sounds',owner.sound_action),('Pause motion',owner.pause_action),('Always on top',owner.top_action)]:toggle(companion,name,action)

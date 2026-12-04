@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from PySide6.QtGui import QColor, QFont, QFontDatabase, QPalette
+from PySide6.QtWidgets import QWidget
 
 from . import themes, tokens
 from .style import stylesheet
@@ -48,7 +49,7 @@ def apply_theme(app, name, *, rescale=True):
     if rescale:
         apply_scale(app, app.property('senecaScale') or 100)
     for widget in app.allWidgets():
-        widget.update()
+        QWidget.update(widget)
     return themes.current
 
 
