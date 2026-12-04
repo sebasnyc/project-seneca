@@ -50,7 +50,7 @@ class NotebookTests(unittest.TestCase):
             (vault/'.obsidian'/'internal.md').write_text('Ignore preferences.', encoding='utf-8')
             (vault/'Signals'/'Fourier Series.md').write_text(
                 '---\ntags:\n  - school\n  - math/series\n---\n\n# Main\nSee [[Overview]].\n![[Images/map.png]]',
-                encoding='utf-8')
+                encoding='utf-8', newline='\r\n')
             (vault/'Overview.md').write_text('Review [[Signals/Fourier Series]].', encoding='utf-8')
             (vault/'Images'/'map.png').write_bytes(PNG)
             entries, indexed_images = read_vault(vault)

@@ -3036,8 +3036,8 @@
       "sha256": "11582a349b84880f3e6ebcf73c14c46b861b25b161d9c3cc9912b1f2af86155e"
     },
     "seneca_desktop/notebook_core.py": {
-      "bytes": 16516,
-      "sha256": "180aa2b72a5ba8d4571ce28ef49ccc0ba64f973e70bb3c52c8bf666a4ae099c3"
+      "bytes": 16740,
+      "sha256": "196709253347358573ec56b5a49e786dfc0ca41c795a3c7aff9b5601c9607623"
     },
     "seneca_desktop/notebook_editor.py": {
       "bytes": 8032,
@@ -3488,16 +3488,16 @@
       "sha256": "d1684c4b3a0c295add022e9f4d29166bc5273ee35410ffc065c3be058f8fe041"
     },
     "tests/test_math_render.py": {
-      "bytes": 3878,
-      "sha256": "09cdc492072a03b16011b716a4781e468721b913d14f9fd10694e87d38e012e1"
+      "bytes": 3912,
+      "sha256": "9cf4a366e789d9fc2aec57345cea7e2c969969ad3a6ad1360e2f7e4cefe12de1"
     },
     "tests/test_native_core.py": {
       "bytes": 4165,
       "sha256": "e48b5b4faf9c6dd8b0c7b4c39ac371332993f02a7eee7547d21a2214e54d58fa"
     },
     "tests/test_notebook.py": {
-      "bytes": 7858,
-      "sha256": "a367617c9dfd7ad510778f01abaf4cc97f055d65110887ab123beb5ad9e9546f"
+      "bytes": 7874,
+      "sha256": "ed186cd558c467a1c7a3ba1ce5bc46fdcb72574cd74c0948e5ddd63b0d2ffab9"
     },
     "tests/test_nudge.py": {
       "bytes": 3339,
@@ -3528,8 +3528,8 @@
       "sha256": "157165e7dbebfa42466c5f53df63de98e9b73215f3edf15af02168e317dfc630"
     },
     "tests/test_profile.py": {
-      "bytes": 5987,
-      "sha256": "aa8b4f2c3cfb9895cc18a1f8673b2bb1681938427a6afc7a03ae331178fb53ac"
+      "bytes": 6021,
+      "sha256": "e1c4fbf24dcf0a281f83cf01cb4fc702edee63502d503f2af1c4e3174a0104e8"
     },
     "tests/test_quick_voice.py": {
       "bytes": 2640,

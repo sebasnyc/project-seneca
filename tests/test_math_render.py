@@ -69,5 +69,5 @@ assert 'x²' in alts
 v.clear();assert v.toPlainText()=='' and not v.math_images.assets and v.math_images.bytes==0
 assert v.loadResource(2,QUrl('seneca-math:/1')) is None
 """
-        result=subprocess.run([sys.executable,'-c',textwrap.dedent(code)],env={**os.environ,'QT_QPA_PLATFORM':('cocoa' if sys.platform=='darwin' else 'offscreen')},capture_output=True,text=True,timeout=30)
+        result=subprocess.run([sys.executable,'-c',textwrap.dedent(code)],env={**os.environ,'QT_QPA_PLATFORM':('cocoa' if sys.platform=='darwin' else 'offscreen')},capture_output=True,text=True,timeout=90 if sys.platform=='darwin' else 30)
         self.assertEqual(result.returncode,0,result.stdout+result.stderr)

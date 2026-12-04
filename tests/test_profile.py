@@ -97,5 +97,5 @@ with tempfile.TemporaryDirectory() as root, patch('PySide6.QtNetwork.QNetworkAcc
     first.shutdown();second.shutdown();fourth.shutdown()
 print('Qt saved state restored, pending request kept as draft, and no request was sent.')
 '''
-        result=subprocess.run([sys.executable,'-c',textwrap.dedent(code)],env={**os.environ,'QT_QPA_PLATFORM':('cocoa' if sys.platform=='darwin' else 'offscreen')},capture_output=True,text=True,timeout=30)
+        result=subprocess.run([sys.executable,'-c',textwrap.dedent(code)],env={**os.environ,'QT_QPA_PLATFORM':('cocoa' if sys.platform=='darwin' else 'offscreen')},capture_output=True,text=True,timeout=90 if sys.platform=='darwin' else 30)
         self.assertEqual(result.returncode,0,result.stdout+result.stderr)

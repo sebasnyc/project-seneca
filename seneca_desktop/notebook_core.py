@@ -218,7 +218,10 @@ def read_vault(root, files=None):
         else:
             if len(notes) >= NOTE_LIMIT or len(body) > PAGE_BYTES:
                 raise ValueError('This vault exceeds the notebook limit. Nothing was imported.')
-            notes.append((relative, body.decode('utf-8-sig')))
+            # Normalize editor line endings at import so CRLF frontmatter parses
+            # the same way as LF, including before opening the note.
+            markdown = body.decode('utf-8-sig').replace('\r\n', '\n').replace('\r', '\n')
+            notes.append((relative, markdown))
     if not notes:
         raise ValueError('This selection has no Markdown notes.')
     return notes, images
