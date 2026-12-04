@@ -160,6 +160,9 @@ def clean_workspace(raw):
     from .school_core import clean_extended as clean_school
     w.data.update(clean_brain(raw,unique,refs,subjects|{tid for sid,tid in topics}|docs,docs))
     w.data.update(clean_school(raw,unique,refs,{t['id'] for t in w.data['tasks']},{n['id'] for n in w.data['brain_notes']}))
+    if 'opportunities' in raw:
+        from .opportunity_core import clean_extended as clean_opportunities
+        w.data.update(clean_opportunities(raw,unique,{t['id'] for t in w.data['tasks']}))
     w.data['student_memory']=[]
     for record in items(raw.get('student_memory',[]),200):
         kind=record.get('kind')
@@ -363,7 +366,7 @@ def merge(existing,imported):
                     'items':len(record['questions'])}
         target.data['mock_exams']=(source.get('mock_exams',[])+target.data.get('mock_exams',[]))[-40:]
     if 'school_preferences' not in target.data:target.data['school_preferences']=source.get('school_preferences',{})
-    for field in ('subjects','tasks','documents','decks','attempts','earned','sessions','resources','brain_notes','brain_boards','knowledge_links','school_classes','school_blocks','school_captures','student_memory','connection_dismissals','research_references','chat_reviews','topic_reviews'):
+    for field in ('subjects','tasks','documents','decks','attempts','earned','sessions','resources','brain_notes','brain_boards','knowledge_links','school_classes','school_blocks','school_captures','student_memory','connection_dismissals','research_references','chat_reviews','topic_reviews','opportunities'):
         target.data.setdefault(field,[]);target.data[field].extend(source.get(field,[]))
     if source.get('review_days'):
         target.data['review_days'] = sorted(set(target.data.get('review_days', [])+source['review_days']))
